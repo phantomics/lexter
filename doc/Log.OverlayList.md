@@ -8,7 +8,7 @@ language:      en
 status:        Draft
 provenance:
   assistant:   opencode
-  session:     "Phase 4, step 1: the overlay instance and the list (2026-11-21); step 2: the overlay pass (2026-11-21); step 3: cursors as overlays (2026-11-21)"
+  session:     "Phase 4, step 1: the overlay instance and the list (2026-11-21); step 2: the overlay pass (2026-11-21); step 3: cursors as overlays (2026-11-21); step 4: temporary blinking (2026-11-21)"
 relates-to:
   - LEXTER-0027
   - LEXTER-0017
@@ -24,6 +24,10 @@ decisions:
   - LEXTER-DRAFT-overlay-list-log-D7
   - LEXTER-DRAFT-overlay-list-log-D8
   - LEXTER-DRAFT-overlay-list-log-D9
+  - LEXTER-DRAFT-overlay-list-log-D10
+  - LEXTER-DRAFT-overlay-list-log-D11
+  - LEXTER-DRAFT-overlay-list-log-D12
+  - LEXTER-DRAFT-overlay-list-log-D13
 ---
 
 # The Overlay List (Phase 4): Development Log
@@ -558,16 +562,19 @@ Choices made while building:
 ### Implementation
 
 - **`src/atlas.lisp`:** the outlined block's halves,
-  `%make-outline-half`, at positions 7 and 8, named by
+  `src/atlas.lisp:%make-outline-half@1a16348`, at positions 7 and 8, named by
   `+cursor-outline-left-glyph+` and `+cursor-outline-right-glyph+`.
 - **`src/overlays.lisp`:** `cursor-glyph` without an atlas, with the
-  halves; `cursor-colour`; `add-cursor`; `add-glyph-cursor` takes `:cells`.
-- **`src/model.lisp`:** `add-screen-cursor`; `set-cursor-blink`;
+  halves; `src/overlays.lisp:cursor-colour@1a16348`;
+  `src/overlays.lisp:add-cursor@1a16348`; `add-glyph-cursor` takes `:cells`.
+- **`src/model.lisp`:** `src/model.lisp:add-screen-cursor@1a16348`;
+  `set-cursor-blink`;
   `make-screen` takes `:cursor-style`; `flush-to-display` draws no cursor
   and takes no blink phase.
 - **`src/grid.lisp`:** `exchange-cell-slots` removed.
-- **`src/vt-handler.lisp`:** `handle-decscusr`, DECSET and DECRST 12, the
-  handler's configured cursor, `%set-cursor-shape` over both screens, and
+- **`src/vt-handler.lisp`:** `src/vt-handler.lisp:handle-decscusr@1a16348`,
+  DECSET and DECRST 12, the handler's configured cursor,
+  `src/vt-handler.lisp:%set-cursor-shape@1a16348` over both screens, and
   RIS restoring the configured cursor.
 - **`src/panes/protocol.lisp`:** the generic `pane-overlays`.
 - **`src/panes/profile.lisp`:** the settings `cursor-style` and
@@ -576,9 +583,11 @@ Choices made while building:
   `pane-overlays` for each; the VT pane starts its handler with the
   profile's cursor.
 - **`src/panes/compositor.lisp`:** the overlay list and the copy last
-  drawn, `%build-overlays`, the window's focus and its callback, a frame
+  drawn, `src/panes/compositor.lisp:%build-overlays@1a16348`, the window's
+  focus and its callback, a frame
   drawn when the list changes, and the list in compose and capture.
-- **`src/test-rig.lisp`:** the overlay list in the cell checksum; the check
+- **`src/test-rig.lisp`:** the overlay list in the cell checksum
+  (`src/test-rig.lisp:cell-checksum@1a16348`); the check
   of the shader draws a block cursor where the grid had an exchanged cell.
 - **`tools/check-fixtures.lisp`:** the new cell checksums, with the reason.
 
@@ -663,13 +672,215 @@ Table: Files changed by step 3.
 
 ### Outstanding Work
 
-- **Temporary blinking,** step 4: the cursor still blinks on the
-  compositor's steady clock, and a blinking cursor blinks for as long as it
-  is asked to.
+- **Temporary blinking.** Done in step 4 (the update below).
 - **LEXTER-D101** is superseded in practice: its interim cursor is gone.
-  Marking it so is the steward's.
+  Done: the steward marked it superseded (2026-11-21).
 - **A cursor colour** from OSC 12, which this phase does not build
   (LEXTER-D143).
 - **The Arch's new record** awaits review and numbering.
+- **Code references.** Done: the update's references are pinned to
+  `1a16348`, the commit that holds it.
+
+## Update 2026-11-21 — Step 4: temporary blinking
+
+Step 4 gives each cursor a blink phase of its own: solid while there is
+activity, blinking after it, and at rest, shown, once the timeout has passed
+(LEXTER-D147, LEXTER-D148).
+- **The phase** is a pure function of the time since the pane's last
+  activity, the blink interval, and the timeout.
+- **Activity** is a key or a character delivered to the pane, the pane
+  gaining the focus, or its cursor found elsewhere than at the last frame.
+- **By default** a terminal pane's cursor blinks, at intervals of half a
+  second, for five seconds after activity.
+- **Blinking text** keeps the steady clock.
+- **The test rig** draws every cursor at rest, so the fixtures are
+  unchanged.
+
+### Problem
+
+After step 3 a blinking cursor blinked on the compositor's steady clock for
+as long as it was asked to blink, as the 3270 pane's always did, and a VT
+pane's cursor never blinked unless the host asked. A cursor that blinks for
+ever draws the eye to a window where no one is working, and one that never
+blinks is easy to lose after typing (LEXTER-D147).
+
+### Design Decisions
+
+The decisions are the plan's: LEXTER-D147 and LEXTER-D148. The steward
+settled LEXTER-O89 and LEXTER-O90 before this step was built.
+
+### LEXTER-DRAFT-overlay-list-log-D10 — A cursor blinks at half-second intervals for five seconds after activity
+
+**Status:** Proposed
+
+**Context:** LEXTER-O89 asks for the defaults of temporary blinking. The
+compositor's interval was half a second, which blinking text also uses.
+Alacritty blinks for 5 seconds after activity at intervals of 0.75 seconds,
+GTK for 10, and kitty for 15.
+
+**Decision:** Two settings of the profile: `blink-interval`, half a second
+by default, the length of a blink phase for blinking text and a blinking
+cursor alike; and `cursor-blink-timeout`, 5 seconds by default, how long a
+blinking cursor blinks after activity, 0 to blink for ever.
+
+**Alternatives:**
+- A timeout of 10 seconds, as GTK has it. Not chosen: the steward asked for
+  several seconds of attention, then rest.
+- Alacritty's interval of 0.75 seconds with its timeout of 5. Not chosen:
+  blinking text would slow with it.
+
+### LEXTER-DRAFT-overlay-list-log-D11 — A terminal pane's cursor blinks by default
+
+**Status:** Proposed
+
+**Context:** LEXTER-O89 also asks whether a VT pane's cursor blinks before a
+host asks it to. It did not, so it was easy to lose; with temporary
+blinking, a blinking cursor rests a few seconds after activity.
+
+**Decision:** The profile's `cursor-blink` is true by default, so every
+terminal pane's cursor calls attention to itself after activity, and then
+rests. A host, by DECSCUSR or DECRST 12, or the profile, may still make it
+steady.
+
+**Alternatives:**
+- A steady cursor unless asked. Not chosen: temporary blinking would serve
+  only the hosts that ask for it.
+
+### LEXTER-DRAFT-overlay-list-log-D12 — Keys, the focus, and the cursor's moving are activity
+
+**Status:** Proposed
+
+**Context:** LEXTER-O89 asks what restarts a cursor's blinking. The plan
+proposed keys and pastes, the focus, and the cursor's place changing, and
+asked whether output that moves the cursor should count.
+
+**Decision:** Three things are activity for a pane:
+- a key or a character delivered to it;
+- its gaining the focus, by the focus moving to it or its window regaining
+  the keyboard;
+- its cursor found at another place than at the last frame, whoever moved
+  it.
+
+Output that streams keeps the cursor solid, and it blinks once the output
+stops; a program that moves the cursor and returns it before the frame, as
+`top` redraws, does not count.
+
+**Alternatives:**
+- The user's own actions alone, leaving out the host's moving the cursor.
+  Not chosen: the steward counts the host's moving it, which shows that
+  output has stopped.
+
+### LEXTER-DRAFT-overlay-list-log-D13 — Blinking text keeps blinking when the cursor rests
+
+**Status:** Proposed
+
+**Context:** LEXTER-O90 asks whether blinking text stops when the cursor
+rests, as kitty stops it.
+
+**Decision:** Blinking text keeps the steady clock, as LEXTER-D94 and
+LEXTER-D148 have it. SGR 5 is the host's request, which a resting cursor
+does not change.
+
+**Alternatives:**
+- Stop blinking text with the cursor, as kitty does. Not chosen: a window at
+  rest would be wholly still, at the cost of what the host asked for.
+
+Choices made while building:
+
+- **The phase.** `cursor-phase-on-p` gives whether a cursor is shown, from
+  the seconds since its pane's last activity: shown in even intervals,
+  hidden in odd ones, and shown once the timeout has passed. A pane with no
+  activity yet, or an activity in the future, is shown.
+- **The state is the compositor's.** It keeps each pane's last activity by
+  its clock, the time of its last tick, and each pane's cursor place at the
+  last frame, from the new pane generic `pane-cursor-place`, and the pane
+  that last held the focus. A cursor first drawn is found at a new place, so
+  a terminal's cursor blinks for the timeout after it opens.
+- **Keys and characters.** The compositor records activity as it delivers a
+  key press or repeat, or a character, to the focused pane. Lexter has no
+  paste yet; a paste will count when it is built.
+- **A fixed phase.** `compositor-compose` and `compositor-capture`, which
+  the cell checksum and the test rig use, draw every cursor shown and record
+  no activity, so a capture never depends on the time.
+- **Settings by name.** The interval is named `blink-interval`, not
+  `cursor-blink-interval`, since it serves blinking text as well; the
+  compositor's slot of that name is removed, and its steady clock reads the
+  setting. `*cursor-blink-on*`, which no reader used since step 3, is
+  removed.
+- **Frames.** A cursor's change of phase changes the overlay list, which
+  draws a frame (step 3). The steady clock of blinking text still draws a
+  frame at each of its changes, whether or not anything blinks; drawing only
+  what a clock damages is partial redraw, Phase 6 of the cell-model plan.
+
+### Implementation
+
+- **`src/overlays.lisp`:** `cursor-phase-on-p`.
+- **`src/panes/profile.lisp`:** `cursor-blink` true by default; the
+  settings `blink-interval` and `cursor-blink-timeout`.
+- **`src/panes/protocol.lisp`:** the generic `pane-cursor-place`, with
+  methods for the VT pane and the 3270 pane.
+- **`src/panes/compositor.lisp`:** each pane's activity and cursor place,
+  and the focus's holder; `note-cursor-activity`, `%note-pane-activity`,
+  `%cursor-blink-on`, and `%build-overlays` with each pane's phase or a
+  fixed one; `compositor-build-overlays`; activity at keys and characters;
+  the steady clock read from `blink-interval`.
+- **`src/panes/vt-pane.lisp`** and **`src/tn3270-pane/tn3270-pane.lisp`:**
+  `pane-cursor-place`; `*cursor-blink-on*` removed.
+
+### Tests
+
+New in `overlays`, 7 tests:
+- the phase: shown, hidden, and at rest after the timeout, or for ever;
+- a new cursor blinking, then resting, beside a hollow block that never
+  blinks;
+- typing keeping the cursor solid, and its blinking once typing stops;
+- a cursor that moves restarting its blinking, and one moved and returned
+  before the frame leaving it at rest;
+- gaining the focus restarting the blinking, by the focus or the window;
+- a steady cursor never blinking;
+- the defaults: blinking, half a second, five seconds.
+
+A phase made to blink for ever fails three of them, the test of the phase
+among them, and a cursor place that never changes fails the test of moving,
+so neither is vacuous.
+
+### Verification
+
+- **The suite.** `(asdf:test-system :lexter)` runs 249 tests and 782 checks:
+  774 pass and the same 8 fail.
+- **The live frame loop.** A hidden terminal driven tick by tick for eight
+  seconds, its host printing at the start, shows its cursor, hides it at
+  0.53, 1.54, 2.54, and 3.53 seconds, shows it between, and from 5.04
+  seconds rests it shown.
+- **The fixtures.** The test rig draws every cursor at rest, so every
+  checksum is unchanged: `tools/check-fixtures.lisp` matches everything on
+  the pinned llvmpipe and on the NVIDIA driver, and every cell checksum with
+  no display.
+- **The other test systems.** `lexter/mouse-tests` passes, 32 checks;
+  `lexter/origin-tests` gives its same 23 passes and 28 failures.
+- **Loading.** Every system loads with the same style warnings as before.
+
+### Files
+
+Table: Files changed by step 4.
+
+| File | Action | Description |
+|---|---|---|
+| `src/overlays.lisp` | Modified | The cursor's blink phase |
+| `src/panes/compositor.lisp` | Modified | Activity, each pane's phase, and the fixed phase of captures |
+| `src/panes/profile.lisp` | Modified | The blinking settings and their defaults |
+| `src/panes/protocol.lisp` | Modified | The `pane-cursor-place` generic |
+| `src/panes/vt-pane.lisp` | Modified | The VT pane's cursor place |
+| `src/tn3270-pane/tn3270-pane.lisp` | Modified | The 3270 pane's cursor place |
+| `src/panes/packages.lisp` | Modified | The new exports |
+| `src/packages.lisp` | Modified | The phase's export |
+| `doc/Plan.OverlayList.md` | Modified | The resolutions of LEXTER-O89 and LEXTER-O90 |
+| `tests/test-overlays.lisp` | Modified | Temporary blinking |
+
+### Outstanding Work
+
+- **Paste** as activity, when Lexter has a paste.
+- **The steady clock's frames,** drawn at every change of blinking text's
+  phase whether or not anything blinks, until partial redraw.
 - **Code references.** The update's references name files and functions
   without a revision; they are pinned once it is committed.

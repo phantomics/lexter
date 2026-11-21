@@ -12,7 +12,7 @@ approved-by:   Andrew Sengul
 reviewed:      2026-11-21
 provenance:
   assistant:   opencode
-  session:     "Phase 4 plan: the overlay list, cursors, and temporary blinking (2026-11-21); LEXTER-O84 resolved with step 1, LEXTER-O85 with step 2, LEXTER-O86 and LEXTER-O87 with step 3 (2026-11-21)"
+  session:     "Phase 4 plan: the overlay list, cursors, and temporary blinking (2026-11-21); LEXTER-O84 resolved with step 1, LEXTER-O85 with step 2, LEXTER-O86 and LEXTER-O87 with step 3, LEXTER-O89 and LEXTER-O90 with step 4 (2026-11-21)"
 relates-to:
   - LEXTER-0017
   - LEXTER-0016
@@ -484,6 +484,12 @@ events count as activity: keys and pastes, focus, and the cursor's place
 changing are proposed; host output that moves the cursor may be better left
 out, so that only the user's own actions restart the blinking.
 
+**Resolution:** 2026-11-21 — accepted, recorded at the steward's direction:
+an interval of half a second and a timeout of 5 seconds; a terminal pane's
+cursor blinks by default; and keys, the focus gained, and the cursor's
+moving, by the user or the host, are activity
+([LEXTER-DRAFT-overlay-list-log](Log.OverlayList.md), step 4).
+
 ### LEXTER-O90 — Does blinking text stop when the cursor rests?
 
 kitty stops blinking text with the cursor, which removes every blinking
@@ -491,6 +497,10 @@ thing from a window at rest. Lexter keeps text blinking on its steady clock
 (LEXTER-D148), since SGR 5 is the host's request; stopping
 it too would make a resting window still, at the cost of the host's
 intent.
+
+**Resolution:** 2026-11-21 — accepted, recorded at the steward's direction:
+blinking text keeps blinking on its steady clock when the cursor rests
+([LEXTER-DRAFT-overlay-list-log](Log.OverlayList.md), step 4).
 
 ## Prior Art
 

@@ -8,7 +8,7 @@ language:      en
 status:        Draft
 provenance:
   assistant:   opencode
-  session:     "Phase 4, step 1: the overlay instance and the list (2026-11-21); step 2: the overlay pass (2026-11-21); step 3: cursors as overlays (2026-11-21); step 4: temporary blinking (2026-11-21); step 5: damage (2026-11-21); step 6: highlights (2026-11-21)"
+  session:     "Phase 4, step 1: the overlay instance and the list (2026-11-21); step 2: the overlay pass (2026-11-21); step 3: cursors as overlays (2026-11-21); step 4: temporary blinking (2026-11-21); step 5: damage (2026-11-21); step 6: highlights (2026-11-21); step 7: the fixtures (2026-11-21)"
 relates-to:
   - LEXTER-0027
   - LEXTER-0017
@@ -33,6 +33,7 @@ decisions:
   - LEXTER-DRAFT-overlay-list-log-D16
   - LEXTER-DRAFT-overlay-list-log-D17
   - LEXTER-DRAFT-overlay-list-log-D18
+  - LEXTER-DRAFT-overlay-list-log-D19
 ---
 
 # The Overlay List (Phase 4): Development Log
@@ -1099,10 +1100,12 @@ Choices made while building:
 
 ### Implementation
 
-- **`src/overlays.lisp`:** `highlight-columns` and `add-highlight`.
+- **`src/overlays.lisp`:** `src/overlays.lisp:highlight-columns@b890d45` and
+  `src/overlays.lisp:add-highlight@b890d45`.
 - **`src/packages.lisp`:** their exports.
-- **`src/test-rig.lisp`:** `%record-drawing-overlays` adds a highlight across
-  the end of one row and the start of the next.
+- **`src/test-rig.lisp`:**
+  `src/test-rig.lisp:%record-drawing-overlays@b890d45` adds a highlight
+  across the end of one row and the start of the next.
 
 ### Tests
 
@@ -1148,5 +1151,127 @@ Table: Files changed by step 6.
 
 - **Selection,** which would call the highlight, copy from the text grid,
   and set the highlight's colour (LEXTER-D142).
+- **Code references.** Done: the update's references are pinned to
+  `b890d45`, the commit that holds it.
+
+## Update 2026-11-21 — Step 7: the fixtures
+
+Step 7 adds four fixtures of the overlay list's cursors, and checks the
+fixtures once more on the pinned llvmpipe. The plan's other part of this
+step, hashing the overlay list in the cell checksum and re-authoring the
+cell checksums, was done in step 3 (LEXTER-DRAFT-overlay-list-log-D8).
+There are now nine fixtures, each checked in two fonts, in order and in
+reverse, by its cell checksum and its pixel checksum.
+
+### Problem
+
+The five fixtures of Phases 2 and 3 show the block cursor alone, at the end
+of their text, so no fixture held what Phase 4 draws new:
+- a glyph cursor in the colour of the text beneath;
+- a cursor on a double-width character;
+- the bar at a wide character's leading edge;
+- the one cell where the overlay's block cursor and the interim cursor
+  differ, a cell with no glyphs and background slot 1.
+
+### Design Decisions
+
+The plan's decision is LEXTER-D108. The steward chose the fixtures before
+this step was built.
+
+### LEXTER-DRAFT-overlay-list-log-D19 — Four fixtures hold the cursors Phase 4 draws new
+
+**Status:** Proposed
+
+**Context:** A fixture captures one terminal's state, so each cursor that a
+fixture is to hold needs one of its own. A host reaches a cursor's style
+through DECSCUSR, but not the focus of the window, so the hollow block is
+not reached by a blob alone.
+
+**Decision:** Four fixtures, written from byte streams as the first five
+were:
+- `underline`: red text, the cursor moved back onto it, and DECSCUSR 4;
+- `bar-wide`: ideographs, the cursor on the right half of one, and DECSCUSR
+  6;
+- `block-wide`: ideographs, the block cursor on the right half of one;
+- `reverse-blank`: reversed invisible text, the cursor on a cell of it.
+
+**Alternatives:**
+- A hidden cursor, by DECTCEM. Not chosen: the suite's test of the cell
+  checksum already shows that hiding the cursor changes it.
+- The hollow block over a wide character, replayed with the window treated
+  as unfocused through an option of the fixture's configuration. Not chosen:
+  the suite and the images of steps 3 and 6 cover it, without an option the
+  host cannot reach.
+
+Choices made while building:
+
+- **A reversed blank with no glyphs.** A reversed space is built with the
+  font's space glyph, a layer, so the block cursor exchanges its slots as
+  the interim cursor did. Invisible text is built with no glyphs, so
+  reversed invisible text gives the cell with no layers and background slot
+  1, whose copy LEXTER-D93 draws in slot 0, and the interim cursor drew
+  unchanged.
+- **Authored on the pinned driver.** The pixel checksums were taken under
+  Xvfb on llvmpipe, and agree with the NVIDIA driver's; the cell checksums
+  were taken with no display, and agree with the windowed replay's.
+- **Recorded in the tool.** The fixtures' bytes are described in the header
+  of `tools/check-fixtures.lisp`, beside the first five.
+
+### The fixtures, examined
+
+Each new fixture was drawn and enlarged, in Terminus and in Unifont:
+- `underline`: a red underline under the e of "red", the colour of the text
+  beneath (LEXTER-DRAFT-overlay-list-log-D5);
+- `bar-wide`: one bar, at the leading edge of 二, and none inside it
+  (LEXTER-DRAFT-overlay-list-log-D9); Terminus, which has no ideographs,
+  draws the "no glyph" glyph in their cells, and the bar beside the same
+  half;
+- `block-wide`: a block over both halves of 一 (LEXTER-D93);
+- `reverse-blank`: the reversed cells grey, and the cursor's cell black,
+  slot 0, where the interim cursor would have drawn it grey, so that the
+  cursor could not be seen.
+
+### Implementation
+
+- **`tests/fixtures/`:** `underline.ptyb`, `bar-wide.ptyb`,
+  `block-wide.ptyb`, and `reverse-blank.ptyb`, new.
+- **`tools/check-fixtures.lisp`:** their checksums in both fonts, and their
+  descriptions.
+
+### Tests
+
+The suite is unchanged. The fixtures' tool checks 72 checksums: nine
+fixtures, in two fonts, in two orders, by cell and by pixel.
+
+### Verification
+
+- **The fixtures.** `tools/check-fixtures.lisp` matches every checksum and
+  GPU store under Xvfb on the pinned llvmpipe and on the NVIDIA driver, and
+  every cell checksum with no display.
+- **The suite.** `(asdf:test-system :lexter)` runs 259 tests and 802 checks:
+  794 pass and the same 8 fail.
+- **The pass.** `check-record-drawing` compares 12,288 and 49,152 pixels
+  without a difference, on the NVIDIA driver and on llvmpipe.
+- **The demo and the live terminal** run without error.
+- **The other test systems.** `lexter/mouse-tests` passes, 32 checks;
+  `lexter/origin-tests` gives its same 23 passes and 28 failures.
+- **Loading.** Every system loads with the same style warnings as before.
+
+### Files
+
+Table: Files changed by step 7.
+
+| File | Action | Description |
+|---|---|---|
+| `tests/fixtures/underline.ptyb` | **New** | The underline cursor over red text |
+| `tests/fixtures/bar-wide.ptyb` | **New** | The bar on the right half of an ideograph |
+| `tests/fixtures/block-wide.ptyb` | **New** | The block cursor on an ideograph |
+| `tests/fixtures/reverse-blank.ptyb` | **New** | The block cursor on reversed invisible text |
+| `tools/check-fixtures.lisp` | Modified | The new fixtures' checksums and descriptions |
+
+### Outstanding Work
+
+- **The CPU renderer's pixel checksums** beside the GPU's, with Phase 5
+  (LEXTER-D112).
 - **Code references.** The update's references name files and functions
   without a revision; they are pinned once it is committed.

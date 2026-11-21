@@ -243,6 +243,7 @@ Table: Decision, open-question, and memo records in the LEXTER namespace.
 | [LEXTER-DRAFT-overlay-list-log-D16](Log.OverlayList.md#lexter-draft-overlay-list-log-d16--the-planner-is-built-now-and-called-from-phase-6) | Decision | The planner is built now, and called from Phase 6 | Proposed | LEXTER-DRAFT-overlay-list-log |
 | [LEXTER-DRAFT-overlay-list-log-D17](Log.OverlayList.md#lexter-draft-overlay-list-log-d17--a-highlighted-cell-is-a-fill-under-its-own-text) | Decision | A highlighted cell is a fill under its own text | Proposed | LEXTER-DRAFT-overlay-list-log |
 | [LEXTER-DRAFT-overlay-list-log-D18](Log.OverlayList.md#lexter-draft-overlay-list-log-d18--a-run-wraps-within-bounds-and-takes-wide-characters-whole) | Decision | A run wraps within bounds and takes wide characters whole | Proposed | LEXTER-DRAFT-overlay-list-log |
+| [LEXTER-DRAFT-overlay-list-log-D19](Log.OverlayList.md#lexter-draft-overlay-list-log-d19--four-fixtures-hold-the-cursors-phase-4-draws-new) | Decision | Four fixtures hold the cursors Phase 4 draws new | Proposed | LEXTER-DRAFT-overlay-list-log |
 | [LEXTER-O1](Log.EncodingRanges.md#lexter-o1--where-utf-8-is-decoded-relative-to-cl-vt) | Open question | Where UTF-8 is decoded relative to cl-vt | — | LEXTER-0009 |
 | [LEXTER-O2](Plan.CompassMigration.md#lexter-o2--which-documents-are-numbered-first) | Open question | Which documents are numbered first | — | LEXTER-0011 |
 | [LEXTER-O3](Plan.CompassMigration.md#lexter-o3--a-compiled-readme) | Open question | A compiled README | — | LEXTER-0011 |

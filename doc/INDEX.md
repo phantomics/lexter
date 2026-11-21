@@ -36,12 +36,12 @@ Table: Documents in the LEXTER namespace.
 | [LEXTER-0024](Log.FirstEditionRepairs.md) | The First Edition Repaired (Phase 1): Development Log | Log | project | Accepted | — |
 | [LEXTER-0025](Log.SwatchRanges.md) | Swatch Ranges (Phase 2): Development Log | Log | project | Accepted | — |
 | [LEXTER-0026](Log.WorkspaceRepaint.md) | The Workspace-Switch Repaint: Development Log | Log | project | Accepted | — |
+| [LEXTER-0027](Plan.OverlayList.md) | The Overlay List (Phase 4): Development Plan | Plan | project | Accepted | — |
 | [LEXTER-DRAFT-cell-field-format](Survey.CellFieldFormat.md) | Cell Field Format: Survey | Survey | component | Deprecated | renderer |
 | [LEXTER-DRAFT-data-structures-1e](Spec.DataStructures1e.md) | Data Structures, First Edition: Specification | Spec | project | Deprecated | — |
 | [LEXTER-DRAFT-dense-cell-model](Log.DenseCellModel.md) | The Dense Cell Model (Phase 3): Development Log | Log | project | Draft | — |
 | [LEXTER-DRAFT-handler-fixes](Log.HandlerFixes.md) | Host Input, the Scrolling Region, and Terminal Modes: Development Log | Log | project | Draft | — |
 | [LEXTER-DRAFT-mouse-reporting](Log.MouseReporting.md) | Mouse Reporting: Development Log | Log | component | Draft | vt |
-| [LEXTER-DRAFT-overlay-list](Plan.OverlayList.md) | The Overlay List (Phase 4): Development Plan | Plan | project | Draft | — |
 
 Table: Decision, open-question, and memo records in the LEXTER namespace.
 
@@ -188,6 +188,13 @@ Table: Decision, open-question, and memo records in the LEXTER namespace.
 | [LEXTER-D139](Plan.PaneProfiles.md#lexter-d139--unseen-output-is-pane-state-polled-by-the-decorator) | Decision | Unseen output is pane state, polled by the decorator | Implemented | LEXTER-0022 |
 | [LEXTER-D140](Plan.PaneProfiles.md#lexter-d140--terminal-events-reach-the-apl-layer-through-a-generic-function) | Decision | Terminal events reach the APL layer through a generic function | Implemented | LEXTER-0022 |
 | [LEXTER-D141](Plan.TerminalFixes1e.md#lexter-d141--the-protocol-tests-talk-to-a-scripted-peer-over-a-loopback-socket) | Decision | The protocol tests talk to a scripted peer over a loopback socket | Implemented | LEXTER-0015 |
+| [LEXTER-D142](Plan.OverlayList.md#lexter-d142--phase-4-draws-highlights-and-builds-no-selection) | Decision | Phase 4 draws highlights, and builds no selection | Accepted | LEXTER-0027 |
+| [LEXTER-D143](Plan.OverlayList.md#lexter-d143--the-handler-parses-decscusr-and-decset-12) | Decision | The handler parses DECSCUSR and DECSET 12 | Accepted | LEXTER-0027 |
+| [LEXTER-D144](Plan.OverlayList.md#lexter-d144--a-pane-without-focus-shows-the-hollow-block) | Decision | A pane without focus shows the hollow block | Accepted | LEXTER-0027 |
+| [LEXTER-D145](Plan.OverlayList.md#lexter-d145--overlay-damage-is-planned-now-and-consumed-by-partial-redraw-the-time-uniform-waits) | Decision | Overlay damage is planned now and consumed by partial redraw; the time uniform waits | Accepted | LEXTER-0027 |
+| [LEXTER-D146](Plan.OverlayList.md#lexter-d146--an-overlay-placed-in-pixels-is-placed-in-the-fonts-pixels-scaled-as-cells-are) | Decision | An overlay placed in pixels is placed in the font's pixels, scaled as cells are | Accepted | LEXTER-0027 |
+| [LEXTER-D147](Plan.OverlayList.md#lexter-d147--a-blinking-cursor-blinks-for-a-while-after-activity-then-rests-solid) | Decision | A blinking cursor blinks for a while after activity, then rests solid | Accepted | LEXTER-0027 |
+| [LEXTER-D148](Plan.OverlayList.md#lexter-d148--the-cursors-blink-phase-is-its-own-apart-from-blinking-texts) | Decision | The cursor's blink phase is its own, apart from blinking text's | Accepted | LEXTER-0027 |
 | [LEXTER-DRAFT-dense-cell-model-D1](Log.DenseCellModel.md#lexter-draft-dense-cell-model-d1--the-screens-layered-cells-are-removed-and-layers-belong-to-surfaces) | Decision | The screen's layered cells are removed, and layers belong to surfaces | Proposed | LEXTER-DRAFT-dense-cell-model |
 | [LEXTER-DRAFT-dense-cell-model-D2](Log.DenseCellModel.md#lexter-draft-dense-cell-model-d2--a-full-style-table-gives-the-default-style) | Decision | A full style table gives the default style | Proposed | LEXTER-DRAFT-dense-cell-model |
 | [LEXTER-DRAFT-dense-cell-model-D3](Log.DenseCellModel.md#lexter-draft-dense-cell-model-d3--osc-133-and-dec-double-size-lines-wait-and-their-fields-stay-0) | Decision | OSC 133 and DEC double-size lines wait, and their fields stay 0 | Proposed | LEXTER-DRAFT-dense-cell-model |
@@ -216,13 +223,6 @@ Table: Decision, open-question, and memo records in the LEXTER namespace.
 | [LEXTER-DRAFT-mouse-reporting-D5](Log.MouseReporting.md#lexter-draft-mouse-reporting-d5--direct-host-write-back) | Decision | Direct host write-back | Proposed | LEXTER-DRAFT-mouse-reporting |
 | [LEXTER-DRAFT-mouse-reporting-D6](Log.MouseReporting.md#lexter-draft-mouse-reporting-d6--substrate-fall-through) | Decision | Substrate fall-through | Proposed | LEXTER-DRAFT-mouse-reporting |
 | [LEXTER-DRAFT-mouse-reporting-D7](Log.MouseReporting.md#lexter-draft-mouse-reporting-d7--redirect-captures-the-pointer-too) | Decision | Redirect captures the pointer too | Proposed | LEXTER-DRAFT-mouse-reporting |
-| [LEXTER-DRAFT-overlay-list-D1](Plan.OverlayList.md#lexter-draft-overlay-list-d1--phase-4-draws-highlights-and-builds-no-selection) | Decision | Phase 4 draws highlights, and builds no selection | Proposed | LEXTER-DRAFT-overlay-list |
-| [LEXTER-DRAFT-overlay-list-D2](Plan.OverlayList.md#lexter-draft-overlay-list-d2--the-handler-parses-decscusr-and-decset-12) | Decision | The handler parses DECSCUSR and DECSET 12 | Proposed | LEXTER-DRAFT-overlay-list |
-| [LEXTER-DRAFT-overlay-list-D3](Plan.OverlayList.md#lexter-draft-overlay-list-d3--a-pane-without-focus-shows-the-hollow-block) | Decision | A pane without focus shows the hollow block | Proposed | LEXTER-DRAFT-overlay-list |
-| [LEXTER-DRAFT-overlay-list-D4](Plan.OverlayList.md#lexter-draft-overlay-list-d4--overlay-damage-is-planned-now-and-consumed-by-partial-redraw-the-time-uniform-waits) | Decision | Overlay damage is planned now and consumed by partial redraw; the time uniform waits | Proposed | LEXTER-DRAFT-overlay-list |
-| [LEXTER-DRAFT-overlay-list-D5](Plan.OverlayList.md#lexter-draft-overlay-list-d5--an-overlay-placed-in-pixels-is-placed-in-the-fonts-pixels-scaled-as-cells-are) | Decision | An overlay placed in pixels is placed in the font's pixels, scaled as cells are | Proposed | LEXTER-DRAFT-overlay-list |
-| [LEXTER-DRAFT-overlay-list-D6](Plan.OverlayList.md#lexter-draft-overlay-list-d6--a-blinking-cursor-blinks-for-a-while-after-activity-then-rests-solid) | Decision | A blinking cursor blinks for a while after activity, then rests solid | Proposed | LEXTER-DRAFT-overlay-list |
-| [LEXTER-DRAFT-overlay-list-D7](Plan.OverlayList.md#lexter-draft-overlay-list-d7--the-cursors-blink-phase-is-its-own-apart-from-blinking-texts) | Decision | The cursor's blink phase is its own, apart from blinking text's | Proposed | LEXTER-DRAFT-overlay-list |
 | [LEXTER-O1](Log.EncodingRanges.md#lexter-o1--where-utf-8-is-decoded-relative-to-cl-vt) | Open question | Where UTF-8 is decoded relative to cl-vt | — | LEXTER-0009 |
 | [LEXTER-O2](Plan.CompassMigration.md#lexter-o2--which-documents-are-numbered-first) | Open question | Which documents are numbered first | — | LEXTER-0011 |
 | [LEXTER-O3](Plan.CompassMigration.md#lexter-o3--a-compiled-readme) | Open question | A compiled README | — | LEXTER-0011 |
@@ -306,6 +306,13 @@ Table: Decision, open-question, and memo records in the LEXTER namespace.
 | [LEXTER-O81](Plan.PaneProfiles.md#lexter-o81--how-does-a-workspace-find-its-compositor) | Open question | How does a workspace find its compositor? | — | LEXTER-0022 |
 | [LEXTER-O82](Plan.PaneProfiles.md#lexter-o82--which-other-settings-move-into-profiles) | Open question | Which other settings move into profiles? | — | LEXTER-0022 |
 | [LEXTER-O83](Plan.PaneProfiles.md#lexter-o83--where-do-the-tests-live) | Open question | Where do the tests live? | — | LEXTER-0022 |
+| [LEXTER-O84](Plan.OverlayList.md#lexter-o84--who-holds-the-overlay-list-and-in-what-order-is-it-drawn) | Open question | Who holds the overlay list, and in what order is it drawn? | — | LEXTER-0027 |
+| [LEXTER-O85](Plan.OverlayList.md#lexter-o85--do-the-grid-and-the-overlay-list-share-one-program) | Open question | Do the grid and the overlay list share one program? | — | LEXTER-0027 |
+| [LEXTER-O86](Plan.OverlayList.md#lexter-o86--what-colour-are-the-underline-bar-and-hollow-cursors) | Open question | What colour are the underline, bar, and hollow cursors? | — | LEXTER-0027 |
+| [LEXTER-O87](Plan.OverlayList.md#lexter-o87--what-does-decscusr-0-choose) | Open question | What does DECSCUSR 0 choose? | — | LEXTER-0027 |
+| [LEXTER-O88](Plan.OverlayList.md#lexter-o88--how-does-a-highlighted-cell-look) | Open question | How does a highlighted cell look? | — | LEXTER-0027 |
+| [LEXTER-O89](Plan.OverlayList.md#lexter-o89--what-are-temporary-blinkings-defaults-and-what-counts-as-activity) | Open question | What are temporary blinking's defaults, and what counts as activity? | — | LEXTER-0027 |
+| [LEXTER-O90](Plan.OverlayList.md#lexter-o90--does-blinking-text-stop-when-the-cursor-rests) | Open question | Does blinking text stop when the cursor rests? | — | LEXTER-0027 |
 | [LEXTER-DRAFT-cell-field-format-O1](Survey.CellFieldFormat.md#lexter-draft-cell-field-format-o1--is-index-0-transparent-in-tile-mode) | Open question | Is index 0 transparent in tile mode? | — | LEXTER-DRAFT-cell-field-format |
 | [LEXTER-DRAFT-cell-field-format-O2](Survey.CellFieldFormat.md#lexter-draft-cell-field-format-o2--which-scales-and-cell-sizes-does-tile-mode-support) | Open question | Which scales and cell sizes does tile mode support? | — | LEXTER-DRAFT-cell-field-format |
 | [LEXTER-DRAFT-cell-field-format-O3](Survey.CellFieldFormat.md#lexter-draft-cell-field-format-o3--should-the-wide-bits-become-a-tile-position) | Open question | Should the wide bits become a tile position? | — | LEXTER-DRAFT-cell-field-format |
@@ -318,10 +325,3 @@ Table: Decision, open-question, and memo records in the LEXTER namespace.
 | [LEXTER-DRAFT-cell-field-format-O10](Survey.CellFieldFormat.md#lexter-draft-cell-field-format-o10--how-is-a-surfaces-geometry-kept-consistent-with-its-cells) | Open question | How is a surface's geometry kept consistent with its cells? | — | LEXTER-DRAFT-cell-field-format |
 | [LEXTER-DRAFT-cell-field-format-O11](Survey.CellFieldFormat.md#lexter-draft-cell-field-format-o11--should-masks-have-targets-and-in-which-encoding) | Open question | Should masks have targets, and in which encoding? | — | LEXTER-DRAFT-cell-field-format |
 | [LEXTER-DRAFT-cell-field-format-O12](Survey.CellFieldFormat.md#lexter-draft-cell-field-format-o12--how-does-a-mask-apply-to-a-wide-display-glyph) | Open question | How does a mask apply to a wide display glyph? | — | LEXTER-DRAFT-cell-field-format |
-| [LEXTER-DRAFT-overlay-list-O1](Plan.OverlayList.md#lexter-draft-overlay-list-o1--who-holds-the-overlay-list-and-in-what-order-is-it-drawn) | Open question | Who holds the overlay list, and in what order is it drawn? | — | LEXTER-DRAFT-overlay-list |
-| [LEXTER-DRAFT-overlay-list-O2](Plan.OverlayList.md#lexter-draft-overlay-list-o2--do-the-grid-and-the-overlay-list-share-one-program) | Open question | Do the grid and the overlay list share one program? | — | LEXTER-DRAFT-overlay-list |
-| [LEXTER-DRAFT-overlay-list-O3](Plan.OverlayList.md#lexter-draft-overlay-list-o3--what-colour-are-the-underline-bar-and-hollow-cursors) | Open question | What colour are the underline, bar, and hollow cursors? | — | LEXTER-DRAFT-overlay-list |
-| [LEXTER-DRAFT-overlay-list-O4](Plan.OverlayList.md#lexter-draft-overlay-list-o4--what-does-decscusr-0-choose) | Open question | What does DECSCUSR 0 choose? | — | LEXTER-DRAFT-overlay-list |
-| [LEXTER-DRAFT-overlay-list-O5](Plan.OverlayList.md#lexter-draft-overlay-list-o5--how-does-a-highlighted-cell-look) | Open question | How does a highlighted cell look? | — | LEXTER-DRAFT-overlay-list |
-| [LEXTER-DRAFT-overlay-list-O6](Plan.OverlayList.md#lexter-draft-overlay-list-o6--what-are-temporary-blinkings-defaults-and-what-counts-as-activity) | Open question | What are temporary blinking's defaults, and what counts as activity? | — | LEXTER-DRAFT-overlay-list |
-| [LEXTER-DRAFT-overlay-list-O7](Plan.OverlayList.md#lexter-draft-overlay-list-o7--does-blinking-text-stop-when-the-cursor-rests) | Open question | Does blinking text stop when the cursor rests? | — | LEXTER-DRAFT-overlay-list |

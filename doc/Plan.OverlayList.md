@@ -1,5 +1,5 @@
 ---
-id:            LEXTER-DRAFT-overlay-list
+id:            LEXTER-0027
 title:         "The Overlay List (Phase 4): Development Plan"
 genre:         Plan
 scope:         project
@@ -19,21 +19,21 @@ relates-to:
   - LEXTER-DRAFT-dense-cell-model
   - LEXTER-0014
 decisions:
-  - LEXTER-DRAFT-overlay-list-D1
-  - LEXTER-DRAFT-overlay-list-D2
-  - LEXTER-DRAFT-overlay-list-D3
-  - LEXTER-DRAFT-overlay-list-D4
-  - LEXTER-DRAFT-overlay-list-D5
-  - LEXTER-DRAFT-overlay-list-D6
-  - LEXTER-DRAFT-overlay-list-D7
+  - LEXTER-D142
+  - LEXTER-D143
+  - LEXTER-D144
+  - LEXTER-D145
+  - LEXTER-D146
+  - LEXTER-D147
+  - LEXTER-D148
 open-questions:
-  - LEXTER-DRAFT-overlay-list-O1
-  - LEXTER-DRAFT-overlay-list-O2
-  - LEXTER-DRAFT-overlay-list-O3
-  - LEXTER-DRAFT-overlay-list-O4
-  - LEXTER-DRAFT-overlay-list-O5
-  - LEXTER-DRAFT-overlay-list-O6
-  - LEXTER-DRAFT-overlay-list-O7
+  - LEXTER-O84
+  - LEXTER-O85
+  - LEXTER-O86
+  - LEXTER-O87
+  - LEXTER-O88
+  - LEXTER-O89
+  - LEXTER-O90
 cites:
   - title:    "Alacritty configuration"
     locator:  "alacritty.org/config-alacritty.html, the [cursor] table: blink_interval, blink_timeout, unfocused_hollow, and style.blinking"
@@ -113,7 +113,7 @@ LEXTER-D115. The steward settled the records below on 2026-11-21, while this
 plan was drawn up; an assistant cannot set them Accepted, so they are
 Proposed until the plan is reviewed.
 
-### LEXTER-DRAFT-overlay-list-D1 — Phase 4 draws highlights, and builds no selection
+### LEXTER-D142 — Phase 4 draws highlights, and builds no selection
 
 **Status:** Accepted
 
@@ -135,7 +135,7 @@ to a selection feature of their own.
 - Defer highlights with selection. Not chosen: the highlight is the overlay
   list's second use, and shows that it serves more than cursors.
 
-### LEXTER-DRAFT-overlay-list-D2 — The handler parses DECSCUSR and DECSET 12
+### LEXTER-D143 — The handler parses DECSCUSR and DECSET 12
 
 **Status:** Accepted
 
@@ -153,9 +153,9 @@ start and stop blinking. Both set the screen's cursor style and blinking.
   by DECSCUSR.
 - Also keep a cursor colour, set by OSC 12 and reset by OSC 112. Not chosen
   for this phase; without it a cursor takes its colour as
-  LEXTER-DRAFT-overlay-list-O3 settles.
+  LEXTER-O86 settles.
 
-### LEXTER-DRAFT-overlay-list-D3 — A pane without focus shows the hollow block
+### LEXTER-D144 — A pane without focus shows the hollow block
 
 **Status:** Accepted
 
@@ -172,7 +172,7 @@ background, so the cell beneath shows through it. It does not blink.
 - No cursor in a pane without focus. Not chosen: the place where typing
   would resume is lost.
 
-### LEXTER-DRAFT-overlay-list-D4 — Overlay damage is planned now and consumed by partial redraw; the time uniform waits
+### LEXTER-D145 — Overlay damage is planned now and consumed by partial redraw; the time uniform waits
 
 **Status:** Accepted
 
@@ -194,7 +194,7 @@ first animated overlay.
 - Both in Phase 6. Not chosen: the damage of overlays is easiest to get
   right with the overlay list, while its tests are written.
 
-### LEXTER-DRAFT-overlay-list-D5 — An overlay placed in pixels is placed in the font's pixels, scaled as cells are
+### LEXTER-D146 — An overlay placed in pixels is placed in the font's pixels, scaled as cells are
 
 **Status:** Accepted
 
@@ -210,7 +210,7 @@ renderer and the fixtures do not depend on the scale.
 - The window's pixels, unscaled. Not chosen: an overlay could sit between
   the grid's scaled pixels, but its position would change with the scale.
 
-### LEXTER-DRAFT-overlay-list-D6 — A blinking cursor blinks for a while after activity, then rests solid
+### LEXTER-D147 — A blinking cursor blinks for a while after activity, then rests solid
 
 **Status:** Accepted
 
@@ -236,14 +236,14 @@ timeout of 0 blinks for ever.
   cursor would not call attention to itself after later activity, which is
   when it is lost.
 
-### LEXTER-DRAFT-overlay-list-D7 — The cursor's blink phase is its own, apart from blinking text's
+### LEXTER-D148 — The cursor's blink phase is its own, apart from blinking text's
 
 **Status:** Accepted
 
 **Context:** LEXTER-D94 has blinking text share the cursor's blink clock,
 "separated later if that proves useful". A cursor that rests solid, and
 whose blinking restarts at each keystroke
-(LEXTER-DRAFT-overlay-list-D6), can no longer share a clock with text that
+(LEXTER-D147), can no longer share a clock with text that
 blinks steadily.
 
 **Decision:** Blinking text keeps the window's steady clock, as LEXTER-D94
@@ -255,7 +255,7 @@ blinking without disturbing the text's.
 - One clock, restarted by activity. Not chosen: every keystroke would
   restart the blinking of every blinking cell in the window.
 - Stop blinking text with the cursor, as kitty does. Not chosen here; it is
-  LEXTER-DRAFT-overlay-list-O7.
+  LEXTER-O90.
 
 ## The Overlay Instance and the List
 
@@ -267,7 +267,7 @@ blinking without disturbing the text's.
   invariant checks of debugging builds.
 - **The list** is a growable array of instances in drawing order, the
   instances of later entries drawn over earlier ones. Who holds it, and its
-  order, are LEXTER-DRAFT-overlay-list-O1.
+  order, are LEXTER-O84.
 - **Writers.** Pure functions make the instances: the block cursor's copy of
   a grid cell, the cursor glyphs' instances, and a highlight's run. None
   needs GL, so the cell checksum of a terminal without a window includes
@@ -278,12 +278,12 @@ blinking without disturbing the text's.
 - **One instanced draw after the grid,** whose instances are the list's,
   three `uvec4` attributes each. The vertex shader places an instance from
   word 8, in cells or in the font's pixels, scaled by the pixel scale
-  (LEXTER-DRAFT-overlay-list-D5).
+  (LEXTER-D146).
 - **The fragment shader** is the grid's procedure of Drawing a Pixel,
   shared, not copied. A pixel that no layer covers takes the background slot
   when the instance draws its background, and is discarded otherwise
   (LEXTER-D93); in the grid, every cell draws its background. Whether the
-  grid and the list share one program is LEXTER-DRAFT-overlay-list-O2.
+  grid and the list share one program is LEXTER-O85.
 - **Checked against the reference.** The test rig's reference of Drawing a
   Pixel, the seed of the CPU renderer (LEXTER-D111), learns overlays, and
   `check-record-drawing` adds instances to its grid: a block copy, an
@@ -300,13 +300,13 @@ blinking without disturbing the text's.
   cell's blink flag. A character of two cells has an instance for each half.
 - **The underline and bar cursors** are instances of plain cells whose one
   glyph is a cursor glyph, at atlas positions 2 and 3, drawing no
-  background. Their colour is LEXTER-DRAFT-overlay-list-O3.
+  background. Their colour is LEXTER-O86.
 - **The hollow block,** position 4, in a pane without focus
-  (LEXTER-DRAFT-overlay-list-D3).
-- **Styles from the host** (LEXTER-DRAFT-overlay-list-D2): DECSCUSR 1 and 2
+  (LEXTER-D144).
+- **Styles from the host** (LEXTER-D143): DECSCUSR 1 and 2
   the block, 3 and 4 the underline, 5 and 6 the bar, the odd values blinking
   and the even steady; DECSET 12 starts blinking and DECRST 12 stops it.
-  What 0 chooses is LEXTER-DRAFT-overlay-list-O4.
+  What 0 chooses is LEXTER-O87.
 - **Made after the flush.** A pane makes its cursor's instances from the
   composed grid once its rows are built, so the copy is of the cell as
   drawn. The cursor's row is no longer built at every frame.
@@ -319,8 +319,8 @@ blinking without disturbing the text's.
 ## Temporary Blinking
 
 The cursor blinks for a while after activity, and then rests solid
-(LEXTER-DRAFT-overlay-list-D6), on a phase of its own
-(LEXTER-DRAFT-overlay-list-D7).
+(LEXTER-D147), on a phase of its own
+(LEXTER-D148).
 
 - **Activity** restarts the cursor's blinking. For the pane that has it:
   - a key or a paste delivered to the pane;
@@ -330,7 +330,7 @@ The cursor blinks for a while after activity, and then rests solid
   The last compares positions from one flush to the next, so a program that
   redraws its screen and returns the cursor where it was, such as `top`,
   does not keep the cursor solid. Which events count is part of
-  LEXTER-DRAFT-overlay-list-O6.
+  LEXTER-O89.
 - **The phase.** With *s* the time since the pane's last activity, *i* the
   blink interval, and *T* the blink timeout, the cursor is shown when *s* ≥
   *T*, and otherwise when ⌊*s* / *i*⌋ is even. Typing faster than *i* keeps
@@ -343,13 +343,13 @@ The cursor blinks for a while after activity, and then rests solid
   keeps, with no state of its own, so it is tested headless, and the test
   rig fixes it, drawing the cursor resting solid.
 - **Damage.** While the cursor blinks, each change of phase adds or removes
-  its instances, and damages its rows (LEXTER-DRAFT-overlay-list-D4); while
+  its instances, and damages its rows (LEXTER-D145); while
   it rests, nothing does. Under partial redraw, a resting window draws
   nothing for its cursor.
 - **Configuration.** The interval and the timeout are settings of the
   compositor's profile, so that a workspace or pane can change them. Their
   defaults, and whether a VT pane's cursor blinks by default, are
-  LEXTER-DRAFT-overlay-list-O6.
+  LEXTER-O89.
 
 ## Damage
 
@@ -358,15 +358,15 @@ it took before, and gives the rows damaged: those under the old and new
 places of every instance added, moved, removed, or changed. Each reader
 keeps the list it took, as each keeps the stamps it took (LEXTER-D113). It
 serves partial redraw, the plan's Phase 6; until then every frame redraws
-every row (LEXTER-DRAFT-overlay-list-D4).
+every row (LEXTER-D145).
 
 ## Highlights
 
 A function covers a run of cells, from one place in the grid to another,
 wrapping across rows, with overlay instances, one for each cell, the two
 halves of a wide character together. How a highlighted cell looks is
-LEXTER-DRAFT-overlay-list-O5. It is tested headless and checked in the test
-rig; no selection uses it yet (LEXTER-DRAFT-overlay-list-D1).
+LEXTER-O88. It is tested headless and checked in the test
+rig; no selection uses it yet (LEXTER-D142).
 
 ## Checksums and Fixtures
 
@@ -388,10 +388,10 @@ rig; no selection uses it yet (LEXTER-DRAFT-overlay-list-D1).
 
 ## Scope and Non-Goals
 
-- **Selection** with the mouse, and copying (LEXTER-DRAFT-overlay-list-D1).
+- **Selection** with the mouse, and copying (LEXTER-D142).
 - **The time uniform** and animated overlays
-  (LEXTER-DRAFT-overlay-list-D4).
-- **A cursor colour** from OSC 12 (LEXTER-DRAFT-overlay-list-D2).
+  (LEXTER-D145).
+- **A cursor colour** from OSC 12 (LEXTER-D143).
 - **Hyperlinks lit by the pointer,** which need OSC 8 and hyperlink ids kept
   beside the cells.
 - **Partial redraw,** which consumes the damage planned here.
@@ -404,7 +404,7 @@ rig; no selection uses it yet (LEXTER-DRAFT-overlay-list-D1).
 - **Activity from the host.** Comparing the cursor's place between flushes
   may still restart blinking for a program that moves its cursor as it
   works, such as a progress bar; whether host output should count at all is
-  part of LEXTER-DRAFT-overlay-list-O6.
+  part of LEXTER-O89.
 - **Uploads change.** The cursor's row is no longer built every frame, so
   the rows uploaded fall to those written; the upload tests of Phase 3 show
   it.
@@ -413,7 +413,7 @@ rig; no selection uses it yet (LEXTER-DRAFT-overlay-list-D1).
 
 ## Open Questions
 
-### LEXTER-DRAFT-overlay-list-O1 — Who holds the overlay list, and in what order is it drawn?
+### LEXTER-O84 — Who holds the overlay list, and in what order is it drawn?
 
 Each pane could keep the instances it owns, which the compositor gathers at
 each frame, or the compositor could build one list at each frame from what
@@ -422,7 +422,7 @@ chrome, with the focused pane's cursor last, so that it is drawn over any
 neighbour. The current thinking is one list built by the compositor at each
 frame, since cursors and highlights are few and cheap to make.
 
-### LEXTER-DRAFT-overlay-list-O2 — Do the grid and the overlay list share one program?
+### LEXTER-O85 — Do the grid and the overlay list share one program?
 
 One program, with draws-background and the position read from attributes
 that the grid's draw fills with constants, would keep one shader to check.
@@ -430,7 +430,7 @@ Two programs sharing a fragment function would keep the grid's vertex
 shader as it is. Separately: the list is small, so it may be uploaded whole
 at each frame, or only when it changes.
 
-### LEXTER-DRAFT-overlay-list-O3 — What colour are the underline, bar, and hollow cursors?
+### LEXTER-O86 — What colour are the underline, bar, and hollow cursors?
 
 Without a cursor colour (OSC 12), a glyph cursor could take the colour of
 the text beneath it, the topmost layer's ink in the cell's swatch; or the
@@ -438,13 +438,13 @@ terminal's default foreground, from the default swatch of its table. The
 first keeps the cursor visible on coloured text; the second keeps it one
 colour.
 
-### LEXTER-DRAFT-overlay-list-O4 — What does DECSCUSR 0 choose?
+### LEXTER-O87 — What does DECSCUSR 0 choose?
 
 xterm treats 0 as 1, the blinking block. Other terminals take 0 to mean the
 user's configured style. Lexter could do either, given a configured default
 style in the profile.
 
-### LEXTER-DRAFT-overlay-list-O5 — How does a highlighted cell look?
+### LEXTER-O88 — How does a highlighted cell look?
 
 A highlight could be a copy of the cell with its slots exchanged, as the
 block cursor is, so that selected text is drawn in reverse; or a fill in a
@@ -452,7 +452,7 @@ highlight colour from the display's swatch table, with the cell's glyphs
 drawn over it in their own colours. The first needs no colour; the second
 is what most current terminals draw.
 
-### LEXTER-DRAFT-overlay-list-O6 — What are temporary blinking's defaults, and what counts as activity?
+### LEXTER-O89 — What are temporary blinking's defaults, and what counts as activity?
 
 The interval and the timeout need defaults. The compositor's interval is
 0.5 seconds today; Alacritty uses 0.75 seconds and a timeout of 5, GTK a
@@ -462,11 +462,11 @@ events count as activity: keys and pastes, focus, and the cursor's place
 changing are proposed; host output that moves the cursor may be better left
 out, so that only the user's own actions restart the blinking.
 
-### LEXTER-DRAFT-overlay-list-O7 — Does blinking text stop when the cursor rests?
+### LEXTER-O90 — Does blinking text stop when the cursor rests?
 
 kitty stops blinking text with the cursor, which removes every blinking
 thing from a window at rest. Lexter keeps text blinking on its steady clock
-(LEXTER-DRAFT-overlay-list-D7), since SGR 5 is the host's request; stopping
+(LEXTER-D148), since SGR 5 is the host's request; stopping
 it too would make a resting window still, at the cost of the host's
 intent.
 
@@ -491,20 +491,20 @@ the steward before it is built.
 1. **The overlay instance and the list.** The manifest, its accessors and
    invariants; the list; the block cursor's copy, the cursor glyphs'
    instances, and the halves, as pure functions, with the architecture's
-   worked record of the block cursor (LEXTER-DRAFT-overlay-list-O1).
+   worked record of the block cursor (LEXTER-O84).
 2. **The overlay pass.** The draw, the shared procedure of Drawing a Pixel,
    and the reference and its check on both drivers
-   (LEXTER-DRAFT-overlay-list-O2).
+   (LEXTER-O85).
 3. **Cursors as overlays.** Every cursor drawn from the list; DECSCUSR and
    DECSET 12; the hollow block without focus; the 3270 pane; the interim
-   cursor removed (LEXTER-DRAFT-overlay-list-O3,
-   LEXTER-DRAFT-overlay-list-O4).
+   cursor removed (LEXTER-O86,
+   LEXTER-O87).
 4. **Temporary blinking.** Activity, the cursor's own phase, the settings,
-   and the test rig's fixed phase (LEXTER-DRAFT-overlay-list-O6,
-   LEXTER-DRAFT-overlay-list-O7).
+   and the test rig's fixed phase (LEXTER-O89,
+   LEXTER-O90).
 5. **Damage.** The planner of the rows overlay changes damage.
 6. **Highlights.** The function that highlights a run of cells
-   (LEXTER-DRAFT-overlay-list-O5).
+   (LEXTER-O88).
 7. **The fixtures.** The overlay list in the cell checksum, the cell
    checksums re-authored, the pixel checksums checked to hold, and any new
    fixtures.

@@ -12,7 +12,7 @@ approved-by:   Andrew Sengul
 reviewed:      2026-11-21
 provenance:
   assistant:   opencode
-  session:     "Phase 4 plan: the overlay list, cursors, and temporary blinking (2026-11-21); LEXTER-O84 resolved with step 1, LEXTER-O85 with step 2 (2026-11-21)"
+  session:     "Phase 4 plan: the overlay list, cursors, and temporary blinking (2026-11-21); LEXTER-O84 resolved with step 1, LEXTER-O85 with step 2, LEXTER-O86 and LEXTER-O87 with step 3 (2026-11-21)"
 relates-to:
   - LEXTER-0017
   - LEXTER-0016
@@ -450,11 +450,21 @@ terminal's default foreground, from the default swatch of its table. The
 first keeps the cursor visible on coloured text; the second keeps it one
 colour.
 
+**Resolution:** 2026-11-21 — accepted, recorded at the steward's direction:
+the colour of the text beneath, the topmost layer's ink slot in the cell's
+own swatch, or slot 1 in a cell with no layer
+([LEXTER-DRAFT-overlay-list-log](Log.OverlayList.md), step 3).
+
 ### LEXTER-O87 — What does DECSCUSR 0 choose?
 
 xterm treats 0 as 1, the blinking block. Other terminals take 0 to mean the
 user's configured style. Lexter could do either, given a configured default
 style in the profile.
+
+**Resolution:** 2026-11-21 — accepted, recorded at the steward's direction:
+the cursor the profile configures, a style and whether it blinks, which a
+terminal starts with and RIS restores too
+([LEXTER-DRAFT-overlay-list-log](Log.OverlayList.md), step 3).
 
 ### LEXTER-O88 — How does a highlighted cell look?
 

@@ -12,7 +12,7 @@ approved-by:   Andrew Sengul
 reviewed:      2026-11-06
 provenance:
   assistant:   opencode
-  session:     "Cell model revision plan (2026-11-02), the dense cell model; widths, history, and rows (2026-11-17); halves name their columns (2026-11-18)"
+  session:     "Cell model revision plan (2026-11-02), the dense cell model; widths, history, and rows (2026-11-17); halves name their columns (2026-11-18); the outlined block's halves, with the overlay list's cursors (2026-11-21)"
 relates-to:
   - LEXTER-0017
   - LEXTER-0018
@@ -42,6 +42,7 @@ decisions:
   - LEXTER-D114
   - LEXTER-D115
   - LEXTER-D116
+  - LEXTER-DRAFT-cell-model-D20
 open-questions:
   - LEXTER-O45
   - LEXTER-O46
@@ -678,6 +679,10 @@ its own line glyphs is LEXTER-O46.
   Rejected: their positions would depend on the font, and the range test
   would need the font's glyph count.
 
+Amended by LEXTER-DRAFT-cell-model-D20: positions 7 and 8 hold the outlined
+block's left and right halves, and a line glyph is a position 8–63 whose
+flags are not 0.
+
 ### LEXTER-D90 — A pixel that no layer covers takes the background slot, except in a void
 
 **Status:** Accepted
@@ -1294,6 +1299,45 @@ LEXTER-D119). Bold costs no bits of the record
   pixels, and draws shapes that the font's designer did not.
 - Bold as colour alone. Not chosen as the meaning of bold: it stays an
   option, as bold-as-bright.
+
+### LEXTER-DRAFT-cell-model-D20 — The outlined block has halves at positions 7 and 8, for a double-width character
+
+**Status:** Proposed
+
+**Context:** A pane without focus draws its cursor as the outlined block,
+generated glyph 4 (LEXTER-D89, LEXTER-D144 in
+[LEXTER-0027](Plan.OverlayList.md)). Over a double-width character the
+cursor is an instance for each cell (LEXTER-D93), so the outlined block was
+drawn twice, two boxes side by side, which over 一 reads as 田. Every
+generated glyph is narrow, and each half of a double-width glyph carries its
+own (LEXTER-D89). Positions 0–6 are taken, 7 is reserved, and 8–63 are the
+line glyphs, at 8 + 8 × style + flags, whose flags are never 0, so that
+positions 8, 16, and so on up to 56 are never used.
+
+**Decision:** Position 7 holds the outlined block's left half, the cell's
+top, bottom, and left edges, and position 8 its right half, the cell's top,
+bottom, and right edges, named 0x110007 and 0x110008. Side by side they draw
+one box around two cells. The hollow cursor over a double-width character
+draws position 7 in its left cell and 8 in its right, the left position plus
+1, as a wide glyph's halves name its two columns (LEXTER-D126). A line glyph
+is a position 8–63 whose flags, the position less 8 modulo 8, are not 0,
+which every line glyph already is; a reader tests the flags as well as the
+range. This amends LEXTER-D89's table of reserved positions and its test of
+a line glyph. The steward chose it in Phase 4
+([LEXTER-DRAFT-overlay-list-log](Log.OverlayList.md), steps 2 and 3).
+
+**Alternatives:**
+- Two outlined blocks side by side, as before. Not chosen: over a character
+  with a horizontal stroke they read as another character.
+- A wide generated glyph, two atlas columns, as a font's wide glyph is
+  packed. Not chosen: generated glyphs are narrow (LEXTER-D89), and two
+  narrow halves draw the same pixels without a wide entry.
+- The outlined block with its inner edge cut away by a mask. Not chosen: no
+  glyph holds a single column to cut with, and the bar, two columns wide,
+  would leave a gap in the top and bottom edges.
+- The right half at another unused line position, 16 to 56. Not chosen: it
+  too lies in the line range, and only position 8 follows 7 as a wide
+  glyph's second column follows its first.
 
 ## The Record
 

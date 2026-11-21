@@ -8,7 +8,7 @@ language:      en
 status:        Draft
 provenance:
   assistant:   opencode
-  session:     "Phase 4, step 1: the overlay instance and the list (2026-11-21); step 2: the overlay pass (2026-11-21)"
+  session:     "Phase 4, step 1: the overlay instance and the list (2026-11-21); step 2: the overlay pass (2026-11-21); step 3: cursors as overlays (2026-11-21)"
 relates-to:
   - LEXTER-0027
   - LEXTER-0017
@@ -19,6 +19,11 @@ decisions:
   - LEXTER-DRAFT-overlay-list-log-D2
   - LEXTER-DRAFT-overlay-list-log-D3
   - LEXTER-DRAFT-overlay-list-log-D4
+  - LEXTER-DRAFT-overlay-list-log-D5
+  - LEXTER-DRAFT-overlay-list-log-D6
+  - LEXTER-DRAFT-overlay-list-log-D7
+  - LEXTER-DRAFT-overlay-list-log-D8
+  - LEXTER-DRAFT-overlay-list-log-D9
 ---
 
 # The Overlay List (Phase 4): Development Log
@@ -202,8 +207,8 @@ Table: Files changed by step 1.
 ## Outstanding Work
 
 - **The overlay pass.** Done in step 2 (the update below).
-- **The panes' instances** and the compositor's list at each frame, with
-  the cursors of step 3 (LEXTER-DRAFT-overlay-list-log-D1).
+- **The panes' instances** and the compositor's list at each frame. Done in
+  step 3 (the updates below).
 - **A hollow block over a double-width character** is two outlined cells,
   each with its own box, rather than one box over both. The steward does
   not count it a problem for now; the options are examined at the end of
@@ -333,15 +338,18 @@ The options are set out for the steward in this update's Outstanding Work.
 
 ### Implementation
 
-- **`src/shaders.lisp`:** `+cell-vert+` reads the placement at location 3
-  and the uniform `u_overlay`; `+cell-frag+` discards an uncovered pixel of
-  an instance that draws no background.
+- **`src/shaders.lisp`:** `src/shaders.lisp:+cell-vert+@607c948` reads the
+  placement at location 3 and the uniform `u_overlay`;
+  `src/shaders.lisp:+cell-frag+@607c948` discards an uncovered pixel of an
+  instance that draws no background.
 - **`src/renderer.lisp`:** a second vertex array of 48-byte instances,
-  `%make-overlay-vao`; `render-frame` takes `:overlays` and draws them
-  after the grid through `%draw-overlays`, which uploads the list whole.
-- **`src/test-rig.lisp`:** `reference-pixel-slot` returns whether a layer
-  covers the pixel; `%record-drawing-overlays` makes the list; and
-  `check-record-drawing` composes it over the grid.
+  `src/renderer.lisp:%make-overlay-vao@607c948`; `render-frame` takes
+  `:overlays` and draws them after the grid through
+  `src/renderer.lisp:%draw-overlays@607c948`, which uploads the list whole.
+- **`src/test-rig.lisp`:** `src/test-rig.lisp:reference-pixel-slot@607c948`
+  returns whether a layer covers the pixel;
+  `src/test-rig.lisp:%record-drawing-overlays@607c948` makes the list; and
+  `src/test-rig.lisp:check-record-drawing@607c948` composes it over the grid.
 
 ### Tests
 
@@ -374,7 +382,8 @@ Table: Files changed by step 2.
 
 ### Outstanding Work
 
-- **The panes' cursors** in the compositor's list, step 3.
+- **The panes' cursors** in the compositor's list. Done in step 3 (the
+  update below).
 - **Wide cursors,** with step 3. The options were to leave the hollow block
   as two boxes; to add a wide outlined block; and to draw the bar in the
   left half of a wide character only. The steward chose the last two
@@ -386,5 +395,281 @@ Table: Files changed by step 2.
     0 with no flags, which is never used, are proposed.
   - **The bar in the left half only,** at the character's leading edge, a
     rule of the cursor's code alone.
+
+  Done in step 3 (the update below).
+- **Code references.** Done: the update's references are pinned to
+  `607c948`, the commit that holds it.
+
+## Update 2026-11-21 — Step 3: cursors as overlays
+
+Step 3 draws every cursor from the overlay list, and removes the interim
+cursor of Phase 3 (LEXTER-D101):
+- **One function for both terminals.** `add-screen-cursor` makes a screen's
+  cursor instances, for the VT pane and the 3270 pane alike, through the new
+  pane generic `pane-overlays`.
+- **One list a frame.** The compositor builds one list at each frame, the
+  focused pane's cursor last (LEXTER-DRAFT-overlay-list-log-D1), and draws a
+  frame whenever the list changes.
+- **Styles from the host.** The handler parses DECSCUSR and DECSET 12
+  (LEXTER-D143). DECSCUSR 0 and RIS restore the cursor the profile
+  configures.
+- **Focus.** A pane without focus, and every pane of a window without focus,
+  shows the hollow block (LEXTER-D144). Over a double-width character it is
+  one box, drawn by two new generated glyphs (LEXTER-DRAFT-cell-model-D20).
+- **Fixtures.** The cell checksum hashes the overlay list, and the fixtures'
+  cell checksums are re-authored once. Every pixel checksum holds.
+
+### Problem
+
+After step 2 the pass could draw instances, but nothing made them: the flush
+still drew the cursor by exchanging its cell's slots in the grid, and built
+the cursor's row again at every frame to take it away. Only the block could
+be drawn, a host could choose neither style nor blinking, and every pane's
+cursor looked the same, focused or not.
+
+### Design Decisions
+
+The decisions are the architecture's and the plan's: LEXTER-D93,
+LEXTER-D105, LEXTER-D143, and LEXTER-D144. Before this step was built, the
+steward settled LEXTER-O86 and LEXTER-O87, two more questions, and the
+choices for wide cursors left from step 2. The new generated glyphs amend
+the architecture's LEXTER-D89, so they are recorded there, as
+LEXTER-DRAFT-cell-model-D20: positions 7 and 8 hold the outlined block's
+halves, and a line glyph is a position 8–63 whose flags are not 0.
+
+### LEXTER-DRAFT-overlay-list-log-D5 — A glyph cursor takes the colour of the text beneath it
+
+**Status:** Proposed
+
+**Context:** LEXTER-O86 asks what colour the underline, bar, and hollow
+cursors are without a cursor colour from OSC 12, which this phase does not
+build (LEXTER-D143).
+
+**Decision:** A glyph cursor is drawn in the cell's own swatch and its
+topmost layer's ink slot, the colour of the text beneath it, or in slot 1,
+the foreground, over a cell with no layer. Over reverse video it takes the
+text's colour there.
+
+**Alternatives:**
+- The terminal's default foreground, from the default swatch of its table.
+  Not chosen: one colour everywhere, but it can vanish against text or a
+  background of that colour.
+
+### LEXTER-DRAFT-overlay-list-log-D6 — DECSCUSR 0 restores the cursor the profile configures
+
+**Status:** Proposed
+
+**Context:** LEXTER-O87 asks what DECSCUSR 0 chooses. Programs such as vim
+and fish send it on leaving, to give the cursor back.
+
+**Decision:** The profile has two settings, `cursor-style` and
+`cursor-blink`, by default a steady block, as the cursor was before. A
+terminal starts with the cursor they give, and DECSCUSR 0 and RIS restore
+it, as kitty, Alacritty, and WezTerm do.
+
+**Alternatives:**
+- xterm's reading, 0 as 1, the blinking block. Not chosen: a program that
+  resets the cursor on leaving would undo the user's choice.
+
+### LEXTER-DRAFT-overlay-list-log-D7 — A pane has the focus only while its window does
+
+**Status:** Proposed
+
+**Context:** LEXTER-D144 draws the hollow block in a pane without focus. A
+standalone terminal has one pane, always its workspace's focused pane, so
+its cursor would never show that the window has lost the keyboard.
+
+**Decision:** A pane has the focus when it is its workspace's focused pane
+and its window has the keyboard, as GLFW's focus callback reports. When the
+window loses the focus, every pane's cursor is the hollow block, as
+Alacritty's `unfocused_hollow` draws it. A window is taken to have the focus
+until it reports otherwise, as a hidden window never does.
+
+**Alternatives:**
+- The workspace's focused pane alone. Not chosen: the cursor would show
+  where typing goes even while it goes to another application.
+
+### LEXTER-DRAFT-overlay-list-log-D8 — The cell checksum hashes the overlay list from step 3
+
+**Status:** Proposed
+
+**Context:** The plan hashes the overlay list in the cell checksum in step 7
+(LEXTER-D108). Removing the interim cursor from the grid in this step
+changes every fixture's cell checksum, and hashing the list in step 7 would
+change them again.
+
+**Decision:** The overlay part of the cell checksum moves to this step, so
+that the fixtures' cell checksums are re-authored once, when the cursor
+leaves the grid for the list. Step 7 keeps any new fixtures and the final
+checks.
+
+**Alternatives:**
+- Hash the list in step 7, as planned. Not chosen: every cell checksum would
+  be re-authored twice, the first time to a value that hashes no cursor.
+
+### LEXTER-DRAFT-overlay-list-log-D9 — A bar cursor is drawn at a wide character's leading edge only
+
+**Status:** Proposed
+
+**Context:** A cursor over a double-width character is an instance for each
+cell (LEXTER-D93). The bar's glyph is a column at the cell's left, so a bar
+in each cell would also stand in the middle of the character.
+
+**Decision:** The bar is drawn in a character's first cell alone, at its
+leading edge. The underline is drawn in both cells, one line across the
+character, and the block copies both.
+
+**Alternatives:**
+- A bar in each cell, as the first version drew it. Not chosen: the second
+  bar stands inside the character.
+
+Choices made while building:
+
+- **The cursor glyph's position** is found without an atlas: generated
+  glyph *k* lies at position *k* in every atlas (LEXTER-D89), so the
+  overlays need none to make a cursor.
+- **`add-cursor`** makes a cursor of each style: the block's exchanged copy,
+  the underline in each cell, the bar in the first, and the hollow block, or
+  its halves over a double-width character. `add-glyph-cursor` takes the
+  cells to draw in.
+- **`add-screen-cursor`** makes nothing while the cursor is hidden, while
+  the view is scrolled back into the history, while it lies outside the
+  grid, or in the off phase of a blinking cursor; a cursor without focus
+  never blinks. The cursor still blinks on the compositor's clock, which
+  step 4 replaces with a phase of its own.
+- **The flush draws no cursor.** `flush-to-display` neither draws the
+  cursor nor builds the cursor's row at every flush, and no longer takes the
+  blink phase.
+- **A terminal's one cursor.** DECSCUSR and DECSET 12 apply to both of a
+  terminal's screens, and the alternate screen starts with the cursor the
+  primary has, so a program that leaves the alternate screen leaves the
+  cursor it set.
+- **A frame when the list changes.** At every tick the compositor builds the
+  list from the grid as it stands, flushing first when anything is dirty,
+  and draws a frame when the list's bytes differ from those last drawn; a
+  moved cursor, or a change of focus, is drawn without a row being dirty.
+- **The hollow block's halves** are two narrow generated glyphs, positions 7
+  and 8, so the atlas packs no wide entry for them, and each half is read at
+  its own position.
+- **Test helpers.** `make-test-compositor` and the helpers that read an
+  instance move into `tests/helpers.lisp`, since tests in several files use
+  them.
+
+### Implementation
+
+- **`src/atlas.lisp`:** the outlined block's halves,
+  `%make-outline-half`, at positions 7 and 8, named by
+  `+cursor-outline-left-glyph+` and `+cursor-outline-right-glyph+`.
+- **`src/overlays.lisp`:** `cursor-glyph` without an atlas, with the
+  halves; `cursor-colour`; `add-cursor`; `add-glyph-cursor` takes `:cells`.
+- **`src/model.lisp`:** `add-screen-cursor`; `set-cursor-blink`;
+  `make-screen` takes `:cursor-style`; `flush-to-display` draws no cursor
+  and takes no blink phase.
+- **`src/grid.lisp`:** `exchange-cell-slots` removed.
+- **`src/vt-handler.lisp`:** `handle-decscusr`, DECSET and DECRST 12, the
+  handler's configured cursor, `%set-cursor-shape` over both screens, and
+  RIS restoring the configured cursor.
+- **`src/panes/protocol.lisp`:** the generic `pane-overlays`.
+- **`src/panes/profile.lisp`:** the settings `cursor-style` and
+  `cursor-blink`.
+- **`src/panes/vt-pane.lisp`** and **`src/tn3270-pane/tn3270-pane.lisp`:**
+  `pane-overlays` for each; the VT pane starts its handler with the
+  profile's cursor.
+- **`src/panes/compositor.lisp`:** the overlay list and the copy last
+  drawn, `%build-overlays`, the window's focus and its callback, a frame
+  drawn when the list changes, and the list in compose and capture.
+- **`src/test-rig.lisp`:** the overlay list in the cell checksum; the check
+  of the shader draws a block cursor where the grid had an exchanged cell.
+- **`tools/check-fixtures.lisp`:** the new cell checksums, with the reason.
+
+### Tests
+
+- **Retired:** the grid's two tests of the interim cursor.
+- **Changed:** the 3270 pane's test of its build finds its cursor in the
+  overlay list, and the grid's test of a cursor on a wide character finds
+  the pair untouched.
+- **New in `overlays`, 8 tests:**
+  - a screen's cursor as an exchanged copy over an untouched grid;
+  - its row not built again at each frame;
+  - no cursor while hidden, scrolled back, or in its off phase;
+  - the hollow block without focus, in either phase;
+  - each style over a wide character: the underline in both cells, the bar
+    in the first, the hollow block as its halves;
+  - a glyph cursor in the colour of the text beneath, reversed, and empty;
+  - the focused pane's cursor last in the compositor's list;
+  - every cursor hollow in a window without focus.
+- **New in `handler`, 5 tests:** DECSCUSR's six styles; DECSET and DECRST
+  12; DECSCUSR 0 and RIS restoring the configured cursor; the style across
+  the alternate screen; a pane starting with its profile's cursor.
+- **New elsewhere:** the outlined block's halves, in `atlas`; the interim
+  cursor gone, in `structure`; the cell checksum seeing the cursor, in
+  `checksums`.
+
+A bar made to stand in each cell fails the test of wide characters, so it is
+not vacuous.
+
+### Verification
+
+- **The suite.** `(asdf:test-system :lexter)` runs 242 tests and 747 checks:
+  739 pass and the same 8 fail.
+- **The shader's check** draws a block cursor at the cell that held the
+  exchanged one, and compares 12,288 and 49,152 pixels without a difference.
+- **The fixtures.** Every pixel checksum holds, in both fonts, on the
+  pinned llvmpipe and on the NVIDIA driver: the overlay's block cursor draws
+  what the interim cursor drew. Every cell checksum changes, and the windowed
+  replay's agrees with the windowless one; the new values are recorded with
+  the reason. `tools/check-fixtures.lisp` matches everything on both
+  drivers, and every cell checksum with no display.
+- **Images.** A terminal's capture at pixel scale 3 in Unifont shows the bar
+  after text, the underline across both halves of 一, and, with the window
+  unfocused, one hollow box around 一.
+- **The demo and the live terminal** run without error, the terminal with a
+  host that sets the bar, the blinking underline, and DECSCUSR 0.
+- **The other test systems.** `lexter/mouse-tests` passes, 32 checks;
+  `lexter/origin-tests` gives its same 23 passes and 28 failures.
+- **Loading.** Every system loads with the same style warnings as before.
+
+### Files
+
+Table: Files changed by step 3.
+
+| File | Action | Description |
+|---|---|---|
+| `src/atlas.lisp` | Modified | The outlined block's halves at positions 7 and 8 |
+| `src/overlays.lisp` | Modified | Cursors of each style, and their colour |
+| `src/model.lisp` | Modified | A screen's cursor instances; the flush draws no cursor |
+| `src/grid.lisp` | Modified | The interim cursor removed |
+| `src/vt-handler.lisp` | Modified | DECSCUSR, DECSET 12, and the configured cursor |
+| `src/panes/protocol.lisp` | Modified | The `pane-overlays` generic |
+| `src/panes/profile.lisp` | Modified | The cursor's settings |
+| `src/panes/vt-pane.lisp` | Modified | The VT pane's cursor, and its profile's cursor |
+| `src/panes/compositor.lisp` | Modified | The list at each frame, focus, and frames when it changes |
+| `src/panes/packages.lisp` | Modified | The new exports |
+| `src/tn3270-pane/tn3270-pane.lisp` | Modified | The 3270 pane's cursor |
+| `src/packages.lisp` | Modified | The new exports |
+| `src/test-rig.lisp` | Modified | The overlay list in the cell checksum |
+| `tools/check-fixtures.lisp` | Modified | The re-authored cell checksums |
+| `doc/Arch.CellModel.md` | Modified | LEXTER-DRAFT-cell-model-D20, amending LEXTER-D89 |
+| `doc/Plan.OverlayList.md` | Modified | The resolutions of LEXTER-O86 and LEXTER-O87 |
+| `tests/helpers.lisp` | Modified | Shared helpers moved in |
+| `tests/test-overlays.lisp` | Modified | Cursors from screens and from the compositor |
+| `tests/test-handler.lisp` | Modified | The cursor's style |
+| `tests/test-atlas.lisp` | Modified | The outlined block's halves |
+| `tests/test-structure.lisp` | Modified | The interim cursor gone |
+| `tests/test-checksums.lisp` | Modified | The cell checksum sees the cursor |
+| `tests/test-grid.lisp` | Modified | The interim cursor's tests retired |
+| `tests/test-tn3270.lisp` | Modified | The 3270 pane's cursor in the list |
+| `tests/test-swatches.lisp` | Modified | A helper moved out |
+
+### Outstanding Work
+
+- **Temporary blinking,** step 4: the cursor still blinks on the
+  compositor's steady clock, and a blinking cursor blinks for as long as it
+  is asked to.
+- **LEXTER-D101** is superseded in practice: its interim cursor is gone.
+  Marking it so is the steward's.
+- **A cursor colour** from OSC 12, which this phase does not build
+  (LEXTER-D143).
+- **The Arch's new record** awaits review and numbering.
 - **Code references.** The update's references name files and functions
   without a revision; they are pinned once it is committed.

@@ -6,7 +6,10 @@
 ;;;; instance one cell, whose record is the instance's two uvec4 attributes,
 ;;;; read straight from the grid's array of records, which is the upload
 ;;;; buffer (LEXTER-D107, LEXTER-D129). Only the rows whose change stamps are
-;;;; newer than those the renderer took are uploaded (LEXTER-D113).
+;;;; newer than those the renderer took are uploaded (LEXTER-D113). The
+;;;; overlay list is then drawn over the grid by the same program, in a second
+;;;; instanced call, each instance a record and its placement, uploaded whole
+;;;; at every frame (LEXTER-D93, LEXTER-O85).
 ;;;;
 ;;;; Colours are kept on the GPU as integers, in two texture buffers of
 ;;;; RGBA8UI texels read through usamplerBuffer (LEXTER-D109): the swatch
@@ -19,6 +22,9 @@
 
 (defconstant +record-bytes+ lexter/manifests:+record-bytes+
   "The bytes of one record, one instance.")
+
+(defconstant +overlay-bytes+ lexter/manifests:+overlay-bytes+
+  "The bytes of one overlay instance: a record and its placement.")
 
 ;;; --------------------------------------------------------------------------
 ;;; Render state
@@ -33,6 +39,9 @@
   record-vbo
   (record-capacity 0 :type fixnum)
   (record-uploads (make-record-upload-state) :type record-upload-state)
+  ;; The overlay list's instances, uploaded whole at every frame
+  overlay-vao
+  overlay-vbo
   ;; The swatch store: a buffer of RGBA8UI texels, one swatch to a texel, and
   ;; what the renderer last uploaded to each of its ranges, by table
   swatch-buffer
@@ -50,6 +59,7 @@
   ;; Uniform locations set at every frame
   (grid-cols-loc -1 :type fixnum)
   (blink-off-loc -1 :type fixnum)
+  (overlay-loc -1 :type fixnum)
   ;; --- Offscreen render target (opt-in, for post-processing + screenshots) ---
   ;; When OFFSCREEN-ENABLED, render-frame draws into OFFSCREEN-FBO (an RGBA8
   ;; color texture) instead of the default framebuffer; present-offscreen then
@@ -124,6 +134,26 @@
     (gl:enable-vertex-attrib-array 2)
     (%gl:vertex-attrib-divisor 1 1)
     (%gl:vertex-attrib-divisor 2 1)
+    (gl:bind-vertex-array 0)
+    (values vao vbo)))
+
+;;; An overlay instance is 48 bytes: the record's two halves at locations 1
+;;; and 2, as in the grid, and its placement, words 8-11, at location 3
+;;; (LEXTER-D93).
+(defun %make-overlay-vao (corner-vbo)
+  (let ((vao (first (gl:gen-vertex-arrays 1)))
+        (vbo (first (gl:gen-buffers 1))))
+    (gl:bind-vertex-array vao)
+    (gl:bind-buffer :array-buffer corner-vbo)
+    (gl:vertex-attrib-pointer 0 2 :float nil 8 0)
+    (gl:enable-vertex-attrib-array 0)
+    (gl:bind-buffer :array-buffer vbo)
+    (loop :for location :from 1 :to 3
+          :for offset :from 0 :by 16
+          :do (%gl:vertex-attrib-ipointer location 4 :unsigned-int +overlay-bytes+
+                                          (cffi:make-pointer offset))
+              (gl:enable-vertex-attrib-array location)
+              (%gl:vertex-attrib-divisor location 1))
     (gl:bind-vertex-array 0)
     (values vao vbo)))
 
@@ -245,11 +275,13 @@
   (let ((prog (%link-program +cell-vert+ +cell-frag+))
         (cv (%make-corner-vbo)))
     (multiple-value-bind (vao vbo) (%make-cell-vao cv)
+     (multiple-value-bind (overlay-vao overlay-vbo) (%make-overlay-vao cv)
       (multiple-value-bind (sb st) (%make-texture-buffer +store-size+)
         (multiple-value-bind (pb pt) (%make-texture-buffer (* palette-slots +palette-entries+))
           (%set-uniforms prog atlas win-w win-h pixel-scale palette-slots)
           (let ((rs (make-render-state
                      :cell-prog prog :corner-vbo cv :cell-vao vao :record-vbo vbo
+                     :overlay-vao overlay-vao :overlay-vbo overlay-vbo
                      :swatch-buffer sb :swatch-texture st
                      :palette-buffer pb :palette-texture pt
                      :palette-slots palette-slots
@@ -258,11 +290,12 @@
                                                              :initial-element 0)
                      :grid-cols-loc (gl:get-uniform-location prog "u_grid_cols")
                      :blink-off-loc (gl:get-uniform-location prog "u_blink_off")
+                     :overlay-loc (gl:get-uniform-location prog "u_overlay")
                      :atlas atlas :win-w win-w :win-h win-h
                      :pixel-scale pixel-scale)))
             (gl:use-program 0)
             (set-palette rs (make-default-palette) 0)
-            rs))))))
+            rs)))))))
 
 ;;; --------------------------------------------------------------------------
 ;;; Offscreen render target (opt-in: post-processing + screenshots)
@@ -385,11 +418,13 @@
       (gl:bind-buffer :array-buffer 0)
       (length spans))))
 
-(defun render-frame (rs grid store &key blink-off)
+(defun render-frame (rs grid store &key blink-off overlays)
   "Render one frame of GRID, whose swatch indices are global indices of
-   STORE, in one instanced draw of its records. BLINK-OFF is the blink phase:
-   while it is true, the topmost layer of a blinking cell is not drawn
-   (LEXTER-D94). Call after making the GL context current.
+   STORE, in one instanced draw of its records, and then OVERLAYS, an overlay
+   list, over it in a second, in list order (LEXTER-D93). BLINK-OFF is the
+   blink phase: while it is true, the topmost layer of a blinking cell or
+   instance is not drawn (LEXTER-D94). Call after making the GL context
+   current.
    When offscreen rendering is enabled, draws into the offscreen FBO; otherwise
    draws to the default framebuffer."
   (if (render-state-offscreen-enabled rs)
@@ -417,11 +452,30 @@
       (gl:use-program prog)
       (gl:uniformi (render-state-grid-cols-loc rs) (display-grid-cols grid))
       (gl:uniformi (render-state-blink-off-loc rs) (if blink-off 1 0))
+      (gl:uniformi (render-state-overlay-loc rs) 0)
       (gl:disable :blend)
       (gl:bind-vertex-array (render-state-cell-vao rs))
-      (%gl:draw-arrays-instanced :triangle-strip 0 4 cells)))
+      (%gl:draw-arrays-instanced :triangle-strip 0 4 cells))
+    (when (and overlays (plusp (lexter/overlays:overlay-list-count overlays)))
+      (%draw-overlays rs prog overlays)))
   (gl:bind-vertex-array 0)
   (gl:use-program 0))
+
+(defun %draw-overlays (rs prog overlays)
+  "Upload the instances of OVERLAYS whole, and draw them over the grid in one
+   instanced call of PROG, in list order (LEXTER-O85)."
+  (let ((count (lexter/overlays:overlay-list-count overlays))
+        (instances (lexter/overlays:overlay-list-instances overlays)))
+    (gl:bind-buffer :array-buffer (render-state-overlay-vbo rs))
+    (cffi:with-pointer-to-vector-data (ptr instances)
+      (%gl:buffer-data :array-buffer (* count +overlay-bytes+) ptr :stream-draw))
+    (gl:bind-buffer :array-buffer 0)
+    (gl:use-program prog)
+    (gl:uniformi (render-state-overlay-loc rs) 1)
+    (gl:disable :blend)
+    (gl:bind-vertex-array (render-state-overlay-vao rs))
+    (%gl:draw-arrays-instanced :triangle-strip 0 4 count)
+    (gl:uniformi (render-state-overlay-loc rs) 0)))
 
 ;;; --------------------------------------------------------------------------
 ;;; Viewport and scale update
@@ -471,11 +525,13 @@
   (gl:delete-program (render-state-cell-prog rs))
   (gl:delete-buffers (list (render-state-corner-vbo rs)
                            (render-state-record-vbo rs)
+                           (render-state-overlay-vbo rs)
                            (render-state-swatch-buffer rs)
                            (render-state-palette-buffer rs)))
   (gl:delete-textures (list (render-state-swatch-texture rs)
                             (render-state-palette-texture rs)))
-  (gl:delete-vertex-arrays (list (render-state-cell-vao rs)))
+  (gl:delete-vertex-arrays (list (render-state-cell-vao rs)
+                                 (render-state-overlay-vao rs)))
   ;; Offscreen render target, if allocated.
   (when (render-state-offscreen-fbo rs)
     (gl:delete-framebuffers (list (render-state-offscreen-fbo rs)))

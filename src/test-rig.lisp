@@ -572,7 +572,8 @@ void main() {
 ;;; in LEXTER-0016, in Lisp, reading each record through its manifests rather
 ;;; than by the shader's arithmetic on its words, and CHECK-RECORD-DRAWING
 ;;; compares the two over every pixel of a grid of records the manifests and
-;;; the API wrote. It is the seed of the CPU renderer of Phase 5 (LEXTER-D111).
+;;; the API wrote, with an overlay list over them (LEXTER-D93). It is the seed
+;;; of the CPU renderer of Phase 5 (LEXTER-D111).
 
 (defun reference-pixel-slot (records index x y glyph-pixel &key blink-off)
   "The swatch slot that pixel X, Y of record INDEX of RECORDS takes, by the
@@ -580,10 +581,14 @@ void main() {
    GLYPH-PIXEL a function of an atlas position, the pixel X, Y, and the cell's
    line size and magnified half, that gives 1 where the glyph is inked at the
    pixel, magnified as LEXTER-D114 has it. A record of another format takes its
-   background slot (LEXTER-D82). BLINK-OFF is the blink phase (LEXTER-D94)."
-  (let ((background (lexter/manifests:read-record-common records index :background-slot)))
+   background slot (LEXTER-D82). BLINK-OFF is the blink phase (LEXTER-D94).
+   The second value is true when a layer covers the pixel, so that an overlay
+   instance that draws no background leaves it to what lies beneath when none
+   does (LEXTER-D93)."
+  (let ((background (lexter/manifests:read-record-common records index :background-slot))
+        (covered nil))
     (unless (eq (lexter/manifests:record-format records index) :plain)
-      (return-from reference-pixel-slot background))
+      (return-from reference-pixel-slot (values background nil)))
     (multiple-value-bind (blink line-size magnified)
         (lexter/manifests:read-record-common records index :blink :line-size :magnified-half)
       (multiple-value-bind (count types) (lexter/manifests:record-type-bits records index)
@@ -619,9 +624,10 @@ void main() {
               (dotimes (i n)
                 (when (layer-p i)
                   (when (logbitp l coverage)
-                    (setf slot (lexter/manifests:record-ink-slot records index i)))
+                    (setf slot (lexter/manifests:record-ink-slot records index i)
+                          covered t))
                   (incf l))))
-            slot))))))
+            (values slot covered)))))))
 
 (defun %record-drawing-grid (grid table)
   "Write GRID, whose glyphs come from its atlas, with records that exercise the
@@ -683,7 +689,48 @@ void main() {
                  records (lexter/grid:cell-index grid c 1) :palette-slot slot))
       ;; Row 2: text through the API, and a cursor's exchanged slots
       (lexter/surface:put-string grid 0 2 "Hello, record." :swatch a)
-      (lexter/grid:exchange-cell-slots grid 5 2))))
+      (lexter/grid:exchange-cell-slots grid 5 2))
+    (values a b)))
+
+(defun %record-drawing-overlays (grid overlays a b)
+  "Add to OVERLAYS instances over GRID, as %RECORD-DRAWING-GRID wrote it with
+   swatches A and B, that exercise the overlay pass (LEXTER-D93): block
+   cursors, glyph cursors, instances placed in pixels with and without their
+   background, instances over one another, and instances past the grid's
+   edges."
+  (let* ((atlas (lexter/grid:display-grid-atlas grid))
+         (records (lexter/grid:display-grid-records grid))
+         (cols (lexter/grid:display-grid-cols grid))
+         (rows (lexter/grid:display-grid-rows grid))
+         (cw (lexter/atlas:atlas-cell-width atlas))
+         (ch (lexter/atlas:atlas-cell-height atlas)))
+    (flet ((index (col row) (lexter/grid:cell-index grid col row))
+           (glyph (style) (lexter/overlays:cursor-glyph atlas style)))
+      ;; Block cursors: the worked record over the underlined g, the two halves
+      ;; of the wide glyph, and a blinking cell
+      (lexter/overlays:add-block-cursor overlays grid 2 0)
+      (lexter/overlays:add-block-cursor overlays grid 12 0)
+      (lexter/overlays:add-block-cursor overlays grid 6 0)
+      ;; Glyph cursors, drawing no background: the hollow block in palette
+      ;; slot 1, the underline over text, and the bar over an empty cell
+      (lexter/overlays:add-glyph-cursor overlays grid 1 1 (glyph :hollow) :swatch a :ink-slot 1)
+      (lexter/overlays:add-glyph-cursor overlays grid 2 2 (glyph :underline) :swatch b :ink-slot 2)
+      (lexter/overlays:add-glyph-cursor overlays grid 4 1 (glyph :bar) :swatch a :ink-slot 1)
+      ;; Placed in the font's pixels: a cell of three glyphs with its
+      ;; background, across four cells; and the g without its background,
+      ;; partly past the left edge
+      (lexter/overlays:add-record-overlay overlays records (index 3 0) (+ (* 7 cw) 3) (+ ch 5)
+                                          :unit :pixels :draws-background t)
+      (lexter/overlays:add-record-overlay overlays records (index 0 0) -3 (+ (* 2 ch) 2)
+                                          :unit :pixels)
+      ;; One over another: a block cursor, then an underline cursor over it
+      (lexter/overlays:add-record-overlay overlays records (index 9 0) 9 1 :draws-background t)
+      (lexter/overlays:add-glyph-cursor overlays grid 9 1 (glyph :underline) :swatch b :ink-slot 3)
+      ;; Past the right and bottom edges
+      (lexter/overlays:add-record-overlay overlays records (index 7 0)
+                                          (- (* cols cw) (floor cw 2)) (- (* rows ch) 4)
+                                          :unit :pixels :draws-background t)
+      overlays)))
 
 (defun check-record-drawing (&key (font-path "../unifont-17.0.04.pcf.gz") (cols 16) (rows 3)
                                   (pixel-scale 1))
@@ -694,9 +741,12 @@ void main() {
    architecture and the cases beyond them: each mask operation, a reach of two
    layers, selectors, blink, the halves of a wide glyph, a line size, a format
    the renderer does not draw, palette slots of the cell's own and beyond the
-   store, and the interim cursor. Floating-point traps are masked, as llvmpipe
-   needs. Owns the GLFW lifecycle. Returns the number of pixels compared, or
-   signals an error naming the first that differs."
+   store, and the interim cursor. An overlay list is drawn over them, and the
+   reference composes it over the grid in list order, an instance that draws
+   no background leaving the pixels no layer covers to what lies beneath
+   (LEXTER-D93). Floating-point traps are masked, as llvmpipe needs. Owns the
+   GLFW lifecycle. Returns the number of pixels compared, or signals an error
+   naming the first that differs."
   (sb-int:with-float-traps-masked (:invalid :divide-by-zero :overflow :inexact)
     (glfw:initialize)
     (unwind-protect
@@ -717,16 +767,19 @@ void main() {
                   (table (lexter/swatches:swatch-store-display-table store))
                   (rs (lexter/renderer:make-renderer atlas w h :pixel-scale pixel-scale))
                   (custom (lexter/swatches:make-default-palette))
+                  (overlays (lexter/overlays:make-overlay-list))
                   (compared 0))
              ;; Slot 1: the default palette with colours 9-15 made dark, so a
              ;; cell in it differs from the same cell in slot 0
              (loop :for i :from 9 :to 15
                    :do (lexter/manifests:write-palette-texel custom i (* 8 i) 40 (- 255 (* 8 i))))
              (lexter/renderer:set-palette rs custom 1)
-             (%record-drawing-grid grid table)
+             (multiple-value-bind (a b) (%record-drawing-grid grid table)
+               (%record-drawing-overlays grid overlays a b))
              (multiple-value-bind (tex tex-w) (lexter/atlas::%atlas-texture-data atlas)
                (let* ((atlas-cols (lexter/atlas:atlas-cols atlas))
                       (records (lexter/grid:display-grid-records grid))
+                      (instances (lexter/overlays:overlay-list-instances overlays))
                       (palettes (list (cons 0 (lexter/swatches:make-default-palette))
                                       (cons 1 custom))))
                  (flet ((glyph-pixel (glyph x y line-size magnified)
@@ -740,38 +793,67 @@ void main() {
                                                 (* (mod glyph atlas-cols) cw) gx))
                                    127)
                                 1 0))))
-                   (lexter/renderer:enable-offscreen rs)
-                   (dolist (blink-off '(nil t))
-                     (lexter/renderer:render-frame rs grid store :blink-off blink-off)
-                     (let ((pixels (lexter/renderer:capture-pixels rs)))
-                       (dotimes (sy h)
-                         (dotimes (sx w)
-                           (let* ((col (floor sx (* cw pixel-scale)))
-                                  (row (floor sy (* ch pixel-scale)))
-                                  (x (floor (mod sx (* cw pixel-scale)) pixel-scale))
-                                  (y (floor (mod sy (* ch pixel-scale)) pixel-scale))
-                                  (index (lexter/grid:cell-index grid col row))
-                                  (slot (reference-pixel-slot records index x y #'glyph-pixel
-                                                              :blink-off blink-off))
-                                  (swatch (multiple-value-list
-                                           (lexter/swatches:store-swatch
-                                            store (lexter/manifests:read-record-common
-                                                   records index :swatch))))
-                                  (palette-slot (lexter/manifests:read-record-common
-                                                 records index :palette-slot))
-                                  (palette (or (cdr (assoc palette-slot palettes))
-                                               (cdr (assoc 0 palettes))))
-                                  (want (subseq (multiple-value-list
-                                                 (lexter/manifests:read-palette-texel
-                                                  palette (nth slot swatch)))
-                                                0 3))
-                                  (got (list (aref pixels sy sx 0) (aref pixels sy sx 1)
-                                             (aref pixels sy sx 2))))
-                             (unless (equal want got)
-                               (error "Pixel ~d,~d of cell ~d,~d (blink ~:[on~;off~]): ~
-                                       the reference gives ~s in slot ~d, the GPU ~s."
-                                      x y col row blink-off want slot got))
-                             (incf compared))))))))
+                   (labels ((colour (records index x y blink-off)
+                              ;; The colour of pixel X, Y of record INDEX, and
+                              ;; whether a layer covers it
+                              (multiple-value-bind (slot covered)
+                                  (reference-pixel-slot records index x y #'glyph-pixel
+                                                        :blink-off blink-off)
+                                (let* ((swatch (multiple-value-list
+                                                (lexter/swatches:store-swatch
+                                                 store (lexter/manifests:read-record-common
+                                                        records index :swatch))))
+                                       (palette-slot (lexter/manifests:read-record-common
+                                                      records index :palette-slot))
+                                       (palette (or (cdr (assoc palette-slot palettes))
+                                                    (cdr (assoc 0 palettes)))))
+                                  (values (subseq (multiple-value-list
+                                                   (lexter/manifests:read-palette-texel
+                                                    palette (nth slot swatch)))
+                                                  0 3)
+                                          covered))))
+                            (overlaid (want sx sy blink-off)
+                              ;; WANT with every instance that reaches screen
+                              ;; pixel SX, SY drawn over it, in list order
+                              (dotimes (i (lexter/overlays:overlay-list-count overlays) want)
+                                (destructuring-bind (&key (x 0) (y 0) (unit :cells) (draws-background 0))
+                                    (lexter/manifests:read-overlay-placement instances i)
+                                  (let* ((scale (if (eq unit :cells)
+                                                    (list (* cw pixel-scale) (* ch pixel-scale))
+                                                    (list pixel-scale pixel-scale)))
+                                         (ox (* x (first scale)))
+                                         (oy (* y (second scale)))
+                                         (dx (- sx ox))
+                                         (dy (- sy oy)))
+                                    (when (and (< -1 dx (* cw pixel-scale))
+                                               (< -1 dy (* ch pixel-scale)))
+                                      (multiple-value-bind (rgb covered)
+                                          (colour (lexter/manifests:overlay-record instances i) 0
+                                                  (floor dx pixel-scale) (floor dy pixel-scale)
+                                                  blink-off)
+                                        (when (or covered (= draws-background 1))
+                                          (setf want rgb)))))))))
+                     (lexter/renderer:enable-offscreen rs)
+                     (dolist (blink-off '(nil t))
+                       (lexter/renderer:render-frame rs grid store :blink-off blink-off
+                                                                   :overlays overlays)
+                       (let ((pixels (lexter/renderer:capture-pixels rs)))
+                         (dotimes (sy h)
+                           (dotimes (sx w)
+                             (let* ((col (floor sx (* cw pixel-scale)))
+                                    (row (floor sy (* ch pixel-scale)))
+                                    (x (floor (mod sx (* cw pixel-scale)) pixel-scale))
+                                    (y (floor (mod sy (* ch pixel-scale)) pixel-scale))
+                                    (want (overlaid (colour records (lexter/grid:cell-index grid col row)
+                                                            x y blink-off)
+                                                    sx sy blink-off))
+                                    (got (list (aref pixels sy sx 0) (aref pixels sy sx 1)
+                                               (aref pixels sy sx 2))))
+                               (unless (equal want got)
+                                 (error "Pixel ~d,~d of cell ~d,~d (blink ~:[on~;off~]): ~
+                                         the reference gives ~s, the GPU ~s."
+                                        x y col row blink-off want got))
+                               (incf compared)))))))))
                (lexter/renderer:destroy-renderer rs)
                compared)))
       (glfw:terminate))))

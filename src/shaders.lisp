@@ -5,7 +5,13 @@
 ;;;; One program draws the composed grid in one instanced call (LEXTER-D107):
 ;;;; each instance is one cell, its record the two uvec4 attributes of the
 ;;;; instance, words 0-3 and 4-7, passed to the fragment shader flat; its
-;;;; place in the grid follows from its instance number. The fragment shader
+;;;; place in the grid follows from its instance number. The same program then
+;;;; draws the overlay list in a second instanced call, U_OVERLAY set
+;;;; (LEXTER-O85): each instance a record and its placement, words 8-11, a
+;;;; third uvec4, which places it in cells or in the font's pixels scaled as
+;;;; cells are (LEXTER-D93, LEXTER-D146). A pixel of an instance that draws no
+;;;; background, and that no layer covers, is discarded; in the grid, every
+;;;; cell draws its background. The fragment shader
 ;;;; follows the procedure of Drawing a Pixel in the cell-model architecture
 ;;;; (LEXTER-0016) for the plain format, which is the only one built: every
 ;;;; test is on integers, and it selects one palette entry for each pixel,
@@ -29,19 +35,33 @@
 layout(location = 0) in vec2  v_corner;   // unit quad corner (0..1)
 layout(location = 1) in uvec4 i_w0;       // record words 0-3
 layout(location = 2) in uvec4 i_w1;       // record words 4-7
+layout(location = 3) in uvec4 i_w2;       // an overlay's words 8-11
 
 uniform ivec2 u_cell_size;    // cell size on screen, in pixels
 uniform ivec2 u_glyph_size;   // cell size in the atlas, in pixels
 uniform ivec2 u_viewport;     // window size in pixels
 uniform int   u_grid_cols;    // the grid's columns
+uniform bool  u_overlay;      // drawing the overlay list, not the grid
 
 flat out uvec4 f_w0;
 flat out uvec4 f_w1;
+flat out uint  f_draws_background;
 out vec2 f_local;             // the pixel's place in the cell, in atlas pixels
 
 void main() {
-    ivec2 cell = ivec2(gl_InstanceID % u_grid_cols, gl_InstanceID / u_grid_cols);
-    vec2 px  = vec2(cell * u_cell_size) + v_corner * vec2(u_cell_size);
+    ivec2 origin;             // the instance's top left, in screen pixels
+    if (u_overlay) {
+        ivec2 pos = ivec2(int(i_w2.x << 16) >> 16, int(i_w2.x) >> 16);
+        if ((i_w2.y & 1u) == 0u)
+            origin = pos * u_cell_size;                    // in cells
+        else
+            origin = pos * (u_cell_size / u_glyph_size);   // in the font's pixels
+        f_draws_background = (i_w2.y >> 1) & 1u;
+    } else {
+        origin = ivec2(gl_InstanceID % u_grid_cols, gl_InstanceID / u_grid_cols) * u_cell_size;
+        f_draws_background = 1u;
+    }
+    vec2 px  = vec2(origin) + v_corner * vec2(u_cell_size);
     vec2 ndc = px / vec2(u_viewport) * 2.0 - 1.0;
     gl_Position = vec4(ndc.x, -ndc.y, 0.0, 1.0);
     f_w0 = i_w0;
@@ -63,6 +83,7 @@ uniform bool  u_blink_off;             // the blink phase (LEXTER-D94)
 
 flat in uvec4 f_w0;
 flat in uvec4 f_w1;
+flat in uint  f_draws_background;
 in vec2 f_local;
 
 out vec4 frag_color;
@@ -96,6 +117,7 @@ void main() {
     uint w1 = word(1);
     uint f  = w0 & 0xFFu;
     uint slot = (w1 >> 24) & 3u;                       // the background slot
+    bool covered = false;                              // a layer covers the pixel
     if (f == 0u) {                                     // the plain format
         uint n     = min((w0 >> 8) & 7u, 6u);
         uint types = (w0 >> 11) & 0x1Fu;               // bit i-1: glyph i is a mask
@@ -126,12 +148,16 @@ void main() {
         for (uint i = 0u; i < n; i++) {                // the topmost layer wins
             uint w = word(2 + int(i));
             if (i == 0u || ((types >> (i - 1u)) & 1u) == 0u) {
-                if (((cov >> l) & 1u) == 1u)
+                if (((cov >> l) & 1u) == 1u) {
                     slot = (w >> 25) & 3u;
+                    covered = true;
+                }
                 l += 1u;
             }
         }
     }
+    if (f_draws_background == 0u && !covered)
+        discard;
     uvec4 sw = texelFetch(u_swatches, int(w1 & 0xFFFFu));
     int palette_slot = int((w1 >> 16) & 0xFFu);
     if (palette_slot >= u_palette_slots)

@@ -12,7 +12,7 @@ approved-by:   Andrew Sengul
 reviewed:      2026-11-21
 provenance:
   assistant:   opencode
-  session:     "Phase 4 plan: the overlay list, cursors, and temporary blinking (2026-11-21)"
+  session:     "Phase 4 plan: the overlay list, cursors, and temporary blinking (2026-11-21); LEXTER-O84 resolved with step 1 (2026-11-21)"
 relates-to:
   - LEXTER-0017
   - LEXTER-0016
@@ -421,6 +421,13 @@ each pane reports. The order might be the panes in workspace order, then
 chrome, with the focused pane's cursor last, so that it is drawn over any
 neighbour. The current thinking is one list built by the compositor at each
 frame, since cursors and highlights are few and cheap to make.
+
+**Resolution:** 2026-11-21 — accepted, recorded at the steward's direction:
+the compositor builds one list at each frame, from the instances each pane
+reports after its flush, the panes in workspace order, then chrome, with the
+focused pane's cursor last
+([LEXTER-DRAFT-overlay-list-log](Log.OverlayList.md), step 1). The list
+holds 48-byte instances, as LEXTER-D93 lays them out.
 
 ### LEXTER-O85 — Do the grid and the overlay list share one program?
 

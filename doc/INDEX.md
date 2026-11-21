@@ -42,6 +42,7 @@ Table: Documents in the LEXTER namespace.
 | [LEXTER-DRAFT-dense-cell-model](Log.DenseCellModel.md) | The Dense Cell Model (Phase 3): Development Log | Log | project | Draft | — |
 | [LEXTER-DRAFT-handler-fixes](Log.HandlerFixes.md) | Host Input, the Scrolling Region, and Terminal Modes: Development Log | Log | project | Draft | — |
 | [LEXTER-DRAFT-mouse-reporting](Log.MouseReporting.md) | Mouse Reporting: Development Log | Log | component | Draft | vt |
+| [LEXTER-DRAFT-overlay-list-log](Log.OverlayList.md) | The Overlay List (Phase 4): Development Log | Log | project | Draft | — |
 
 Table: Decision, open-question, and memo records in the LEXTER namespace.
 
@@ -223,6 +224,8 @@ Table: Decision, open-question, and memo records in the LEXTER namespace.
 | [LEXTER-DRAFT-mouse-reporting-D5](Log.MouseReporting.md#lexter-draft-mouse-reporting-d5--direct-host-write-back) | Decision | Direct host write-back | Proposed | LEXTER-DRAFT-mouse-reporting |
 | [LEXTER-DRAFT-mouse-reporting-D6](Log.MouseReporting.md#lexter-draft-mouse-reporting-d6--substrate-fall-through) | Decision | Substrate fall-through | Proposed | LEXTER-DRAFT-mouse-reporting |
 | [LEXTER-DRAFT-mouse-reporting-D7](Log.MouseReporting.md#lexter-draft-mouse-reporting-d7--redirect-captures-the-pointer-too) | Decision | Redirect captures the pointer too | Proposed | LEXTER-DRAFT-mouse-reporting |
+| [LEXTER-DRAFT-overlay-list-log-D1](Log.OverlayList.md#lexter-draft-overlay-list-log-d1--the-compositor-builds-one-overlay-list-at-each-frame) | Decision | The compositor builds one overlay list at each frame | Proposed | LEXTER-DRAFT-overlay-list-log |
+| [LEXTER-DRAFT-overlay-list-log-D2](Log.OverlayList.md#lexter-draft-overlay-list-log-d2--the-list-holds-48-byte-instances-as-lexter-d93-lays-them-out) | Decision | The list holds 48-byte instances, as LEXTER-D93 lays them out | Proposed | LEXTER-DRAFT-overlay-list-log |
 | [LEXTER-O1](Log.EncodingRanges.md#lexter-o1--where-utf-8-is-decoded-relative-to-cl-vt) | Open question | Where UTF-8 is decoded relative to cl-vt | — | LEXTER-0009 |
 | [LEXTER-O2](Plan.CompassMigration.md#lexter-o2--which-documents-are-numbered-first) | Open question | Which documents are numbered first | — | LEXTER-0011 |
 | [LEXTER-O3](Plan.CompassMigration.md#lexter-o3--a-compiled-readme) | Open question | A compiled README | — | LEXTER-0011 |

@@ -194,3 +194,78 @@
   (cond ((minusp since) t)
         ((and (plusp timeout) (>= since timeout)) t)
         (t (evenp (floor since interval)))))
+
+;;; --------------------------------------------------------------------------
+;;; Damage (LEXTER-D145)
+;;; --------------------------------------------------------------------------
+;;;
+;;; A reader that redraws only what changed, as partial redraw will, keeps the
+;;; overlay list it last took, and compares the list it takes now with it. An
+;;; instance in one and not the other, byte for byte, has been added, moved,
+;;; removed, or changed, and damages the rows beneath it; an instance in both
+;;; damages nothing, wherever it stands in the list, since the list is built
+;;; afresh at each frame and its instances have no identity but their bytes.
+;;; Each reader keeps its own copy, as each keeps the stamps it took
+;;; (LEXTER-D113).
+
+(defstruct (overlay-damage-state (:constructor make-overlay-damage-state ()))
+  "What a reader last took of an overlay list: a copy of its instances."
+  (instances (make-overlay-array 0) :type overlay-array))
+
+(defun %instance-key (instances index)
+  (subseq instances (* index +overlay-bytes+) (* (1+ index) +overlay-bytes+)))
+
+(defun %instance-rows (key rows cell-height)
+  "The first and last of ROWS rows of a grid of cells CELL-HEIGHT pixels high
+   that the instance whose bytes are KEY covers, or NIL when it covers none."
+  (let ((instances (make-overlay-array 1)))
+    (replace instances key)
+    (destructuring-bind (&key (y 0) (unit :cells) &allow-other-keys)
+        (read-overlay-placement instances 0)
+      (multiple-value-bind (top bottom)
+          (if (eq unit :cells)
+              (values y y)
+              (values (floor y cell-height) (floor (+ y cell-height -1) cell-height)))
+        (let ((first (max 0 top))
+              (last (min (1- rows) bottom)))
+          (when (<= first last)
+            (values first last)))))))
+
+(defun plan-overlay-damage (list state rows cell-height)
+  "The rows of a grid of ROWS rows, its cells CELL-HEIGHT pixels high, that
+   the overlay list LIST damages for a reader that last took what STATE
+   holds, as a list of spans (first-row count): the rows beneath every
+   instance in one list and not the other, byte for byte, counting repeats,
+   so that an instance added, moved, removed, or changed damages the rows
+   under its old and new places, and one merely standing elsewhere in the
+   list damages none (LEXTER-D145). An instance placed in pixels damages
+   every row it overlaps, and rows beyond the grid are not counted. STATE is
+   updated to hold LIST as taken."
+  (let* ((old (overlay-damage-state-instances state))
+         (count (overlay-list-count list))
+         (new (overlay-list-instances list))
+         (unmatched (make-hash-table :test 'equalp))
+         (damaged (make-array rows :element-type 'bit :initial-element 0)))
+    ;; Each old instance, counted; each new one cancels one of its equals
+    (dotimes (i (overlay-array-count old))
+      (incf (gethash (%instance-key old i) unmatched 0)))
+    (flet ((damage (key)
+             (multiple-value-bind (first last) (%instance-rows key rows cell-height)
+               (when first
+                 (fill damaged 1 :start first :end (1+ last))))))
+      (dotimes (i count)
+        (let ((key (%instance-key new i)))
+          (if (plusp (gethash key unmatched 0))
+              (decf (gethash key unmatched))
+              (damage key))))
+      (maphash (lambda (key n) (when (plusp n) (damage key))) unmatched))
+    (setf (overlay-damage-state-instances state)
+          (subseq new 0 (* count +overlay-bytes+)))
+    (let ((spans '()) (start nil))
+      (dotimes (row rows)
+        (cond ((and (= 1 (bit damaged row)) (null start)) (setf start row))
+              ((and (= 0 (bit damaged row)) start)
+               (push (list start (- row start)) spans)
+               (setf start nil))))
+      (when start (push (list start (- rows start)) spans))
+      (nreverse spans))))

@@ -202,7 +202,7 @@
   (:use #:cl)
   (:import-from #:lexter/manifests
                 #:+overlay-bytes+ #:overlay-array #:make-overlay-array
-                #:overlay-array-count #:write-overlay-placement
+                #:overlay-array-count #:write-overlay-placement #:read-overlay-placement
                 #:copy-record-to-overlay #:make-record-array #:copy-records
                 #:write-plain-record #:read-record-common #:patch-record-common
                 #:record-format #:record-topmost-layer #:record-ink-slot)
@@ -226,7 +226,11 @@
            #:add-glyph-cursor
            #:cursor-colour
            #:add-cursor
-           #:cursor-phase-on-p))
+           #:cursor-phase-on-p
+           ;; Damage (LEXTER-D145)
+           #:overlay-damage-state
+           #:make-overlay-damage-state
+           #:plan-overlay-damage))
 
 (defpackage #:lexter/swatches
   (:use #:cl)

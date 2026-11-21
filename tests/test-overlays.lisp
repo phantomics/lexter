@@ -386,3 +386,102 @@ a second, for five seconds after activity."
     (is-true (lexter/model:cursor-blink-p (lexter/panes:vt-pane-screen right)))
     (is (= 0.5 (lexter/panes:pane-blink-interval right)))
     (is (= 5 (lexter/panes:pane-cursor-blink-timeout right)))))
+
+;;; ------------------------------------------------------------
+;;; Damage  (LEXTER-D145)
+;;; ------------------------------------------------------------
+
+(defun damage (state &optional (list *overlays*) (rows 6))
+  "The spans of rows LIST damages, in a grid of ROWS rows of cells of the
+test font's height, for the reader whose STATE is given."
+  (lexter/overlays:plan-overlay-damage list state rows *test-cell-height*))
+
+(defun cell-instance (col row &key (list *overlays*) (glyph *cursor-g*))
+  "Add to LIST an instance of a cell of GLYPH at COL, ROW, in cells."
+  (let ((records (lexter/manifests:make-record-array 1)))
+    (lexter/manifests:write-plain-record records 0 :glyph-count 1 :g0 (:glyph glyph :ink-slot 1))
+    (lexter/overlays:add-record-overlay list records 0 col row)))
+
+(def-test a-list-first-taken-damages-the-rows-under-it ()
+  "A reader that has taken no list finds every instance's rows damaged, as
+runs of rows; taking the same list again damages nothing (LEXTER-D145)."
+  (with-clean-overlays ()
+    (let ((state (lexter/overlays:make-overlay-damage-state)))
+      (cell-instance 0 1)
+      (cell-instance 3 2)
+      (cell-instance 1 4)
+      (is (equal '((1 2) (4 1)) (damage state)))
+      (is (null (damage state))))))
+
+(def-test a-moved-instance-damages-its-old-and-new-rows ()
+  "An instance that moves damages the row it left and the row it reached, and
+the instances that stayed damage nothing (LEXTER-D145)."
+  (with-clean-overlays ()
+    (let ((state (lexter/overlays:make-overlay-damage-state)))
+      (cell-instance 0 0)
+      (cell-instance 2 3)
+      (damage state)
+      (lexter/overlays:clear-overlay-list *overlays*)
+      (cell-instance 0 0)
+      (cell-instance 2 5)
+      (is (equal '((3 1) (5 1)) (damage state))))))
+
+(def-test an-instance-that-shifts-in-the-list-damages-nothing ()
+  "Instances are matched by their bytes, not their places in the list: when an
+instance before them is removed, those that move up the list but not on the
+screen damage nothing, and only the removed one's row is damaged
+(LEXTER-D145)."
+  (with-clean-overlays ()
+    (let ((state (lexter/overlays:make-overlay-damage-state)))
+      (cell-instance 0 0)
+      (cell-instance 1 2)
+      (cell-instance 2 4)
+      (damage state)
+      (lexter/overlays:clear-overlay-list *overlays*)
+      (cell-instance 1 2)
+      (cell-instance 2 4)
+      (is (equal '((0 1)) (damage state))))))
+
+(def-test a-changed-instance-damages-its-row ()
+  "An instance that stays in place but changes, as a cursor that takes
+another glyph, damages its row; of two equal instances, the one removed
+damages its row, as repeats are counted (LEXTER-D145)."
+  (with-clean-overlays ()
+    (let ((state (lexter/overlays:make-overlay-damage-state)))
+      (cell-instance 0 1)
+      (cell-instance 4 3)
+      (cell-instance 4 3)
+      (damage state)
+      (lexter/overlays:clear-overlay-list *overlays*)
+      (cell-instance 0 1 :glyph 2)
+      (cell-instance 4 3)
+      (is (equal '((1 1) (3 1)) (damage state))))))
+
+(def-test an-instance-in-pixels-damages-every-row-it-overlaps ()
+  "An instance placed in pixels damages every row it overlaps; rows beyond the
+grid are not counted, and an instance wholly beyond it damages none
+(LEXTER-D145, LEXTER-D146)."
+  (with-clean-overlays ()
+    (let ((state (lexter/overlays:make-overlay-damage-state))
+          (records (lexter/manifests:make-record-array 1))
+          (h *test-cell-height*))
+      (lexter/overlays:add-record-overlay *overlays* records 0 0 (+ h 3) :unit :pixels)
+      (lexter/overlays:add-record-overlay *overlays* records 0 0 (- 4 h) :unit :pixels)
+      (lexter/overlays:add-record-overlay *overlays* records 0 0 (* 5 h) :unit :pixels)
+      (lexter/overlays:add-record-overlay *overlays* records 0 0 (* 9 h) :unit :pixels)
+      (is (equal '((0 3) (5 1)) (damage state))))))
+
+(def-test two-readers-take-the-damage-each-for-itself ()
+  "Each reader keeps the list it took, so a change one reader has taken is
+still damage to another that has not (LEXTER-D145, LEXTER-D113)."
+  (with-clean-overlays ()
+    (let ((first (lexter/overlays:make-overlay-damage-state))
+          (second (lexter/overlays:make-overlay-damage-state)))
+      (cell-instance 0 1)
+      (damage first)
+      (damage second)
+      (lexter/overlays:clear-overlay-list *overlays*)
+      (cell-instance 0 2)
+      (is (equal '((1 2)) (damage first)))
+      (is (equal '((1 2)) (damage second)))
+      (is (null (damage first))))))

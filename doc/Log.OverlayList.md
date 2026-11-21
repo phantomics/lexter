@@ -8,7 +8,7 @@ language:      en
 status:        Draft
 provenance:
   assistant:   opencode
-  session:     "Phase 4, step 1: the overlay instance and the list (2026-11-21); step 2: the overlay pass (2026-11-21); step 3: cursors as overlays (2026-11-21); step 4: temporary blinking (2026-11-21)"
+  session:     "Phase 4, step 1: the overlay instance and the list (2026-11-21); step 2: the overlay pass (2026-11-21); step 3: cursors as overlays (2026-11-21); step 4: temporary blinking (2026-11-21); step 5: damage (2026-11-21)"
 relates-to:
   - LEXTER-0027
   - LEXTER-0017
@@ -28,6 +28,9 @@ decisions:
   - LEXTER-DRAFT-overlay-list-log-D11
   - LEXTER-DRAFT-overlay-list-log-D12
   - LEXTER-DRAFT-overlay-list-log-D13
+  - LEXTER-DRAFT-overlay-list-log-D14
+  - LEXTER-DRAFT-overlay-list-log-D15
+  - LEXTER-DRAFT-overlay-list-log-D16
 ---
 
 # The Overlay List (Phase 4): Development Log
@@ -814,15 +817,20 @@ Choices made while building:
 
 ### Implementation
 
-- **`src/overlays.lisp`:** `cursor-phase-on-p`.
+- **`src/overlays.lisp`:** `src/overlays.lisp:cursor-phase-on-p@f7da87d`.
 - **`src/panes/profile.lisp`:** `cursor-blink` true by default; the
   settings `blink-interval` and `cursor-blink-timeout`.
-- **`src/panes/protocol.lisp`:** the generic `pane-cursor-place`, with
+- **`src/panes/protocol.lisp`:** the generic
+  `src/panes/protocol.lisp:pane-cursor-place@f7da87d`, with
   methods for the VT pane and the 3270 pane.
 - **`src/panes/compositor.lisp`:** each pane's activity and cursor place,
-  and the focus's holder; `note-cursor-activity`, `%note-pane-activity`,
-  `%cursor-blink-on`, and `%build-overlays` with each pane's phase or a
-  fixed one; `compositor-build-overlays`; activity at keys and characters;
+  and the focus's holder;
+  `src/panes/compositor.lisp:note-cursor-activity@f7da87d`,
+  `src/panes/compositor.lisp:%note-pane-activity@f7da87d`,
+  `src/panes/compositor.lisp:%cursor-blink-on@f7da87d`, and
+  `src/panes/compositor.lisp:%build-overlays@f7da87d` with each pane's
+  phase or a fixed one; `compositor-build-overlays`; activity at keys and
+  characters;
   the steady clock read from `blink-interval`.
 - **`src/panes/vt-pane.lisp`** and **`src/tn3270-pane/tn3270-pane.lisp`:**
   `pane-cursor-place`; `*cursor-blink-on*` removed.
@@ -882,5 +890,135 @@ Table: Files changed by step 4.
 - **Paste** as activity, when Lexter has a paste.
 - **The steady clock's frames,** drawn at every change of blinking text's
   phase whether or not anything blinks, until partial redraw.
+- **Code references.** Done: the update's references are pinned to
+  `f7da87d`, the commit that holds it.
+
+## Update 2026-11-21 — Step 5: damage
+
+Step 5 builds the planner of the damage that the overlay list does
+(LEXTER-D145). `plan-overlay-damage` compares the list a reader takes with
+the one it took before, a copy of which the reader keeps in an
+`overlay-damage-state`. It gives, as runs of rows, the rows beneath every
+instance in one list and not the other, byte for byte. Nothing calls it yet:
+partial redraw, Phase 6 of the cell-model plan, will.
+
+### Problem
+
+Until partial redraw, every frame redraws every row, so a cursor that moves
+or blinks costs nothing more. Partial redraw redraws only damaged rows, and a
+row is damaged when an overlay instance over it is added, moved, removed, or
+changed (LEXTER-D113). The list is built afresh at each frame (step 3), so
+its instances have no identity from one frame to the next by which a change
+could be told.
+
+### Design Decisions
+
+The decision is the plan's: LEXTER-D145. The steward settled three more
+before this step was built.
+
+### LEXTER-DRAFT-overlay-list-log-D14 — The damage is runs of rows
+
+**Status:** Proposed
+
+**Context:** LEXTER-D113 and LEXTER-D145 speak of damaged rows, and the grid
+is uploaded and redrawn by row.
+
+**Decision:** The planner gives runs of damaged rows, each as its first row
+and a count, as `plan-record-uploads` gives the rows to upload. An instance
+placed in pixels damages every row it overlaps, and rows beyond the grid are
+not counted.
+
+**Alternatives:**
+- Each damaged row with the columns its instances cover, so that partial
+  redraw could redraw rectangles. Not chosen: finer than anything the grid's
+  redraw asks for.
+
+### LEXTER-DRAFT-overlay-list-log-D15 — Instances are matched by their bytes
+
+**Status:** Proposed
+
+**Context:** The compositor builds the list afresh at each frame
+(LEXTER-DRAFT-overlay-list-log-D1), so an instance's place in the list says
+nothing of what it was in the frame before.
+
+**Decision:** An instance in one list and not the other, byte for byte,
+counting repeats, has been added, moved, removed, or changed, and damages
+its rows; one in both damages nothing, wherever it stands in each list.
+
+**Alternatives:**
+- Compare the lists place by place. Not chosen: removing one instance would
+  damage the rows of every instance after it, as each moves up a place.
+
+### LEXTER-DRAFT-overlay-list-log-D16 — The planner is built now, and called from Phase 6
+
+**Status:** Proposed
+
+**Context:** Partial redraw consumes the damage (LEXTER-D145); until then
+every frame redraws every row.
+
+**Decision:** This step builds the planner, the state each reader keeps,
+and tests that need no GL. Nothing calls the planner at each frame until
+partial redraw.
+
+**Alternatives:**
+- The renderer computes the damage at every frame, ready for Phase 6. Not
+  chosen: work done at every frame that nothing reads.
+
+Choices made while building:
+
+- **The state** is a copy of the instances the reader last took. The
+  planner counts the old instances by their bytes in a table, and each new
+  instance cancels one of its equals; what is left on either side is
+  damage.
+- **The rows an instance covers.** One placed in cells covers its row; one
+  placed in pixels covers the rows from its top to its bottom pixel, a cell
+  high, clipped to the grid.
+- **No GL,** like the plan of record uploads, so it is tested in the suite.
+
+### Implementation
+
+- **`src/overlays.lisp`:** `overlay-damage-state`, `%instance-rows`, and
+  `plan-overlay-damage`.
+- **`src/packages.lisp`:** the planner's exports.
+
+### Tests
+
+New in `overlays`, 6 tests:
+- a list first taken damaging the rows under it, and taken again nothing;
+- a moved instance damaging its old and new rows;
+- an instance that moves up the list but not on the screen damaging
+  nothing;
+- a changed instance damaging its row, and a removed repeat its row;
+- an instance in pixels damaging every row it overlaps, clipped to the grid;
+- two readers each keeping its own copy.
+
+A planner made to compare the lists place by place fails the third, so it
+is not vacuous.
+
+### Verification
+
+- **The suite.** `(asdf:test-system :lexter)` runs 255 tests and 791 checks:
+  783 pass and the same 8 fail.
+- **The fixtures.** Nothing is drawn differently: `tools/check-fixtures.lisp`
+  matches everything on the pinned llvmpipe and on the NVIDIA driver, and
+  every cell checksum with no display.
+- **The other test systems.** `lexter/mouse-tests` passes, 32 checks;
+  `lexter/origin-tests` gives its same 23 passes and 28 failures.
+- **Loading.** Every system loads with the same style warnings as before.
+
+### Files
+
+Table: Files changed by step 5.
+
+| File | Action | Description |
+|---|---|---|
+| `src/overlays.lisp` | Modified | The planner of overlay damage |
+| `src/packages.lisp` | Modified | The planner's exports |
+| `tests/test-overlays.lisp` | Modified | Damage |
+
+### Outstanding Work
+
+- **Partial redraw,** which calls the planner, with the plan of record
+  uploads and the clock masks (Phase 6 of the cell-model plan).
 - **Code references.** The update's references name files and functions
   without a revision; they are pinned once it is committed.

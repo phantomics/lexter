@@ -238,6 +238,9 @@ Table: Decision, open-question, and memo records in the LEXTER namespace.
 | [LEXTER-DRAFT-overlay-list-log-D11](Log.OverlayList.md#lexter-draft-overlay-list-log-d11--a-terminal-panes-cursor-blinks-by-default) | Decision | A terminal pane's cursor blinks by default | Proposed | LEXTER-DRAFT-overlay-list-log |
 | [LEXTER-DRAFT-overlay-list-log-D12](Log.OverlayList.md#lexter-draft-overlay-list-log-d12--keys-the-focus-and-the-cursors-moving-are-activity) | Decision | Keys, the focus, and the cursor's moving are activity | Proposed | LEXTER-DRAFT-overlay-list-log |
 | [LEXTER-DRAFT-overlay-list-log-D13](Log.OverlayList.md#lexter-draft-overlay-list-log-d13--blinking-text-keeps-blinking-when-the-cursor-rests) | Decision | Blinking text keeps blinking when the cursor rests | Proposed | LEXTER-DRAFT-overlay-list-log |
+| [LEXTER-DRAFT-overlay-list-log-D14](Log.OverlayList.md#lexter-draft-overlay-list-log-d14--the-damage-is-runs-of-rows) | Decision | The damage is runs of rows | Proposed | LEXTER-DRAFT-overlay-list-log |
+| [LEXTER-DRAFT-overlay-list-log-D15](Log.OverlayList.md#lexter-draft-overlay-list-log-d15--instances-are-matched-by-their-bytes) | Decision | Instances are matched by their bytes | Proposed | LEXTER-DRAFT-overlay-list-log |
+| [LEXTER-DRAFT-overlay-list-log-D16](Log.OverlayList.md#lexter-draft-overlay-list-log-d16--the-planner-is-built-now-and-called-from-phase-6) | Decision | The planner is built now, and called from Phase 6 | Proposed | LEXTER-DRAFT-overlay-list-log |
 | [LEXTER-O1](Log.EncodingRanges.md#lexter-o1--where-utf-8-is-decoded-relative-to-cl-vt) | Open question | Where UTF-8 is decoded relative to cl-vt | — | LEXTER-0009 |
 | [LEXTER-O2](Plan.CompassMigration.md#lexter-o2--which-documents-are-numbered-first) | Open question | Which documents are numbered first | — | LEXTER-0011 |
 | [LEXTER-O3](Plan.CompassMigration.md#lexter-o3--a-compiled-readme) | Open question | A compiled README | — | LEXTER-0011 |

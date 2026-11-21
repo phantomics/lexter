@@ -41,6 +41,7 @@ Table: Documents in the LEXTER namespace.
 | [LEXTER-DRAFT-dense-cell-model](Log.DenseCellModel.md) | The Dense Cell Model (Phase 3): Development Log | Log | project | Draft | — |
 | [LEXTER-DRAFT-handler-fixes](Log.HandlerFixes.md) | Host Input, the Scrolling Region, and Terminal Modes: Development Log | Log | project | Draft | — |
 | [LEXTER-DRAFT-mouse-reporting](Log.MouseReporting.md) | Mouse Reporting: Development Log | Log | component | Draft | vt |
+| [LEXTER-DRAFT-overlay-list](Plan.OverlayList.md) | The Overlay List (Phase 4): Development Plan | Plan | project | Draft | — |
 
 Table: Decision, open-question, and memo records in the LEXTER namespace.
 
@@ -215,6 +216,13 @@ Table: Decision, open-question, and memo records in the LEXTER namespace.
 | [LEXTER-DRAFT-mouse-reporting-D5](Log.MouseReporting.md#lexter-draft-mouse-reporting-d5--direct-host-write-back) | Decision | Direct host write-back | Proposed | LEXTER-DRAFT-mouse-reporting |
 | [LEXTER-DRAFT-mouse-reporting-D6](Log.MouseReporting.md#lexter-draft-mouse-reporting-d6--substrate-fall-through) | Decision | Substrate fall-through | Proposed | LEXTER-DRAFT-mouse-reporting |
 | [LEXTER-DRAFT-mouse-reporting-D7](Log.MouseReporting.md#lexter-draft-mouse-reporting-d7--redirect-captures-the-pointer-too) | Decision | Redirect captures the pointer too | Proposed | LEXTER-DRAFT-mouse-reporting |
+| [LEXTER-DRAFT-overlay-list-D1](Plan.OverlayList.md#lexter-draft-overlay-list-d1--phase-4-draws-highlights-and-builds-no-selection) | Decision | Phase 4 draws highlights, and builds no selection | Proposed | LEXTER-DRAFT-overlay-list |
+| [LEXTER-DRAFT-overlay-list-D2](Plan.OverlayList.md#lexter-draft-overlay-list-d2--the-handler-parses-decscusr-and-decset-12) | Decision | The handler parses DECSCUSR and DECSET 12 | Proposed | LEXTER-DRAFT-overlay-list |
+| [LEXTER-DRAFT-overlay-list-D3](Plan.OverlayList.md#lexter-draft-overlay-list-d3--a-pane-without-focus-shows-the-hollow-block) | Decision | A pane without focus shows the hollow block | Proposed | LEXTER-DRAFT-overlay-list |
+| [LEXTER-DRAFT-overlay-list-D4](Plan.OverlayList.md#lexter-draft-overlay-list-d4--overlay-damage-is-planned-now-and-consumed-by-partial-redraw-the-time-uniform-waits) | Decision | Overlay damage is planned now and consumed by partial redraw; the time uniform waits | Proposed | LEXTER-DRAFT-overlay-list |
+| [LEXTER-DRAFT-overlay-list-D5](Plan.OverlayList.md#lexter-draft-overlay-list-d5--an-overlay-placed-in-pixels-is-placed-in-the-fonts-pixels-scaled-as-cells-are) | Decision | An overlay placed in pixels is placed in the font's pixels, scaled as cells are | Proposed | LEXTER-DRAFT-overlay-list |
+| [LEXTER-DRAFT-overlay-list-D6](Plan.OverlayList.md#lexter-draft-overlay-list-d6--a-blinking-cursor-blinks-for-a-while-after-activity-then-rests-solid) | Decision | A blinking cursor blinks for a while after activity, then rests solid | Proposed | LEXTER-DRAFT-overlay-list |
+| [LEXTER-DRAFT-overlay-list-D7](Plan.OverlayList.md#lexter-draft-overlay-list-d7--the-cursors-blink-phase-is-its-own-apart-from-blinking-texts) | Decision | The cursor's blink phase is its own, apart from blinking text's | Proposed | LEXTER-DRAFT-overlay-list |
 | [LEXTER-O1](Log.EncodingRanges.md#lexter-o1--where-utf-8-is-decoded-relative-to-cl-vt) | Open question | Where UTF-8 is decoded relative to cl-vt | — | LEXTER-0009 |
 | [LEXTER-O2](Plan.CompassMigration.md#lexter-o2--which-documents-are-numbered-first) | Open question | Which documents are numbered first | — | LEXTER-0011 |
 | [LEXTER-O3](Plan.CompassMigration.md#lexter-o3--a-compiled-readme) | Open question | A compiled README | — | LEXTER-0011 |
@@ -310,3 +318,10 @@ Table: Decision, open-question, and memo records in the LEXTER namespace.
 | [LEXTER-DRAFT-cell-field-format-O10](Survey.CellFieldFormat.md#lexter-draft-cell-field-format-o10--how-is-a-surfaces-geometry-kept-consistent-with-its-cells) | Open question | How is a surface's geometry kept consistent with its cells? | — | LEXTER-DRAFT-cell-field-format |
 | [LEXTER-DRAFT-cell-field-format-O11](Survey.CellFieldFormat.md#lexter-draft-cell-field-format-o11--should-masks-have-targets-and-in-which-encoding) | Open question | Should masks have targets, and in which encoding? | — | LEXTER-DRAFT-cell-field-format |
 | [LEXTER-DRAFT-cell-field-format-O12](Survey.CellFieldFormat.md#lexter-draft-cell-field-format-o12--how-does-a-mask-apply-to-a-wide-display-glyph) | Open question | How does a mask apply to a wide display glyph? | — | LEXTER-DRAFT-cell-field-format |
+| [LEXTER-DRAFT-overlay-list-O1](Plan.OverlayList.md#lexter-draft-overlay-list-o1--who-holds-the-overlay-list-and-in-what-order-is-it-drawn) | Open question | Who holds the overlay list, and in what order is it drawn? | — | LEXTER-DRAFT-overlay-list |
+| [LEXTER-DRAFT-overlay-list-O2](Plan.OverlayList.md#lexter-draft-overlay-list-o2--do-the-grid-and-the-overlay-list-share-one-program) | Open question | Do the grid and the overlay list share one program? | — | LEXTER-DRAFT-overlay-list |
+| [LEXTER-DRAFT-overlay-list-O3](Plan.OverlayList.md#lexter-draft-overlay-list-o3--what-colour-are-the-underline-bar-and-hollow-cursors) | Open question | What colour are the underline, bar, and hollow cursors? | — | LEXTER-DRAFT-overlay-list |
+| [LEXTER-DRAFT-overlay-list-O4](Plan.OverlayList.md#lexter-draft-overlay-list-o4--what-does-decscusr-0-choose) | Open question | What does DECSCUSR 0 choose? | — | LEXTER-DRAFT-overlay-list |
+| [LEXTER-DRAFT-overlay-list-O5](Plan.OverlayList.md#lexter-draft-overlay-list-o5--how-does-a-highlighted-cell-look) | Open question | How does a highlighted cell look? | — | LEXTER-DRAFT-overlay-list |
+| [LEXTER-DRAFT-overlay-list-O6](Plan.OverlayList.md#lexter-draft-overlay-list-o6--what-are-temporary-blinkings-defaults-and-what-counts-as-activity) | Open question | What are temporary blinking's defaults, and what counts as activity? | — | LEXTER-DRAFT-overlay-list |
+| [LEXTER-DRAFT-overlay-list-O7](Plan.OverlayList.md#lexter-draft-overlay-list-o7--does-blinking-text-stop-when-the-cursor-rests) | Open question | Does blinking text stop when the cursor rests? | — | LEXTER-DRAFT-overlay-list |

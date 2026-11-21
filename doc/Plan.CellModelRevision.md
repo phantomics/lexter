@@ -375,7 +375,7 @@ are what the build writes.
 
 ### LEXTER-D101 — The first edition's cursor exchanges slots instead of interning a reversed swatch
 
-**Status:** Accepted
+**Status:** Superseded
 
 **Context:** The flush draws the cursor by interning a reversed swatch into
 the screen's table and writing it into the grid, which triggers LEXTER-O20,

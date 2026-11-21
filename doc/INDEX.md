@@ -37,12 +37,12 @@ Table: Documents in the LEXTER namespace.
 | [LEXTER-0025](Log.SwatchRanges.md) | Swatch Ranges (Phase 2): Development Log | Log | project | Accepted | — |
 | [LEXTER-0026](Log.WorkspaceRepaint.md) | The Workspace-Switch Repaint: Development Log | Log | project | Accepted | — |
 | [LEXTER-0027](Plan.OverlayList.md) | The Overlay List (Phase 4): Development Plan | Plan | project | Accepted | — |
+| [LEXTER-0028](Log.OverlayList.md) | The Overlay List (Phase 4): Development Log | Log | project | Implemented | — |
 | [LEXTER-DRAFT-cell-field-format](Survey.CellFieldFormat.md) | Cell Field Format: Survey | Survey | component | Deprecated | renderer |
 | [LEXTER-DRAFT-data-structures-1e](Spec.DataStructures1e.md) | Data Structures, First Edition: Specification | Spec | project | Deprecated | — |
 | [LEXTER-DRAFT-dense-cell-model](Log.DenseCellModel.md) | The Dense Cell Model (Phase 3): Development Log | Log | project | Draft | — |
 | [LEXTER-DRAFT-handler-fixes](Log.HandlerFixes.md) | Host Input, the Scrolling Region, and Terminal Modes: Development Log | Log | project | Draft | — |
 | [LEXTER-DRAFT-mouse-reporting](Log.MouseReporting.md) | Mouse Reporting: Development Log | Log | component | Draft | vt |
-| [LEXTER-DRAFT-overlay-list-log](Log.OverlayList.md) | The Overlay List (Phase 4): Development Log | Log | project | Draft | — |
 
 Table: Decision, open-question, and memo records in the LEXTER namespace.
 
@@ -196,6 +196,25 @@ Table: Decision, open-question, and memo records in the LEXTER namespace.
 | [LEXTER-D146](Plan.OverlayList.md#lexter-d146--an-overlay-placed-in-pixels-is-placed-in-the-fonts-pixels-scaled-as-cells-are) | Decision | An overlay placed in pixels is placed in the font's pixels, scaled as cells are | Accepted | LEXTER-0027 |
 | [LEXTER-D147](Plan.OverlayList.md#lexter-d147--a-blinking-cursor-blinks-for-a-while-after-activity-then-rests-solid) | Decision | A blinking cursor blinks for a while after activity, then rests solid | Accepted | LEXTER-0027 |
 | [LEXTER-D148](Plan.OverlayList.md#lexter-d148--the-cursors-blink-phase-is-its-own-apart-from-blinking-texts) | Decision | The cursor's blink phase is its own, apart from blinking text's | Accepted | LEXTER-0027 |
+| [LEXTER-D149](Log.OverlayList.md#lexter-d149--the-compositor-builds-one-overlay-list-at-each-frame) | Decision | The compositor builds one overlay list at each frame | Implemented | LEXTER-0028 |
+| [LEXTER-D150](Log.OverlayList.md#lexter-d150--the-list-holds-48-byte-instances-as-lexter-d93-lays-them-out) | Decision | The list holds 48-byte instances, as LEXTER-D93 lays them out | Implemented | LEXTER-0028 |
+| [LEXTER-D151](Log.OverlayList.md#lexter-d151--the-grid-and-the-overlay-list-share-one-program) | Decision | The grid and the overlay list share one program | Implemented | LEXTER-0028 |
+| [LEXTER-D152](Log.OverlayList.md#lexter-d152--the-overlay-list-is-uploaded-whole-at-every-frame) | Decision | The overlay list is uploaded whole at every frame | Implemented | LEXTER-0028 |
+| [LEXTER-D153](Log.OverlayList.md#lexter-d153--a-glyph-cursor-takes-the-colour-of-the-text-beneath-it) | Decision | A glyph cursor takes the colour of the text beneath it | Implemented | LEXTER-0028 |
+| [LEXTER-D154](Log.OverlayList.md#lexter-d154--decscusr-0-restores-the-cursor-the-profile-configures) | Decision | DECSCUSR 0 restores the cursor the profile configures | Implemented | LEXTER-0028 |
+| [LEXTER-D155](Log.OverlayList.md#lexter-d155--a-pane-has-the-focus-only-while-its-window-does) | Decision | A pane has the focus only while its window does | Implemented | LEXTER-0028 |
+| [LEXTER-D156](Log.OverlayList.md#lexter-d156--the-cell-checksum-hashes-the-overlay-list-from-step-3) | Decision | The cell checksum hashes the overlay list from step 3 | Implemented | LEXTER-0028 |
+| [LEXTER-D157](Log.OverlayList.md#lexter-d157--a-bar-cursor-is-drawn-at-a-wide-characters-leading-edge-only) | Decision | A bar cursor is drawn at a wide character's leading edge only | Implemented | LEXTER-0028 |
+| [LEXTER-D158](Log.OverlayList.md#lexter-d158--a-cursor-blinks-at-half-second-intervals-for-five-seconds-after-activity) | Decision | A cursor blinks at half-second intervals for five seconds after activity | Implemented | LEXTER-0028 |
+| [LEXTER-D159](Log.OverlayList.md#lexter-d159--a-terminal-panes-cursor-blinks-by-default) | Decision | A terminal pane's cursor blinks by default | Implemented | LEXTER-0028 |
+| [LEXTER-D160](Log.OverlayList.md#lexter-d160--keys-the-focus-and-the-cursors-moving-are-activity) | Decision | Keys, the focus, and the cursor's moving are activity | Implemented | LEXTER-0028 |
+| [LEXTER-D161](Log.OverlayList.md#lexter-d161--blinking-text-keeps-blinking-when-the-cursor-rests) | Decision | Blinking text keeps blinking when the cursor rests | Implemented | LEXTER-0028 |
+| [LEXTER-D162](Log.OverlayList.md#lexter-d162--the-damage-is-runs-of-rows) | Decision | The damage is runs of rows | Implemented | LEXTER-0028 |
+| [LEXTER-D163](Log.OverlayList.md#lexter-d163--instances-are-matched-by-their-bytes) | Decision | Instances are matched by their bytes | Implemented | LEXTER-0028 |
+| [LEXTER-D164](Log.OverlayList.md#lexter-d164--the-planner-is-built-now-and-called-from-phase-6) | Decision | The planner is built now, and called from Phase 6 | Implemented | LEXTER-0028 |
+| [LEXTER-D165](Log.OverlayList.md#lexter-d165--a-highlighted-cell-is-a-fill-under-its-own-text) | Decision | A highlighted cell is a fill under its own text | Implemented | LEXTER-0028 |
+| [LEXTER-D166](Log.OverlayList.md#lexter-d166--a-run-wraps-within-bounds-and-takes-wide-characters-whole) | Decision | A run wraps within bounds and takes wide characters whole | Implemented | LEXTER-0028 |
+| [LEXTER-D167](Log.OverlayList.md#lexter-d167--four-fixtures-hold-the-cursors-phase-4-draws-new) | Decision | Four fixtures hold the cursors Phase 4 draws new | Implemented | LEXTER-0028 |
 | [LEXTER-DRAFT-cell-model-D20](Arch.CellModel.md#lexter-draft-cell-model-d20--the-outlined-block-has-halves-at-positions-7-and-8-for-a-double-width-character) | Decision | The outlined block has halves at positions 7 and 8, for a double-width character | Proposed | LEXTER-0016 |
 | [LEXTER-DRAFT-dense-cell-model-D1](Log.DenseCellModel.md#lexter-draft-dense-cell-model-d1--the-screens-layered-cells-are-removed-and-layers-belong-to-surfaces) | Decision | The screen's layered cells are removed, and layers belong to surfaces | Proposed | LEXTER-DRAFT-dense-cell-model |
 | [LEXTER-DRAFT-dense-cell-model-D2](Log.DenseCellModel.md#lexter-draft-dense-cell-model-d2--a-full-style-table-gives-the-default-style) | Decision | A full style table gives the default style | Proposed | LEXTER-DRAFT-dense-cell-model |
@@ -225,25 +244,6 @@ Table: Decision, open-question, and memo records in the LEXTER namespace.
 | [LEXTER-DRAFT-mouse-reporting-D5](Log.MouseReporting.md#lexter-draft-mouse-reporting-d5--direct-host-write-back) | Decision | Direct host write-back | Proposed | LEXTER-DRAFT-mouse-reporting |
 | [LEXTER-DRAFT-mouse-reporting-D6](Log.MouseReporting.md#lexter-draft-mouse-reporting-d6--substrate-fall-through) | Decision | Substrate fall-through | Proposed | LEXTER-DRAFT-mouse-reporting |
 | [LEXTER-DRAFT-mouse-reporting-D7](Log.MouseReporting.md#lexter-draft-mouse-reporting-d7--redirect-captures-the-pointer-too) | Decision | Redirect captures the pointer too | Proposed | LEXTER-DRAFT-mouse-reporting |
-| [LEXTER-DRAFT-overlay-list-log-D1](Log.OverlayList.md#lexter-draft-overlay-list-log-d1--the-compositor-builds-one-overlay-list-at-each-frame) | Decision | The compositor builds one overlay list at each frame | Proposed | LEXTER-DRAFT-overlay-list-log |
-| [LEXTER-DRAFT-overlay-list-log-D2](Log.OverlayList.md#lexter-draft-overlay-list-log-d2--the-list-holds-48-byte-instances-as-lexter-d93-lays-them-out) | Decision | The list holds 48-byte instances, as LEXTER-D93 lays them out | Proposed | LEXTER-DRAFT-overlay-list-log |
-| [LEXTER-DRAFT-overlay-list-log-D3](Log.OverlayList.md#lexter-draft-overlay-list-log-d3--the-grid-and-the-overlay-list-share-one-program) | Decision | The grid and the overlay list share one program | Proposed | LEXTER-DRAFT-overlay-list-log |
-| [LEXTER-DRAFT-overlay-list-log-D4](Log.OverlayList.md#lexter-draft-overlay-list-log-d4--the-overlay-list-is-uploaded-whole-at-every-frame) | Decision | The overlay list is uploaded whole at every frame | Proposed | LEXTER-DRAFT-overlay-list-log |
-| [LEXTER-DRAFT-overlay-list-log-D5](Log.OverlayList.md#lexter-draft-overlay-list-log-d5--a-glyph-cursor-takes-the-colour-of-the-text-beneath-it) | Decision | A glyph cursor takes the colour of the text beneath it | Proposed | LEXTER-DRAFT-overlay-list-log |
-| [LEXTER-DRAFT-overlay-list-log-D6](Log.OverlayList.md#lexter-draft-overlay-list-log-d6--decscusr-0-restores-the-cursor-the-profile-configures) | Decision | DECSCUSR 0 restores the cursor the profile configures | Proposed | LEXTER-DRAFT-overlay-list-log |
-| [LEXTER-DRAFT-overlay-list-log-D7](Log.OverlayList.md#lexter-draft-overlay-list-log-d7--a-pane-has-the-focus-only-while-its-window-does) | Decision | A pane has the focus only while its window does | Proposed | LEXTER-DRAFT-overlay-list-log |
-| [LEXTER-DRAFT-overlay-list-log-D8](Log.OverlayList.md#lexter-draft-overlay-list-log-d8--the-cell-checksum-hashes-the-overlay-list-from-step-3) | Decision | The cell checksum hashes the overlay list from step 3 | Proposed | LEXTER-DRAFT-overlay-list-log |
-| [LEXTER-DRAFT-overlay-list-log-D9](Log.OverlayList.md#lexter-draft-overlay-list-log-d9--a-bar-cursor-is-drawn-at-a-wide-characters-leading-edge-only) | Decision | A bar cursor is drawn at a wide character's leading edge only | Proposed | LEXTER-DRAFT-overlay-list-log |
-| [LEXTER-DRAFT-overlay-list-log-D10](Log.OverlayList.md#lexter-draft-overlay-list-log-d10--a-cursor-blinks-at-half-second-intervals-for-five-seconds-after-activity) | Decision | A cursor blinks at half-second intervals for five seconds after activity | Proposed | LEXTER-DRAFT-overlay-list-log |
-| [LEXTER-DRAFT-overlay-list-log-D11](Log.OverlayList.md#lexter-draft-overlay-list-log-d11--a-terminal-panes-cursor-blinks-by-default) | Decision | A terminal pane's cursor blinks by default | Proposed | LEXTER-DRAFT-overlay-list-log |
-| [LEXTER-DRAFT-overlay-list-log-D12](Log.OverlayList.md#lexter-draft-overlay-list-log-d12--keys-the-focus-and-the-cursors-moving-are-activity) | Decision | Keys, the focus, and the cursor's moving are activity | Proposed | LEXTER-DRAFT-overlay-list-log |
-| [LEXTER-DRAFT-overlay-list-log-D13](Log.OverlayList.md#lexter-draft-overlay-list-log-d13--blinking-text-keeps-blinking-when-the-cursor-rests) | Decision | Blinking text keeps blinking when the cursor rests | Proposed | LEXTER-DRAFT-overlay-list-log |
-| [LEXTER-DRAFT-overlay-list-log-D14](Log.OverlayList.md#lexter-draft-overlay-list-log-d14--the-damage-is-runs-of-rows) | Decision | The damage is runs of rows | Proposed | LEXTER-DRAFT-overlay-list-log |
-| [LEXTER-DRAFT-overlay-list-log-D15](Log.OverlayList.md#lexter-draft-overlay-list-log-d15--instances-are-matched-by-their-bytes) | Decision | Instances are matched by their bytes | Proposed | LEXTER-DRAFT-overlay-list-log |
-| [LEXTER-DRAFT-overlay-list-log-D16](Log.OverlayList.md#lexter-draft-overlay-list-log-d16--the-planner-is-built-now-and-called-from-phase-6) | Decision | The planner is built now, and called from Phase 6 | Proposed | LEXTER-DRAFT-overlay-list-log |
-| [LEXTER-DRAFT-overlay-list-log-D17](Log.OverlayList.md#lexter-draft-overlay-list-log-d17--a-highlighted-cell-is-a-fill-under-its-own-text) | Decision | A highlighted cell is a fill under its own text | Proposed | LEXTER-DRAFT-overlay-list-log |
-| [LEXTER-DRAFT-overlay-list-log-D18](Log.OverlayList.md#lexter-draft-overlay-list-log-d18--a-run-wraps-within-bounds-and-takes-wide-characters-whole) | Decision | A run wraps within bounds and takes wide characters whole | Proposed | LEXTER-DRAFT-overlay-list-log |
-| [LEXTER-DRAFT-overlay-list-log-D19](Log.OverlayList.md#lexter-draft-overlay-list-log-d19--four-fixtures-hold-the-cursors-phase-4-draws-new) | Decision | Four fixtures hold the cursors Phase 4 draws new | Proposed | LEXTER-DRAFT-overlay-list-log |
 | [LEXTER-O1](Log.EncodingRanges.md#lexter-o1--where-utf-8-is-decoded-relative-to-cl-vt) | Open question | Where UTF-8 is decoded relative to cl-vt | — | LEXTER-0009 |
 | [LEXTER-O2](Plan.CompassMigration.md#lexter-o2--which-documents-are-numbered-first) | Open question | Which documents are numbered first | — | LEXTER-0011 |
 | [LEXTER-O3](Plan.CompassMigration.md#lexter-o3--a-compiled-readme) | Open question | A compiled README | — | LEXTER-0011 |

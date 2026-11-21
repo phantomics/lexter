@@ -426,7 +426,7 @@ frame, since cursors and highlights are few and cheap to make.
 the compositor builds one list at each frame, from the instances each pane
 reports after its flush, the panes in workspace order, then chrome, with the
 focused pane's cursor last
-([LEXTER-DRAFT-overlay-list-log](Log.OverlayList.md), step 1). The list
+([LEXTER-0028](Log.OverlayList.md), step 1). The list
 holds 48-byte instances, as LEXTER-D93 lays them out.
 
 ### LEXTER-O85 — Do the grid and the overlay list share one program?
@@ -440,7 +440,7 @@ at each frame, or only when it changes.
 **Resolution:** 2026-11-21 — accepted, recorded at the steward's direction:
 one program draws both, a uniform saying which draw it is, and the list is
 uploaded whole at every frame
-([LEXTER-DRAFT-overlay-list-log](Log.OverlayList.md), step 2).
+([LEXTER-0028](Log.OverlayList.md), step 2).
 
 ### LEXTER-O86 — What colour are the underline, bar, and hollow cursors?
 
@@ -453,7 +453,7 @@ colour.
 **Resolution:** 2026-11-21 — accepted, recorded at the steward's direction:
 the colour of the text beneath, the topmost layer's ink slot in the cell's
 own swatch, or slot 1 in a cell with no layer
-([LEXTER-DRAFT-overlay-list-log](Log.OverlayList.md), step 3).
+([LEXTER-0028](Log.OverlayList.md), step 3).
 
 ### LEXTER-O87 — What does DECSCUSR 0 choose?
 
@@ -464,7 +464,7 @@ style in the profile.
 **Resolution:** 2026-11-21 — accepted, recorded at the steward's direction:
 the cursor the profile configures, a style and whether it blinks, which a
 terminal starts with and RIS restores too
-([LEXTER-DRAFT-overlay-list-log](Log.OverlayList.md), step 3).
+([LEXTER-0028](Log.OverlayList.md), step 3).
 
 ### LEXTER-O88 — How does a highlighted cell look?
 
@@ -478,7 +478,7 @@ is what most current terminals draw.
 a fill in a highlight swatch the caller gives, with a copy of the cell's
 glyphs over it in their own colours, two instances a cell; a run wraps
 within bounds and takes a wide character whole
-([LEXTER-DRAFT-overlay-list-log](Log.OverlayList.md), step 6).
+([LEXTER-0028](Log.OverlayList.md), step 6).
 
 ### LEXTER-O89 — What are temporary blinking's defaults, and what counts as activity?
 
@@ -494,7 +494,7 @@ out, so that only the user's own actions restart the blinking.
 an interval of half a second and a timeout of 5 seconds; a terminal pane's
 cursor blinks by default; and keys, the focus gained, and the cursor's
 moving, by the user or the host, are activity
-([LEXTER-DRAFT-overlay-list-log](Log.OverlayList.md), step 4).
+([LEXTER-0028](Log.OverlayList.md), step 4).
 
 ### LEXTER-O90 — Does blinking text stop when the cursor rests?
 
@@ -506,7 +506,7 @@ intent.
 
 **Resolution:** 2026-11-21 — accepted, recorded at the steward's direction:
 blinking text keeps blinking on its steady clock when the cursor rests
-([LEXTER-DRAFT-overlay-list-log](Log.OverlayList.md), step 4).
+([LEXTER-0028](Log.OverlayList.md), step 4).
 
 ## Prior Art
 

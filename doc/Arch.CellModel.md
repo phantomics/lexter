@@ -1324,7 +1324,7 @@ is a position 8–63 whose flags, the position less 8 modulo 8, are not 0,
 which every line glyph already is; a reader tests the flags as well as the
 range. This amends LEXTER-D89's table of reserved positions and its test of
 a line glyph. The steward chose it in Phase 4
-([LEXTER-DRAFT-overlay-list-log](Log.OverlayList.md), steps 2 and 3).
+([LEXTER-0028](Log.OverlayList.md), steps 2 and 3).
 
 **Alternatives:**
 - Two outlined blocks side by side, as before. Not chosen: over a character

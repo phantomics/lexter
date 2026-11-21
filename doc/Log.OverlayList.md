@@ -1,5 +1,5 @@
 ---
-id:            LEXTER-DRAFT-overlay-list-log
+id:            LEXTER-0028
 title:         "The Overlay List (Phase 4): Development Log"
 genre:         Log
 scope:         project
@@ -19,25 +19,25 @@ relates-to:
   - LEXTER-0016
   - LEXTER-DRAFT-dense-cell-model
 decisions:
-  - LEXTER-DRAFT-overlay-list-log-D1
-  - LEXTER-DRAFT-overlay-list-log-D2
-  - LEXTER-DRAFT-overlay-list-log-D3
-  - LEXTER-DRAFT-overlay-list-log-D4
-  - LEXTER-DRAFT-overlay-list-log-D5
-  - LEXTER-DRAFT-overlay-list-log-D6
-  - LEXTER-DRAFT-overlay-list-log-D7
-  - LEXTER-DRAFT-overlay-list-log-D8
-  - LEXTER-DRAFT-overlay-list-log-D9
-  - LEXTER-DRAFT-overlay-list-log-D10
-  - LEXTER-DRAFT-overlay-list-log-D11
-  - LEXTER-DRAFT-overlay-list-log-D12
-  - LEXTER-DRAFT-overlay-list-log-D13
-  - LEXTER-DRAFT-overlay-list-log-D14
-  - LEXTER-DRAFT-overlay-list-log-D15
-  - LEXTER-DRAFT-overlay-list-log-D16
-  - LEXTER-DRAFT-overlay-list-log-D17
-  - LEXTER-DRAFT-overlay-list-log-D18
-  - LEXTER-DRAFT-overlay-list-log-D19
+  - LEXTER-D149
+  - LEXTER-D150
+  - LEXTER-D151
+  - LEXTER-D152
+  - LEXTER-D153
+  - LEXTER-D154
+  - LEXTER-D155
+  - LEXTER-D156
+  - LEXTER-D157
+  - LEXTER-D158
+  - LEXTER-D159
+  - LEXTER-D160
+  - LEXTER-D161
+  - LEXTER-D162
+  - LEXTER-D163
+  - LEXTER-D164
+  - LEXTER-D165
+  - LEXTER-D166
+  - LEXTER-D167
 ---
 
 # The Overlay List (Phase 4): Development Log
@@ -90,7 +90,7 @@ The decisions are the architecture's and the plan's: LEXTER-D93, LEXTER-D105,
 LEXTER-D130, and LEXTER-D146. The steward settled two more before this step
 was built.
 
-### LEXTER-DRAFT-overlay-list-log-D1 — The compositor builds one overlay list at each frame
+### LEXTER-D149 — The compositor builds one overlay list at each frame
 
 **Status:** Implemented
 
@@ -110,7 +110,7 @@ instances; the panes report theirs from step 3.
   pane would have to keep its list in step with its screen, where instances
   made afresh at each frame never go stale, and are few and cheap to make.
 
-### LEXTER-DRAFT-overlay-list-log-D2 — The list holds 48-byte instances, as LEXTER-D93 lays them out
+### LEXTER-D150 — The list holds 48-byte instances, as LEXTER-D93 lays them out
 
 **Status:** Implemented
 
@@ -273,7 +273,7 @@ The decisions are the architecture's and the plan's: LEXTER-D93,
 LEXTER-D105, LEXTER-D110, LEXTER-D130, and LEXTER-D146. The steward settled
 LEXTER-O85, in two parts, before this step was built.
 
-### LEXTER-DRAFT-overlay-list-log-D3 — The grid and the overlay list share one program
+### LEXTER-D151 — The grid and the overlay list share one program
 
 **Status:** Implemented
 
@@ -295,12 +295,12 @@ instance's words 8–11.
   in step, where one program puts both draws through the code the test
   rig's check covers.
 
-### LEXTER-DRAFT-overlay-list-log-D4 — The overlay list is uploaded whole at every frame
+### LEXTER-D152 — The overlay list is uploaded whole at every frame
 
 **Status:** Implemented
 
 **Context:** The compositor builds the overlay list afresh at each frame
-(LEXTER-DRAFT-overlay-list-log-D1). A cursor is one or two instances of 48
+(LEXTER-D149). A cursor is one or two instances of 48
 bytes.
 
 **Decision:** The renderer uploads the list's instances whole at every
@@ -434,7 +434,7 @@ cursor of Phase 3 (LEXTER-D101):
   cursor instances, for the VT pane and the 3270 pane alike, through the new
   pane generic `pane-overlays`.
 - **One list a frame.** The compositor builds one list at each frame, the
-  focused pane's cursor last (LEXTER-DRAFT-overlay-list-log-D1), and draws a
+  focused pane's cursor last (LEXTER-D149), and draws a
   frame whenever the list changes.
 - **Styles from the host.** The handler parses DECSCUSR and DECSET 12
   (LEXTER-D143). DECSCUSR 0 and RIS restore the cursor the profile
@@ -463,7 +463,7 @@ the architecture's LEXTER-D89, so they are recorded there, as
 LEXTER-DRAFT-cell-model-D20: positions 7 and 8 hold the outlined block's
 halves, and a line glyph is a position 8–63 whose flags are not 0.
 
-### LEXTER-DRAFT-overlay-list-log-D5 — A glyph cursor takes the colour of the text beneath it
+### LEXTER-D153 — A glyph cursor takes the colour of the text beneath it
 
 **Status:** Implemented
 
@@ -481,7 +481,7 @@ text's colour there.
   Not chosen: one colour everywhere, but it can vanish against text or a
   background of that colour.
 
-### LEXTER-DRAFT-overlay-list-log-D6 — DECSCUSR 0 restores the cursor the profile configures
+### LEXTER-D154 — DECSCUSR 0 restores the cursor the profile configures
 
 **Status:** Implemented
 
@@ -497,7 +497,7 @@ it, as kitty, Alacritty, and WezTerm do.
 - xterm's reading, 0 as 1, the blinking block. Not chosen: a program that
   resets the cursor on leaving would undo the user's choice.
 
-### LEXTER-DRAFT-overlay-list-log-D7 — A pane has the focus only while its window does
+### LEXTER-D155 — A pane has the focus only while its window does
 
 **Status:** Implemented
 
@@ -515,7 +515,7 @@ until it reports otherwise, as a hidden window never does.
 - The workspace's focused pane alone. Not chosen: the cursor would show
   where typing goes even while it goes to another application.
 
-### LEXTER-DRAFT-overlay-list-log-D8 — The cell checksum hashes the overlay list from step 3
+### LEXTER-D156 — The cell checksum hashes the overlay list from step 3
 
 **Status:** Implemented
 
@@ -533,7 +533,7 @@ checks.
 - Hash the list in step 7, as planned. Not chosen: every cell checksum would
   be re-authored twice, the first time to a value that hashes no cursor.
 
-### LEXTER-DRAFT-overlay-list-log-D9 — A bar cursor is drawn at a wide character's leading edge only
+### LEXTER-D157 — A bar cursor is drawn at a wide character's leading edge only
 
 **Status:** Implemented
 
@@ -732,7 +732,7 @@ blinks is easy to lose after typing (LEXTER-D147).
 The decisions are the plan's: LEXTER-D147 and LEXTER-D148. The steward
 settled LEXTER-O89 and LEXTER-O90 before this step was built.
 
-### LEXTER-DRAFT-overlay-list-log-D10 — A cursor blinks at half-second intervals for five seconds after activity
+### LEXTER-D158 — A cursor blinks at half-second intervals for five seconds after activity
 
 **Status:** Implemented
 
@@ -752,7 +752,7 @@ blinking cursor blinks after activity, 0 to blink for ever.
 - Alacritty's interval of 0.75 seconds with its timeout of 5. Not chosen:
   blinking text would slow with it.
 
-### LEXTER-DRAFT-overlay-list-log-D11 — A terminal pane's cursor blinks by default
+### LEXTER-D159 — A terminal pane's cursor blinks by default
 
 **Status:** Implemented
 
@@ -769,7 +769,7 @@ steady.
 - A steady cursor unless asked. Not chosen: temporary blinking would serve
   only the hosts that ask for it.
 
-### LEXTER-DRAFT-overlay-list-log-D12 — Keys, the focus, and the cursor's moving are activity
+### LEXTER-D160 — Keys, the focus, and the cursor's moving are activity
 
 **Status:** Implemented
 
@@ -793,7 +793,7 @@ stops; a program that moves the cursor and returns it before the frame, as
   Not chosen: the steward counts the host's moving it, which shows that
   output has stopped.
 
-### LEXTER-DRAFT-overlay-list-log-D13 — Blinking text keeps blinking when the cursor rests
+### LEXTER-D161 — Blinking text keeps blinking when the cursor rests
 
 **Status:** Implemented
 
@@ -936,7 +936,7 @@ could be told.
 The decision is the plan's: LEXTER-D145. The steward settled three more
 before this step was built.
 
-### LEXTER-DRAFT-overlay-list-log-D14 — The damage is runs of rows
+### LEXTER-D162 — The damage is runs of rows
 
 **Status:** Implemented
 
@@ -953,12 +953,12 @@ not counted.
   redraw could redraw rectangles. Not chosen: finer than anything the grid's
   redraw asks for.
 
-### LEXTER-DRAFT-overlay-list-log-D15 — Instances are matched by their bytes
+### LEXTER-D163 — Instances are matched by their bytes
 
 **Status:** Implemented
 
 **Context:** The compositor builds the list afresh at each frame
-(LEXTER-DRAFT-overlay-list-log-D1), so an instance's place in the list says
+(LEXTER-D149), so an instance's place in the list says
 nothing of what it was in the frame before.
 
 **Decision:** An instance in one list and not the other, byte for byte,
@@ -969,7 +969,7 @@ its rows; one in both damages nothing, wherever it stands in each list.
 - Compare the lists place by place. Not chosen: removing one instance would
   damage the rows of every instance after it, as each moves up a place.
 
-### LEXTER-DRAFT-overlay-list-log-D16 — The planner is built now, and called from Phase 6
+### LEXTER-D164 — The planner is built now, and called from Phase 6
 
 **Status:** Implemented
 
@@ -1064,7 +1064,7 @@ highlight a run of cells.
 The decisions are the plan's: LEXTER-D115 and LEXTER-D142. The steward
 settled LEXTER-O88 and the edges of a run before this step was built.
 
-### LEXTER-DRAFT-overlay-list-log-D17 — A highlighted cell is a fill under its own text
+### LEXTER-D165 — A highlighted cell is a fill under its own text
 
 **Status:** Implemented
 
@@ -1085,7 +1085,7 @@ a setting.
   exchanged, as the block cursor is, one instance a cell. Not chosen: a
   highlight would look like a run of block cursors.
 
-### LEXTER-DRAFT-overlay-list-log-D18 — A run wraps within bounds and takes wide characters whole
+### LEXTER-D166 — A run wraps within bounds and takes wide characters whole
 
 **Status:** Implemented
 
@@ -1176,7 +1176,7 @@ Table: Files changed by step 6.
 Step 7 adds four fixtures of the overlay list's cursors, and checks the
 fixtures once more on the pinned llvmpipe. The plan's other part of this
 step, hashing the overlay list in the cell checksum and re-authoring the
-cell checksums, was done in step 3 (LEXTER-DRAFT-overlay-list-log-D8).
+cell checksums, was done in step 3 (LEXTER-D156).
 There are now nine fixtures, each checked in two fonts, in order and in
 reverse, by its cell checksum and its pixel checksum.
 
@@ -1195,7 +1195,7 @@ of their text, so no fixture held what Phase 4 draws new:
 The plan's decision is LEXTER-D108. The steward chose the fixtures before
 this step was built.
 
-### LEXTER-DRAFT-overlay-list-log-D19 — Four fixtures hold the cursors Phase 4 draws new
+### LEXTER-D167 — Four fixtures hold the cursors Phase 4 draws new
 
 **Status:** Implemented
 
@@ -1238,9 +1238,9 @@ Choices made while building:
 
 Each new fixture was drawn and enlarged, in Terminus and in Unifont:
 - `underline`: a red underline under the e of "red", the colour of the text
-  beneath (LEXTER-DRAFT-overlay-list-log-D5);
+  beneath (LEXTER-D153);
 - `bar-wide`: one bar, at the leading edge of 二, and none inside it
-  (LEXTER-DRAFT-overlay-list-log-D9); Terminus, which has no ideographs,
+  (LEXTER-D157); Terminus, which has no ideographs,
   draws the "no glyph" glyph in their cells, and the bar beside the same
   half;
 - `block-wide`: a block over both halves of 一 (LEXTER-D93);
@@ -1315,16 +1315,16 @@ and the steps that built them.
 
 | Part | Decisions | Step |
 |---|---|---|
-| The overlay instance, a record and its placement, declared as a manifest; the overlay list | LEXTER-D93, LEXTER-D130, LEXTER-DRAFT-overlay-list-log-D1, LEXTER-DRAFT-overlay-list-log-D2 | 1 |
-| The overlay pass, the grid's program drawing the list in a second call, checked against the reference on both drivers | LEXTER-D93, LEXTER-D110, LEXTER-D146, LEXTER-DRAFT-overlay-list-log-D3, LEXTER-DRAFT-overlay-list-log-D4 | 2 |
-| Every cursor from the list, in the colour of the text beneath, and the interim cursor removed | LEXTER-D93, LEXTER-DRAFT-overlay-list-log-D5, LEXTER-DRAFT-overlay-list-log-D9 | 3 |
-| DECSCUSR, DECSET 12, and the cursor the profile configures | LEXTER-D143, LEXTER-DRAFT-overlay-list-log-D6 | 3 |
-| The hollow block without focus, of the pane or of the window, and its halves over a double-width character | LEXTER-D144, LEXTER-DRAFT-cell-model-D20, LEXTER-DRAFT-overlay-list-log-D7 | 3 |
-| The overlay list in the cell checksum, and the cell checksums re-authored | LEXTER-D108, LEXTER-DRAFT-overlay-list-log-D8 | 3 |
-| Temporary blinking, on the cursor's own phase | LEXTER-D147, LEXTER-D148, LEXTER-DRAFT-overlay-list-log-D10 to LEXTER-DRAFT-overlay-list-log-D13 | 4 |
-| The planner of overlay damage | LEXTER-D145, LEXTER-DRAFT-overlay-list-log-D14 to LEXTER-DRAFT-overlay-list-log-D16 | 5 |
-| Highlights over runs of cells | LEXTER-D115, LEXTER-D142, LEXTER-DRAFT-overlay-list-log-D17, LEXTER-DRAFT-overlay-list-log-D18 | 6 |
-| Four fixtures of the cursors | LEXTER-D108, LEXTER-D112, LEXTER-DRAFT-overlay-list-log-D19 | 7 |
+| The overlay instance, a record and its placement, declared as a manifest; the overlay list | LEXTER-D93, LEXTER-D130, LEXTER-D149, LEXTER-D150 | 1 |
+| The overlay pass, the grid's program drawing the list in a second call, checked against the reference on both drivers | LEXTER-D93, LEXTER-D110, LEXTER-D146, LEXTER-D151, LEXTER-D152 | 2 |
+| Every cursor from the list, in the colour of the text beneath, and the interim cursor removed | LEXTER-D93, LEXTER-D153, LEXTER-D157 | 3 |
+| DECSCUSR, DECSET 12, and the cursor the profile configures | LEXTER-D143, LEXTER-D154 | 3 |
+| The hollow block without focus, of the pane or of the window, and its halves over a double-width character | LEXTER-D144, LEXTER-DRAFT-cell-model-D20, LEXTER-D155 | 3 |
+| The overlay list in the cell checksum, and the cell checksums re-authored | LEXTER-D108, LEXTER-D156 | 3 |
+| Temporary blinking, on the cursor's own phase | LEXTER-D147, LEXTER-D148, LEXTER-D158 to LEXTER-D161 | 4 |
+| The planner of overlay damage | LEXTER-D145, LEXTER-D162 to LEXTER-D164 | 5 |
+| Highlights over runs of cells | LEXTER-D115, LEXTER-D142, LEXTER-D165, LEXTER-D166 | 6 |
+| Four fixtures of the cursors | LEXTER-D108, LEXTER-D112, LEXTER-D167 | 7 |
 
 Each of the plan's goals is met. The pixel checksums that the plan expected
 to hold through the move to overlays held, in every fixture and both fonts,
@@ -1338,21 +1338,21 @@ defers a part:
 
 - **The cell checksum's overlays came in step 3,** not step 7, so that the
   fixtures' cell checksums were re-authored once
-  (LEXTER-DRAFT-overlay-list-log-D8).
+  (LEXTER-D156).
 - **The architecture is amended.** The hollow block over a double-width
   character draws the outlined block's halves, generated glyphs 7 and 8,
   and a line glyph is a position 8–63 whose flags are not 0
   (LEXTER-DRAFT-cell-model-D20, amending LEXTER-D89).
 - **The window's focus** counts as well as the pane's: every cursor of a
   window that has lost the keyboard is the hollow block
-  (LEXTER-DRAFT-overlay-list-log-D7).
+  (LEXTER-D155).
 - **The bar** is drawn at a double-width character's leading edge only
-  (LEXTER-DRAFT-overlay-list-log-D9), which the plan did not foresee.
+  (LEXTER-D157), which the plan did not foresee.
 - **Activity** counts the cursor's moving by the host, which the plan
-  thought might be left out (LEXTER-DRAFT-overlay-list-log-D12). A paste is
+  thought might be left out (LEXTER-D160). A paste is
   not activity yet, as Lexter has no paste.
 - **A terminal pane's cursor blinks by default**
-  (LEXTER-DRAFT-overlay-list-log-D11), where it never blinked before
+  (LEXTER-D159), where it never blinked before
   unless the host asked.
 - **The interval** is named `blink-interval`, as it serves blinking text as
   well as the cursor.
@@ -1392,30 +1392,30 @@ Table: The phase's decision records, by step.
 
 | Record | Step | Decision |
 |---|---|---|
-| LEXTER-DRAFT-overlay-list-log-D1 | 1 | The compositor builds one overlay list at each frame |
-| LEXTER-DRAFT-overlay-list-log-D2 | 1 | The list holds 48-byte instances, as LEXTER-D93 lays them out |
-| LEXTER-DRAFT-overlay-list-log-D3 | 2 | The grid and the overlay list share one program |
-| LEXTER-DRAFT-overlay-list-log-D4 | 2 | The overlay list is uploaded whole at every frame |
-| LEXTER-DRAFT-overlay-list-log-D5 | 3 | A glyph cursor takes the colour of the text beneath it |
-| LEXTER-DRAFT-overlay-list-log-D6 | 3 | DECSCUSR 0 restores the cursor the profile configures |
-| LEXTER-DRAFT-overlay-list-log-D7 | 3 | A pane has the focus only while its window does |
-| LEXTER-DRAFT-overlay-list-log-D8 | 3 | The cell checksum hashes the overlay list from step 3 |
-| LEXTER-DRAFT-overlay-list-log-D9 | 3 | A bar cursor is drawn at a wide character's leading edge only |
+| LEXTER-D149 | 1 | The compositor builds one overlay list at each frame |
+| LEXTER-D150 | 1 | The list holds 48-byte instances, as LEXTER-D93 lays them out |
+| LEXTER-D151 | 2 | The grid and the overlay list share one program |
+| LEXTER-D152 | 2 | The overlay list is uploaded whole at every frame |
+| LEXTER-D153 | 3 | A glyph cursor takes the colour of the text beneath it |
+| LEXTER-D154 | 3 | DECSCUSR 0 restores the cursor the profile configures |
+| LEXTER-D155 | 3 | A pane has the focus only while its window does |
+| LEXTER-D156 | 3 | The cell checksum hashes the overlay list from step 3 |
+| LEXTER-D157 | 3 | A bar cursor is drawn at a wide character's leading edge only |
 | LEXTER-DRAFT-cell-model-D20 | 3 | The outlined block has halves at positions 7 and 8 |
-| LEXTER-DRAFT-overlay-list-log-D10 | 4 | A cursor blinks at half-second intervals for five seconds after activity |
-| LEXTER-DRAFT-overlay-list-log-D11 | 4 | A terminal pane's cursor blinks by default |
-| LEXTER-DRAFT-overlay-list-log-D12 | 4 | Keys, the focus, and the cursor's moving are activity |
-| LEXTER-DRAFT-overlay-list-log-D13 | 4 | Blinking text keeps blinking when the cursor rests |
-| LEXTER-DRAFT-overlay-list-log-D14 | 5 | The damage is runs of rows |
-| LEXTER-DRAFT-overlay-list-log-D15 | 5 | Instances are matched by their bytes |
-| LEXTER-DRAFT-overlay-list-log-D16 | 5 | The planner is built now, and called from Phase 6 |
-| LEXTER-DRAFT-overlay-list-log-D17 | 6 | A highlighted cell is a fill under its own text |
-| LEXTER-DRAFT-overlay-list-log-D18 | 6 | A run wraps within bounds and takes wide characters whole |
-| LEXTER-DRAFT-overlay-list-log-D19 | 7 | Four fixtures hold the cursors Phase 4 draws new |
+| LEXTER-D158 | 4 | A cursor blinks at half-second intervals for five seconds after activity |
+| LEXTER-D159 | 4 | A terminal pane's cursor blinks by default |
+| LEXTER-D160 | 4 | Keys, the focus, and the cursor's moving are activity |
+| LEXTER-D161 | 4 | Blinking text keeps blinking when the cursor rests |
+| LEXTER-D162 | 5 | The damage is runs of rows |
+| LEXTER-D163 | 5 | Instances are matched by their bytes |
+| LEXTER-D164 | 5 | The planner is built now, and called from Phase 6 |
+| LEXTER-D165 | 6 | A highlighted cell is a fill under its own text |
+| LEXTER-D166 | 6 | A run wraps within bounds and takes wide characters whole |
+| LEXTER-D167 | 7 | Four fixtures hold the cursors Phase 4 draws new |
 
 The alternatives of each record are those the steward was offered, with
-two exceptions. LEXTER-DRAFT-overlay-list-log-D9's alternative is the code
-as it stood, a bar in each cell. LEXTER-DRAFT-overlay-list-log-D19's reasons
+two exceptions. LEXTER-D157's alternative is the code
+as it stood, a bar in each cell. LEXTER-D167's reasons
 for the fixtures not chosen were not given, and are written from this Log's
 account.
 
@@ -1488,6 +1488,6 @@ All that the phase leaves, by where it goes.
 - the block cursor over a tile cell (LEXTER-O45).
 
 **The steward's:**
-- accepting or revising LEXTER-DRAFT-overlay-list-log-D1 to
-  LEXTER-DRAFT-overlay-list-log-D19, and this Log's review and numbering;
+- accepting or revising LEXTER-D149 to
+  LEXTER-D167, and this Log's review and numbering;
 - reviewing and numbering the architecture's LEXTER-DRAFT-cell-model-D20.

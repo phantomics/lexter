@@ -45,6 +45,19 @@
 ;;;;   cjk      double-width ideographs among narrow text
 ;;;;   alt      the alternate screen entered and left
 ;;;;   many     2304 distinct swatches, more than one range holds
+;;;;
+;;;; Step 7 of Phase 4 added four fixtures of the overlay list's cursors
+;;;; (LEXTER-DRAFT-overlay-list-log), written from byte streams, as the five
+;;;; above were, with both checksums authored on the pinned llvmpipe:
+;;;;
+;;;;   underline      red text, the cursor moved back onto it, and DECSCUSR 4:
+;;;;                  the underline cursor in the colour of the text beneath
+;;;;   bar-wide       ideographs, the cursor on the right half of one, and
+;;;;                  DECSCUSR 6: the bar at the character's leading edge only
+;;;;   block-wide     ideographs, the block cursor on the right half of one:
+;;;;                  both halves copied with their slots exchanged
+;;;;   reverse-blank  reversed invisible text, the cursor on it: a cell with no
+;;;;                  glyphs, whose copy takes slot 0 as its background
 
 (ql:quickload :lexter/test :silent t)
 
@@ -70,13 +83,21 @@ positions do not depend on the GPU (LEXTER-D108).")
      ("palette" #x2C84155ECE14D3F2 #x59BB514478D43E6C)
      ("cjk"     #x77B5F7C6ED7F1C95 #x26A2D3A202F76D9D)
      ("alt"     #x09B3B11DEA05F053 #x1E7393F293E8303D)
-     ("many"    #xFAD8CE2CDAAF8C34 #xFF822E35378CA846))
+     ("many"    #xFAD8CE2CDAAF8C34 #xFF822E35378CA846)
+     ("underline"     #x1B68AE04DCBC5425 #xEDA30205B6EE5BB5)
+     ("bar-wide"      #x110FF106C83D13EE #x4CA42DFF7BDC1575)
+     ("block-wide"    #x5D80CB444B6D77CA #xD6CA762563648BD5)
+     ("reverse-blank" #x30B8E5FB7567FD92 #xCCB1AB2CCD066A25))
     ("../unifont-17.0.04.pcf.gz"
      ("colours" #xC593B64C01132BDB #x1606A08F3D7D35BA)
      ("palette" #xBC7868D73F8EDBCC #x406471A041046D3D)
      ("cjk"     #x8FF5A6EA6DEE627C #xE04CD998C68F6774)
      ("alt"     #xDC1D92D5CDBBE171 #xF4D9A7010B64A71F)
-     ("many"    #x784A1C7309E41A74 #xD790B48E4BBF36CD)))
+     ("many"    #x784A1C7309E41A74 #xD790B48E4BBF36CD)
+     ("underline"     #x369760CFCBED7436 #xE1ED8975461E9AAD)
+     ("bar-wide"      #xDC80FFA08D53C4E5 #x4BEDD22FEE9E8A4F)
+     ("block-wide"    #x07EC784686AE3974 #x1A22149114DDB6E7)
+     ("reverse-blank" #x5E6432B0F058D971 #xFB3F7119721908A5)))
   "For each font, the path of its file and, for each fixture, its name, its
 cell checksum, and its pixel checksum, in the configuration *CONFIG*.")
 

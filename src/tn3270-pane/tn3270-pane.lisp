@@ -123,6 +123,13 @@
        :col-offset (lexter/panes:pane-col pane)
        :row-offset (lexter/panes:pane-row pane)))))
 
+(defmethod lexter/panes:pane-cursor-place ((pane tn3270-pane))
+  "The column and row of the 3270 screen's cursor."
+  (let ((screen (tn3270-pane-screen pane)))
+    (and screen
+         (let ((model (lexter/tn3270:screen-model screen)))
+           (list (lexter/model:cursor-col model) (lexter/model:cursor-row model))))))
+
 (defmethod lexter/panes:pane-overlays ((pane tn3270-pane) grid overlays &key focused (blink-on t))
   "Add the cursor of the 3270 screen to OVERLAYS, at the pane's place in GRID,
    as every terminal pane's is drawn (LEXTER-D93)."

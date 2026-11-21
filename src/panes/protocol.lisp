@@ -73,6 +73,12 @@
     window that has the focus (LEXTER-D144); BLINK-ON is the cursor's blink
     phase."))
 
+(defgeneric pane-cursor-place (pane)
+  (:documentation
+   "Where PANE's cursor is, as a value EQUAL compares, or NIL when it has
+    none. A cursor found at another place than at the last frame is activity,
+    which restarts its blinking (LEXTER-D147)."))
+
 (defgeneric pane-handle-key (pane key scancode action mods)
   (:documentation
    "Handle a key event directed at this pane.
@@ -242,6 +248,10 @@
 
 (defmethod pane-palette ((pane pane))
   "Default: no palette (use default)."
+  nil)
+
+(defmethod pane-cursor-place ((pane pane))
+  "Default: no cursor."
   nil)
 
 (defmethod pane-overlays ((pane pane) grid overlays &key focused blink-on)

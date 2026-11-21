@@ -165,8 +165,12 @@ Writers check the value against the setting's type."
                        :documentation "Output returns the view to the live screen.")
    (cursor-style       :type (member :block :underline :bar) :default :block
                        :documentation "The cursor a terminal starts with, and that DECSCUSR 0 restores.")
-   (cursor-blink       :type boolean :default nil
-                       :documentation "Whether that cursor blinks.")))
+   (cursor-blink       :type boolean :default t
+                       :documentation "Whether that cursor blinks, for a while after activity (LEXTER-D147).")
+   (blink-interval     :type (real (0)) :default 0.5
+                       :documentation "Seconds a blink phase lasts, for blinking text and a blinking cursor alike.")
+   (cursor-blink-timeout :type (real 0) :default 5
+                         :documentation "Seconds a blinking cursor blinks after activity before it rests; 0 blinks for ever.")))
 
 (defmethod own-profile ((profile pane-profile))
   profile)

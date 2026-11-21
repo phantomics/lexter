@@ -276,3 +276,113 @@ a window that has lost it, every pane's cursor is the hollow block."
   (with-clean-two-pane-compositor (left right)
     (setf (lexter/panes:compositor-window-focused comp) nil)
     (is (equal '(4 4) (cursor-glyphs (compose))))))
+
+;;; ------------------------------------------------------------
+;;; Temporary blinking  (LEXTER-D147, LEXTER-D148)
+;;; ------------------------------------------------------------
+
+(def-test a-blinking-cursor-rests-after-its-timeout ()
+  "LEXTER-D147: a blinking cursor is shown in the even intervals after its
+pane's last activity, the first beginning at the activity, hidden in the odd
+ones, and shown, at rest, once the timeout has passed; a timeout of 0 blinks
+for ever."
+  (flet ((on (since &optional (timeout 5)) (lexter/overlays:cursor-phase-on-p since 0.5 timeout)))
+    (is-true (on 0))
+    (is-true (on 0.4))
+    (is-false (on 0.6))
+    (is-true (on 1.2))
+    (is-false (on 4.9))
+    (is-true (on 5))
+    (is-true (on 5.6))
+    (is-true (on 100))
+    (is-true (on 100.6))
+    (is-false (on 100.6 0))
+    (is-true (on -1))))
+
+(defun cursor-count-at (comp clock)
+  "The number of instances in COMP's overlay list, built as a frame builds it
+at CLOCK, its clock's time."
+  (setf (lexter/panes:compositor-last-tick-time comp) (coerce clock 'double-float))
+  (lexter/overlays:overlay-list-count (lexter/panes:compositor-build-overlays comp)))
+
+(defun focused-cursor-p (comp clock)
+  "Whether COMP's list, built at CLOCK, holds the focused pane's cursor: the
+last instance, the only one that draws its background."
+  (setf (lexter/panes:compositor-last-tick-time comp) (coerce clock 'double-float))
+  (let ((list (lexter/panes:compositor-build-overlays comp)))
+    (loop :for i :below (lexter/overlays:overlay-list-count list)
+          :thereis (= 1 (getf (instance-placement i list) :draws-background)))))
+
+(def-test a-new-cursor-blinks-and-then-rests ()
+  "A cursor first drawn is activity, so it blinks in its own phase for the
+timeout, five seconds by default, and then rests shown; the other pane's
+hollow block never blinks (LEXTER-D147, LEXTER-D144)."
+  (with-clean-two-pane-compositor (left right)
+    (lexter/panes:compositor-compose comp)
+    (is-true (focused-cursor-p comp 100))
+    (is-true (focused-cursor-p comp 100.2))
+    (is-false (focused-cursor-p comp 100.6))
+    (is (= 1 (cursor-count-at comp 100.6)))
+    (is-true (focused-cursor-p comp 105.1))
+    (is-true (focused-cursor-p comp 107.7))))
+
+(def-test typing-keeps-the-cursor-solid ()
+  "A key or a character delivered to the pane is activity: typing faster than
+the interval keeps the cursor shown, and it blinks again once typing stops
+(LEXTER-D147)."
+  (with-clean-two-pane-compositor (left right)
+    (lexter/panes:compositor-compose comp)
+    (focused-cursor-p comp 100)
+    (dolist (clock '(100.4d0 100.8d0 101.2d0 101.6d0 102.0d0))
+      (setf (lexter/panes:compositor-last-tick-time comp) clock)
+      (lexter/panes:note-cursor-activity comp right)
+      (is-true (focused-cursor-p comp (+ clock 0.3d0))))
+    (is-false (focused-cursor-p comp 102.6d0))))
+
+(def-test a-cursor-that-moves-restarts-its-blinking ()
+  "The cursor found at another place than at the last frame is activity,
+whoever moved it; a program that moves the cursor and returns it before the
+frame, as top redraws its screen, leaves it at rest (LEXTER-D147)."
+  (with-clean-two-pane-compositor (left right)
+    (let ((handler (lexter/panes:vt-pane-vt-handler right)))
+      (lexter/panes:compositor-compose comp)
+      (focused-cursor-p comp 100)
+      (is-true (focused-cursor-p comp 106.6))
+      (lexter/vt-handler:process-output handler (octets "x" #x08))
+      (is-true (focused-cursor-p comp 107.1))
+      (lexter/vt-handler:process-output handler (octets "y"))
+      (is-true (focused-cursor-p comp 108))
+      (is-false (focused-cursor-p comp 108.6)))))
+
+(def-test gaining-the-focus-restarts-the-cursor-s-blinking ()
+  "A pane that gains the focus, by the focus moving to it or its window
+regaining the keyboard, has activity, so its cursor blinks to show where
+typing goes (LEXTER-D147)."
+  (with-clean-two-pane-compositor (left right)
+    (lexter/panes:compositor-compose comp)
+    (focused-cursor-p comp 100)
+    (setf (lexter/panes:workspace-focus-index ws) 0)
+    (is-true (focused-cursor-p comp 110))
+    (is-false (focused-cursor-p comp 110.6))
+    (setf (lexter/panes:compositor-window-focused comp) nil)
+    (cursor-count-at comp 120)
+    (setf (lexter/panes:compositor-window-focused comp) t)
+    (is-true (focused-cursor-p comp 130))
+    (is-false (focused-cursor-p comp 130.6))))
+
+(def-test a-steady-cursor-never-blinks ()
+  "A cursor the host makes steady, by DECSCUSR 2, is shown in every phase
+after activity (LEXTER-D147)."
+  (with-clean-two-pane-compositor (left right)
+    (lexter/vt-handler:process-output (lexter/panes:vt-pane-vt-handler right) (octets (csi "2 q")))
+    (lexter/panes:compositor-compose comp)
+    (focused-cursor-p comp 100)
+    (is-true (focused-cursor-p comp 100.6))))
+
+(def-test a-terminal-s-cursor-blinks-by-default ()
+  "LEXTER-O89: by default a terminal pane's cursor blinks, at intervals of half
+a second, for five seconds after activity."
+  (with-clean-two-pane-compositor (left right)
+    (is-true (lexter/model:cursor-blink-p (lexter/panes:vt-pane-screen right)))
+    (is (= 0.5 (lexter/panes:pane-blink-interval right)))
+    (is (= 5 (lexter/panes:pane-cursor-blink-timeout right)))))

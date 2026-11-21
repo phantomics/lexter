@@ -51,9 +51,6 @@
    (cons :escape    (%bytes +esc+)))
   "Mapping from GLFW key symbols to byte sequences.")
 
-;; Global cursor blink state, set by compositor
-(defvar *cursor-blink-on* t)
-
 ;;; --------------------------------------------------------------------------
 ;;; VT terminal base pane class
 ;;; --------------------------------------------------------------------------
@@ -254,6 +251,11 @@
        :palette-slot (vt-pane-drawn-palette-slot pane)
        :col-offset (pane-col pane)
        :row-offset (content-row pane)))))
+
+(defmethod pane-cursor-place ((pane vt-pane))
+  "The column and row of the cursor of PANE's active screen."
+  (let ((screen (vt-pane-active-screen pane)))
+    (and screen (list (lexter/model:cursor-col screen) (lexter/model:cursor-row screen)))))
 
 (defmethod pane-overlays ((pane vt-pane) grid overlays &key focused (blink-on t))
   "Add the cursor of PANE's active screen to OVERLAYS, at the pane's place in

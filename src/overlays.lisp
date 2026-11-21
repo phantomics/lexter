@@ -179,3 +179,18 @@
                            (list (glyph-at (first cells) :hollow-left)
                                  (glyph-at (second cells) :hollow-right))
                            (list (glyph-at (first cells) :hollow))))))))))
+
+;;; --------------------------------------------------------------------------
+;;; Temporary blinking (LEXTER-D147, LEXTER-D148)
+;;; --------------------------------------------------------------------------
+
+(defun cursor-phase-on-p (since interval timeout)
+  "True when a blinking cursor is shown, SINCE seconds after its pane's last
+   activity: once TIMEOUT seconds have passed it rests, shown; before then it
+   is shown in the even intervals of INTERVAL seconds, the first of them
+   beginning at the activity, so that activity faster than INTERVAL keeps it
+   shown (LEXTER-D147). A TIMEOUT of 0 blinks for ever. The phase is the
+   cursor's own, apart from blinking text's steady clock (LEXTER-D148)."
+  (cond ((minusp since) t)
+        ((and (plusp timeout) (>= since timeout)) t)
+        (t (evenp (floor since interval)))))

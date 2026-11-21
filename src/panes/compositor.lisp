@@ -61,10 +61,15 @@
   ;; window does (LEXTER-D144). True until the window reports otherwise, as a
   ;; hidden window never does
   (window-focused t :type boolean)
-  ;; Cursor blink
+  ;; Temporary blinking (LEXTER-D147): each pane's last activity, by the
+  ;; compositor's clock, and its cursor's place at the last frame; and the
+  ;; pane that last had the focus, so that gaining it is activity
+  (cursor-activity (make-hash-table :test 'eq))
+  (cursor-places (make-hash-table :test 'eq))
+  (focus-holder nil)
+  ;; The steady clock of blinking text (LEXTER-D94, LEXTER-D148)
   (cursor-blink-on t :type boolean)
   (cursor-blink-time 0.0 :type single-float)
-  (cursor-blink-interval 0.5 :type single-float)
   ;; Loop control
   (running      nil :type boolean)
   ;; Pending resize
@@ -122,23 +127,76 @@
   "Empty COMP's overlay list, and return it."
   (lexter/overlays:clear-overlay-list (compositor-overlays comp)))
 
-(defun %build-overlays (comp workspace)
+(defun %compositor-setting (comp setting)
+  "The value of SETTING in COMP's profile chain, or the setting's default."
+  (multiple-value-bind (value found) (%profile-chain-value (compositor-profile comp) setting)
+    (if found value (getf (%setting-spec setting) :default))))
+
+(defun %compositor-clock (comp)
+  "COMP's clock, in seconds: the time of its last tick."
+  (compositor-last-tick-time comp))
+
+(defun note-cursor-activity (comp pane)
+  "Record activity in PANE now, by COMP's clock, so that its cursor shows and
+   blinks again from now (LEXTER-D147)."
+  (setf (gethash pane (compositor-cursor-activity comp)) (%compositor-clock comp)))
+
+(defun %cursor-blink-on (comp pane)
+  "Whether PANE's cursor is in the shown phase of its own blinking, by the
+   time since its last activity (LEXTER-D147, LEXTER-D148)."
+  (let ((activity (gethash pane (compositor-cursor-activity comp))))
+    (or (null activity)
+        (lexter/overlays:cursor-phase-on-p (- (%compositor-clock comp) activity)
+                                           (pane-blink-interval pane)
+                                           (pane-cursor-blink-timeout pane)))))
+
+(defun %note-pane-activity (comp workspace)
+  "Record as activity, for the panes of WORKSPACE, a cursor found at another
+   place than at the last frame, and the focus gained by a pane, its
+   workspace's focused pane while the window has the keyboard (LEXTER-D147)."
+  (let ((places (compositor-cursor-places comp))
+        (holder (and (compositor-window-focused comp) (focused-pane workspace))))
+    (dolist (pane (workspace-panes workspace))
+      (let ((place (pane-cursor-place pane)))
+        (unless (equal place (gethash pane places))
+          (setf (gethash pane places) place)
+          (note-cursor-activity comp pane))))
+    (unless (eq holder (compositor-focus-holder comp))
+      (setf (compositor-focus-holder comp) holder)
+      (when holder
+        (note-cursor-activity comp holder)))))
+
+(defun %build-overlays (comp workspace &key fixed-phase)
   "Build COMP's overlay list afresh from the instances of WORKSPACE's panes,
    over the display grid they were flushed into: the panes in workspace
    order, the focused pane last, so that its cursor is drawn over any
    neighbour; the focused pane has the focus only while the window does
-   (LEXTER-DRAFT-overlay-list-log-D1, LEXTER-D144). Returns the list."
+   (LEXTER-DRAFT-overlay-list-log-D1, LEXTER-D144). Each cursor blinks in its
+   pane's own phase, after the pane's activity (LEXTER-D147); with
+   FIXED-PHASE every cursor is shown, and no activity is recorded, as the
+   test rig draws a cursor at rest. Returns the list."
+  (unless fixed-phase
+    (%note-pane-activity comp workspace))
   (let ((overlays (clear-overlay-list* comp))
         (grid (compositor-display comp))
-        (focused (focused-pane workspace))
-        (blink-on (compositor-cursor-blink-on comp)))
-    (dolist (pane (workspace-panes workspace))
-      (unless (eq pane focused)
-        (pane-overlays pane grid overlays :focused nil :blink-on blink-on)))
-    (when focused
-      (pane-overlays focused grid overlays :focused (compositor-window-focused comp)
-                                           :blink-on blink-on))
+        (focused (focused-pane workspace)))
+    (flet ((blink-on (pane) (or fixed-phase (%cursor-blink-on comp pane))))
+      (dolist (pane (workspace-panes workspace))
+        (unless (eq pane focused)
+          (pane-overlays pane grid overlays :focused nil :blink-on (blink-on pane))))
+      (when focused
+        (pane-overlays focused grid overlays :focused (compositor-window-focused comp)
+                                             :blink-on (blink-on focused))))
     overlays))
+
+(defun compositor-build-overlays (comp &key fixed-phase)
+  "Build COMP's overlay list over its display grid from its active
+   workspace, as a frame does (%BUILD-OVERLAYS), at the time of COMP's clock,
+   COMPOSITOR-LAST-TICK-TIME, and return it."
+  (let ((ws (active-workspace comp)))
+    (if ws
+        (%build-overlays comp ws :fixed-phase fixed-phase)
+        (clear-overlay-list* comp))))
 
 (defun %overlays-changed-p (comp)
   "True when COMP's overlay list differs from the one last drawn."
@@ -160,7 +218,7 @@
   "Update cursor blink state. Returns T if toggled."
   (incf (compositor-cursor-blink-time comp) dt)
   (when (>= (compositor-cursor-blink-time comp)
-            (compositor-cursor-blink-interval comp))
+            (%compositor-setting comp 'blink-interval))
     (setf (compositor-cursor-blink-time comp) 0.0
           (compositor-cursor-blink-on comp)
           (not (compositor-cursor-blink-on comp)))
@@ -185,10 +243,13 @@
        (setf (compositor-prefix-active comp) nil)
        (handle-meta-command comp key mods)
        (return-from handle-compositor-key))))
-  ;; Normal mode: delegate to focused pane
+  ;; Normal mode: delegate to focused pane, a key being activity that keeps
+  ;; its cursor solid (LEXTER-D147)
   (let* ((ws (active-workspace comp))
          (pane (when ws (focused-pane ws))))
     (when pane
+      (unless (eq action :release)
+        (note-cursor-activity comp pane))
       (pane-handle-key pane key scancode action mods))))
 
 (defun handle-meta-command (comp key mods)
@@ -233,6 +294,7 @@
   (let* ((ws (active-workspace comp))
          (pane (when ws (focused-pane ws))))
     (when pane
+      (note-cursor-activity comp pane)
       (pane-handle-char pane codepoint))))
 
 ;;; --------------------------------------------------------------------------
@@ -395,8 +457,6 @@
            (dt (- current-time (compositor-last-tick-time comp)))
            (blink-toggled (update-compositor-blink comp (coerce dt 'single-float))))
       (setf (compositor-last-tick-time comp) current-time)
-      ;; Update global blink state for terminal panes
-      (setf *cursor-blink-on* (compositor-cursor-blink-on comp))
       ;; 1. Process I/O for ALL panes in ALL workspaces
       (dolist (ws (compositor-workspaces comp))
         (workspace-process-output ws))
@@ -726,15 +786,14 @@ new context current, so the atlas/renderer GL objects belong to it."
    decoration flushed whatever was flushed before, build its overlay list
    over the grid, and return the grid. Needs no GL, so it serves a compositor
    without a window as well as capture."
-  (let ((ws (active-workspace comp))
-        (*cursor-blink-on* (compositor-cursor-blink-on comp)))
+  (let ((ws (active-workspace comp)))
     (if ws
         (progn
           (dolist (pane (workspace-panes ws))
             (pane-mark-dirty pane))
           (mark-decorations-dirty ws)
           (flush-workspace ws (compositor-display comp))
-          (%build-overlays comp ws))
+          (%build-overlays comp ws :fixed-phase t))
         (clear-overlay-list* comp))
     (compositor-display comp)))
 

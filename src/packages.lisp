@@ -225,7 +225,8 @@
            #:cursor-glyph
            #:add-glyph-cursor
            #:cursor-colour
-           #:add-cursor))
+           #:add-cursor
+           #:cursor-phase-on-p))
 
 (defpackage #:lexter/swatches
   (:use #:cl)

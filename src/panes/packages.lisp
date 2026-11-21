@@ -63,6 +63,18 @@
    #:compositor-cursor-blink
    #:profile-cursor-style
    #:profile-cursor-blink
+   #:blink-interval
+   #:cursor-blink-timeout
+   #:pane-blink-interval
+   #:pane-cursor-blink-timeout
+   #:workspace-blink-interval
+   #:workspace-cursor-blink-timeout
+   #:compositor-blink-interval
+   #:compositor-cursor-blink-timeout
+   #:profile-blink-interval
+   #:profile-cursor-blink-timeout
+   #:pane-cursor-place
+   #:note-cursor-activity
    #:pane-forward-key
    #:pane-forward-char
    #:pane-forward-mouse-button
@@ -93,7 +105,6 @@
    #:vt-pane-backend-resize
    #:vt-pane-write-string
    ;; VT pane shared state
-   #:*cursor-blink-on*
    #:*key-sequences*
    #:%key-to-bytes
    ;; Unix terminal pane
@@ -145,6 +156,8 @@
    #:compositor-capture
    #:compositor-compose
    #:compositor-overlays
+   #:compositor-build-overlays
+   #:compositor-last-tick-time
    #:compositor-window-focused
    #:compositor-palettes
    #:compositor-initialize-windowless

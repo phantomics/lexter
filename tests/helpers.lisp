@@ -83,6 +83,10 @@
   :description "The cell checksum of a composed grid, and terminals composed without a window, as the fixtures use them"
   :in lexter)
 
+(def-suite overlays
+  :description "The overlay list: instances, their placements, and the cursors made from the cells beneath them, without GL"
+  :in lexter)
+
 (def-suite pty-slow
   :description "The PTY's descriptor and child after the child exits; spawns a process (excluded by :skip-slow)"
   :in lexter)
@@ -93,7 +97,7 @@
 
 (defparameter *fast-suites*
   '(atlas handler model grid swatches structure tn3270 telnet pty
-    width profiles scrollback workspaces manifests surfaces checksums)
+    width profiles scrollback workspaces manifests surfaces checksums overlays)
   "The child suites run when slow tests are skipped.")
 
 (defun run-all-tests (&key skip-slow)
@@ -266,6 +270,17 @@ the store."
                                        :store *store*))
           (*handler* (lexter/vt-handler:make-vt-handler *screen* *atlas*))
           (*grid*    (make-test-grid :cols ,cols :rows ,rows)))
+     ,@body))
+
+(defvar *overlays* nil "The overlay list WITH-CLEAN-OVERLAYS makes.")
+
+(defmacro with-clean-overlays ((&key (cols 6) (rows 2)) &body body)
+  "Run BODY with *ATLAS* bound to a fresh packed atlas, *GRID* to a fresh
+display grid of COLS by ROWS in it, and *OVERLAYS* to an empty overlay list
+with room for two instances, so that adding more grows it."
+  `(let* ((*atlas* (make-test-atlas))
+          (*grid* (lexter/grid:make-display-grid :cols ,cols :rows ,rows :atlas *atlas*))
+          (*overlays* (lexter/overlays:make-overlay-list :capacity 2)))
      ,@body))
 
 (defvar *terminal* nil "The terminal WITH-CLEAN-WINDOWLESS-TERMINAL makes.")

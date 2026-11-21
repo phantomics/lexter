@@ -71,6 +71,7 @@
            #:+text-cell-bytes+
            #:+texel-bytes+
            #:+continuation-marker+
+           #:+overlay-bytes+
            ;; Record arrays
            #:record-array
            #:make-record-array
@@ -115,7 +116,16 @@
            #:write-swatch-texel
            #:read-swatch-texel
            #:write-palette-texel
-           #:read-palette-texel))
+           #:read-palette-texel
+           ;; Overlay instances (LEXTER-D93)
+           #:overlay-array
+           #:make-overlay-array
+           #:overlay-array-count
+           #:write-overlay-placement
+           #:read-overlay-placement
+           #:copy-record-to-overlay
+           #:overlay-record
+           #:overlay-invariant-violations))
 
 (defpackage #:lexter/grid
   (:use #:cl)
@@ -186,6 +196,32 @@
            #:surface-char
            #:surface-string
            #:compose-surface))
+
+(defpackage #:lexter/overlays
+  (:use #:cl)
+  (:import-from #:lexter/manifests
+                #:+overlay-bytes+ #:overlay-array #:make-overlay-array
+                #:overlay-array-count #:write-overlay-placement
+                #:copy-record-to-overlay #:make-record-array #:copy-records
+                #:write-plain-record #:read-record-common #:patch-record-common
+                #:record-format #:record-topmost-layer #:record-ink-slot)
+  (:import-from #:lexter/grid
+                #:display-grid-cols #:display-grid-records #:cell-index
+                #:continuation-p #:wide-left-p)
+  (:import-from #:lexter/atlas
+                #:atlas-glyph-index #:+cursor-block-glyph+ #:+cursor-underline-glyph+
+                #:+cursor-bar-glyph+ #:+cursor-outline-glyph+)
+  (:export #:overlay-list
+           #:make-overlay-list
+           #:overlay-list-instances
+           #:overlay-list-count
+           #:clear-overlay-list
+           #:add-record-overlay
+           #:cursor-cells
+           #:exchange-for-cursor
+           #:add-block-cursor
+           #:cursor-glyph
+           #:add-glyph-cursor))
 
 (defpackage #:lexter/swatches
   (:use #:cl)

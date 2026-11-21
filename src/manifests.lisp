@@ -1,8 +1,8 @@
 ;;;; src/manifests.lisp — Lexter's binary formats, declared as SpecOps manifests.
 ;;;;
 ;;;; The record of the cell-model architecture (LEXTER-0016, The Record), the
-;;;; text cell (LEXTER-D127), and the texels of the swatch and palette stores
-;;;; (LEXTER-D109), each declared once as a manifest in 8-bit units,
+;;;; text cell (LEXTER-D127), the texels of the swatch and palette stores
+;;;; (LEXTER-D109), and the overlay instance (LEXTER-D93), each declared once as a manifest in 8-bit units,
 ;;;; little-endian, so that an array holds the bytes the architecture defines on
 ;;;; any host (LEXTER-D130). The accessors below are the only readers and
 ;;;; writers of these formats (LEXTER-D104, LEXTER-D129): they hide that a
@@ -31,6 +31,10 @@
 (defconstant +texel-bytes+ 4
   "Bytes in one texel of the swatch or palette store, RGBA8UI.")
 
+(defconstant +overlay-bytes+ 48
+  "Bytes in one overlay instance: a record, then its placement, words 8-11
+   (LEXTER-D93).")
+
 (defconstant +continuation-marker+ #xFFFFFFFF
   "The content word of a text cell that the character before it covers: a value
    beyond Unicode, and beyond the names 0x110000 + k of the generated glyphs
@@ -39,6 +43,8 @@
 (defenum record-format nil :plain 0 :void 1 :inline-colours 2 :effect 3 :tiles 4)
 
 (defenum mask-operation nil :union 0 :intersection 1 :exclusion 2 :mask-less-coverage 3)
+
+(defenum overlay-unit nil :cells 0 :pixels 1)
 
 ;;; --------------------------------------------------------------------------
 ;;; The record
@@ -117,6 +123,23 @@
 (defmanifest terminal-row (:unit 8 :endian :little)
   (masque "b:000llppw" (w :soft-wrap :u :default 0) (p :prompt-kind :u :default 0)
           (l :line-size :u :default 0)))
+
+;;; --------------------------------------------------------------------------
+;;; The overlay instance
+;;; --------------------------------------------------------------------------
+
+;; Words 8-11 of an overlay instance, after its record (LEXTER-D93): the
+;; position, x and y signed, in cells or in the font's pixels (LEXTER-D146);
+;; the flags, the unit of the position and whether the instance draws its
+;; background; and two reserved words.
+(defmanifest overlay-placement (:unit 8 :endian :little)
+  (:x :s16 :default 0)
+  (:y :s16 :default 0)
+  (masque "b:000000000000000000000000000000bu"
+          (u :unit :u :default :cells :enumerate-by overlay-unit)
+          (b :draws-background :u :default 0))
+  (4 . 0)
+  (4 . 0))
 
 ;;; --------------------------------------------------------------------------
 ;;; The texels
@@ -489,3 +512,72 @@
   (declare (type (simple-array (unsigned-byte 8) (*)) bytes))
   (unmarshal palette-texel bytes (:at (* index +texel-bytes+))
              :red :green :blue :alpha))
+
+;;; --------------------------------------------------------------------------
+;;; Overlay arrays
+;;; --------------------------------------------------------------------------
+;;;
+;;; An overlay array holds instances of 48 bytes, each a record followed by its
+;;; placement (LEXTER-D93), as the overlay pass reads them. The record of an
+;;; instance is read and written with the record manifests at the instance's
+;;; offset; code that takes a record array and an index reads it through a
+;;; copy, OVERLAY-RECORD.
+
+(deftype overlay-array ()
+  "An array of overlay instances, 48 bytes each, in drawing order."
+  '(simple-array (unsigned-byte 8) (*)))
+
+(declaim (inline %overlay-start %placement-start))
+(defun %overlay-start (index)
+  (* index +overlay-bytes+))
+
+(defun %placement-start (index)
+  (+ (%overlay-start index) +record-bytes+))
+
+(defun make-overlay-array (count)
+  "A fresh array of COUNT overlay instances, each of zeros: a record of zeros
+   placed at cell 0, 0, drawing no background."
+  (make-array (* count +overlay-bytes+) :element-type '(unsigned-byte 8)
+                                        :initial-element 0))
+
+(defun overlay-array-count (instances)
+  "The number of overlay instances INSTANCES holds."
+  (floor (length instances) +overlay-bytes+))
+
+(defmacro write-overlay-placement (instances index &rest fields)
+  "Write the placement of overlay instance INDEX of INSTANCES with FIELDS, the
+   fields of the OVERLAY-PLACEMENT manifest; a field not given takes its
+   default."
+  `(marshal overlay-placement ,instances (:at (%placement-start ,index)) ,@fields))
+
+(defmacro read-overlay-placement (instances index &rest keys)
+  "Read the values of KEYS, fields of the OVERLAY-PLACEMENT manifest, from the
+   placement of overlay instance INDEX of INSTANCES, or with no KEYS the whole
+   placement as a plist. Its reserved bits and words are checked."
+  `(unmarshal overlay-placement ,instances (:at (%placement-start ,index)) ,@keys))
+
+(defun copy-record-to-overlay (records index instances overlay-index)
+  "Copy record INDEX of RECORDS into the record of overlay instance
+   OVERLAY-INDEX of INSTANCES, leaving its placement as it is."
+  (replace instances records
+           :start1 (%overlay-start overlay-index)
+           :start2 (%record-start index)
+           :end2 (%record-start (1+ index)))
+  overlay-index)
+
+(defun overlay-record (instances index &optional (into (make-record-array 1)))
+  "The record of overlay instance INDEX of INSTANCES, copied into record 0 of
+   INTO, a record array, which is returned, so that the record accessors read
+   it."
+  (replace into instances :start2 (%overlay-start index)
+                          :end2 (%placement-start index))
+  into)
+
+(defun overlay-invariant-violations (instances index)
+  "The invariants that overlay instance INDEX of INSTANCES breaks, as a list
+   of keywords: those of its record, as RECORD-INVARIANT-VIOLATIONS gives
+   them, and :PLACEMENT-RESERVED, a reserved bit or word of its placement
+   set."
+  (append (record-invariant-violations (overlay-record instances index) 0)
+          (handler-case (progn (read-overlay-placement instances index) '())
+            (manifest-check-failed () (list :placement-reserved)))))

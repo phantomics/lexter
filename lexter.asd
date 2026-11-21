@@ -14,6 +14,7 @@
                (:file "src/atlas")
                (:file "src/grid")
                (:file "src/surface")
+               (:file "src/overlays")
                (:file "src/swatches")
                (:file "src/shaders")
                (:file "src/renderer")
@@ -94,7 +95,8 @@
                              (:file "test-workspaces")
                              (:file "test-manifests")
                              (:file "test-surfaces")
-                             (:file "test-checksums"))))
+                             (:file "test-checksums")
+                             (:file "test-overlays"))))
   :perform (asdf:test-op (o s)
              (uiop:symbol-call '#:lexter-tests '#:run-all-tests)))
 

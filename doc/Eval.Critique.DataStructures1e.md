@@ -13,7 +13,7 @@ approved-by:   Andrew Sengul
 reviewed:      2026-11-05
 provenance:
   assistant:   opencode
-  session:     "Data-structures critique, Phase 2 (2026-10-26)"
+  session:     "Data-structures critique, Phase 2 (2026-10-26); LEXTER-O27, LEXTER-O31, and LEXTER-O40 resolved after Phase 3 of the cell-model revision (2026-11-21)"
 relates-to:
   - LEXTER-DRAFT-data-structures-1e
   - LEXTER-0007
@@ -451,6 +451,19 @@ the model reports it layered and the grid does not.
 included, and draw the cursor as an overlay layer rather than by rewriting the
 cell.
 
+**Resolution:** 2026-11-21 — accepted, recorded at the steward's direction:
+repaired by Phase 3 of the cell-model revision
+([LEXTER-DRAFT-dense-cell-model](Log.DenseCellModel.md)):
+- The screen no longer keeps layered cells; step 2 removes them.
+- Layers are written through the API's surfaces, which write each cell's
+  record whole, so a cleared layer leaves the grid and a new swatch is kept,
+  as `tests/test-surfaces.lisp:a-cleared-layer-is-cleared-in-the-grid@2c398a9`
+  and
+  `tests/test-surfaces.lisp:a-layered-cell-is-drawn-in-its-new-swatch@2c398a9`
+  show.
+- The interim cursor exchanges its cell's slots and keeps its layers, until
+  Phase 4 draws it as an overlay (LEXTER-D93).
+
 ### LEXTER-O28 — Glyph index 0 and codepoint 32 are both overloaded
 
 **Rationale:** Glyph 0 in a screen means "blank" or "continuation", which lets
@@ -556,6 +569,19 @@ buffer has room.
 
 **Seed:** Allocate the arrays from `cols` and `rows` in a constructor, and
 frame records with a small IAC state machine like the telnet client's.
+
+**Resolution:** 2026-11-21 — accepted, recorded at the steward's direction.
+Each of its three parts is repaired where it belongs:
+- **The screen's geometry** is repaired by Phase 3 of the cell-model
+  revision ([LEXTER-DRAFT-dense-cell-model](Log.DenseCellModel.md), step 5).
+  The 3270 screen is a Lexter screen made from its columns and rows
+  (`src/tn3270/screen.lisp:make-tn3270-screen@76ea0b6`), as
+  `tests/test-tn3270.lisp:screen-is-sized-from-its-geometry@76ea0b6` shows.
+- **Record framing** is LEXTER-D72's repair, which is not yet built. Its
+  reproduction test still fails
+  (`tests/test-tn3270.lisp:record-keeps-an-escaped-data-byte-255@5394ce9`).
+- **A record larger than the receive buffer** is LEXTER-O43, which is
+  open.
 
 ### LEXTER-O32 — Switching workspace clears the grid without scheduling a repaint
 
@@ -757,6 +783,19 @@ the docstring promises a property the code does not have (C7).
 
 **Seed:** Either rebuild only dirty rows into the persistent buffers, or
 delete the dirty bits and the docstring's claim.
+
+**Resolution:** 2026-11-21 — accepted, recorded at the steward's direction:
+repaired by Phase 3 of the cell-model revision
+([LEXTER-DRAFT-dense-cell-model](Log.DenseCellModel.md)):
+- The grid's dirty bits and its rebuilt instances are gone. The grid's
+  array of records is the upload buffer, and each row carries a change
+  stamp (LEXTER-D113).
+- Each renderer uploads only the rows whose stamps are newer than those it
+  took (`src/grid.lisp:plan-record-uploads@52c73d6`), as
+  `tests/test-grid.lisp:a-renderer-uploads-only-the-rows-written@52c73d6`
+  shows.
+- Every frame still draws every row; drawing by damage is partial redraw,
+  Phase 6 of the plan.
 
 
 ## What Held Up

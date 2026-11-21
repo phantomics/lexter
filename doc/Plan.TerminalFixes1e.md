@@ -12,7 +12,7 @@ approved-by:   Andrew Sengul
 reviewed:      2026-11-05
 provenance:
   assistant:   opencode
-  session:     "Terminal fixes plan (2026-11-02); the headless flag (2026-11-17); the protocol tests' loopback peer (2026-11-19)"
+  session:     "Terminal fixes plan (2026-11-02); the headless flag (2026-11-17); the protocol tests' loopback peer (2026-11-19); LEXTER-D72's progress after Phase 3 of the cell-model revision (2026-11-21)"
 relates-to:
   - LEXTER-0014
   - LEXTER-DRAFT-data-structures-1e
@@ -306,6 +306,20 @@ than the receive buffer does is LEXTER-O43.
 - Keep the order the client expects, if some servers use it. Rejected: the
   RFC is unambiguous, and a test against a recorded negotiation guards the
   fix.
+
+**Progress:** 2026-11-21, recorded at the steward's direction.
+- **Built:** the screen is sized from its geometry. Phase 3 of the
+  cell-model revision made the 3270 screen a Lexter screen of its columns
+  and rows (LEXTER-D128;
+  [LEXTER-DRAFT-dense-cell-model](Log.DenseCellModel.md), step 5;
+  `src/tn3270/screen.lisp:make-tn3270-screen@76ea0b6`).
+- **Not yet built:** negotiation and record framing. Their reproduction
+  tests still fail:
+  - `tests/test-tn3270.lisp:answers-send-device-type-with-a-request@5394ce9`;
+  - `tests/test-tn3270.lisp:requests-functions-after-device-type-is@5394ce9`;
+  - `tests/test-tn3270.lisp:record-keeps-an-escaped-data-byte-255@5394ce9`.
+
+The status stays Accepted until they land.
 
 ### LEXTER-D73 — The telnet client encodes before escaping, and keeps option state by the Q method
 

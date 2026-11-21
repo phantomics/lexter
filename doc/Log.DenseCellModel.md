@@ -8,7 +8,7 @@ language:      en
 status:        Draft
 provenance:
   assistant:   opencode
-  session:     "Phase 3, step 1: the manifests and their accessors (2026-11-20); step 2: the screen as text and styles (2026-11-20); step 3: records in the composed grid (2026-11-20); step 4: the API and surfaces (2026-11-20); step 5: the 3270 pane on a Lexter screen (2026-11-20); step 6: the renderer of records (2026-11-20); step 7: the cell checksum and the fixtures on llvmpipe (2026-11-20); step 8: the Log completed (2026-11-20)"
+  session:     "Phase 3, step 1: the manifests and their accessors (2026-11-20); step 2: the screen as text and styles (2026-11-20); step 3: records in the composed grid (2026-11-20); step 4: the API and surfaces (2026-11-20); step 5: the 3270 pane on a Lexter screen (2026-11-20); step 6: the renderer of records (2026-11-20); step 7: the cell checksum and the fixtures on llvmpipe (2026-11-20); step 8: the Log completed (2026-11-20); the findings it addresses resolved, and LEXTER-D72's progress recorded (2026-11-21)"
 relates-to:
   - LEXTER-0017
   - LEXTER-0016
@@ -1082,9 +1082,9 @@ Table: Files changed by step 5.
 
 ### Outstanding Work
 
-- **LEXTER-D72's status.** LEXTER-O31's geometry is repaired by this step;
-  its record framing, and LEXTER-O25's negotiation, remain. Updating the
-  terminal-fixes plan is the steward's.
+- **LEXTER-D72's status.** Done: on 2026-11-21 the steward had LEXTER-D72
+  record this step's repair of the geometry, its status kept Accepted while
+  its record framing, and LEXTER-O25's negotiation, remain.
 - **Background colours** (XA X'45'), and the character set attribute.
 - **Erase/Write Alternate** still clears without switching to the alternate
   geometry, and double-byte characters are not yet two cells (LEXTER-D117).
@@ -1591,8 +1591,8 @@ not say, or finds the plan's expectation wrong:
 ### Findings addressed
 
 The phase addresses these findings of the critique of the first edition's
-data structures ([LEXTER-0014](Eval.Critique.DataStructures1e.md)).
-Disposing of them is the steward's:
+data structures ([LEXTER-0014](Eval.Critique.DataStructures1e.md)). The
+steward resolved all three on 2026-11-21, each with the repairs it names:
 
 - **LEXTER-O27,** layered cells that diverge between the model and the
   grid. The screen's layered cells are removed in step 2, and the
@@ -2100,9 +2100,10 @@ the shader, and the line styles beyond the single underline.
   LEXTER-DRAFT-dense-cell-model-D21, and this Log's review and numbering;
 - LEXTER-O50, what a full palette store does;
 - the status of the terminal-fixes plan's LEXTER-D72, whose geometry step 5
-  repairs;
+  repairs. Done: LEXTER-D72 records its progress (2026-11-21);
 - erasing in the current background, as xterm does, if wanted;
-- disposing of the findings this phase addresses.
+- disposing of the findings this phase addresses. Done: LEXTER-O27,
+  LEXTER-O31, and LEXTER-O40 are resolved (2026-11-21).
 
 **Not yet built:**
 - OSC 133, and DEC double-size lines

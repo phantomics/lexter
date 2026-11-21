@@ -12,7 +12,7 @@ approved-by:   Andrew Sengul
 reviewed:      2026-11-21
 provenance:
   assistant:   opencode
-  session:     "Phase 4 plan: the overlay list, cursors, and temporary blinking (2026-11-21); LEXTER-O84 resolved with step 1, LEXTER-O85 with step 2, LEXTER-O86 and LEXTER-O87 with step 3, LEXTER-O89 and LEXTER-O90 with step 4 (2026-11-21)"
+  session:     "Phase 4 plan: the overlay list, cursors, and temporary blinking (2026-11-21); LEXTER-O84 resolved with step 1, LEXTER-O85 with step 2, LEXTER-O86 and LEXTER-O87 with step 3, LEXTER-O89 and LEXTER-O90 with step 4, LEXTER-O88 with step 6 (2026-11-21)"
 relates-to:
   - LEXTER-0017
   - LEXTER-0016
@@ -473,6 +473,12 @@ block cursor is, so that selected text is drawn in reverse; or a fill in a
 highlight colour from the display's swatch table, with the cell's glyphs
 drawn over it in their own colours. The first needs no colour; the second
 is what most current terminals draw.
+
+**Resolution:** 2026-11-21 — accepted, recorded at the steward's direction:
+a fill in a highlight swatch the caller gives, with a copy of the cell's
+glyphs over it in their own colours, two instances a cell; a run wraps
+within bounds and takes a wide character whole
+([LEXTER-DRAFT-overlay-list-log](Log.OverlayList.md), step 6).
 
 ### LEXTER-O89 — What are temporary blinking's defaults, and what counts as activity?
 

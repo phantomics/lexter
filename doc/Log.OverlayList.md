@@ -8,7 +8,7 @@ language:      en
 status:        Draft
 provenance:
   assistant:   opencode
-  session:     "Phase 4, step 1: the overlay instance and the list (2026-11-21); step 2: the overlay pass (2026-11-21); step 3: cursors as overlays (2026-11-21); step 4: temporary blinking (2026-11-21); step 5: damage (2026-11-21)"
+  session:     "Phase 4, step 1: the overlay instance and the list (2026-11-21); step 2: the overlay pass (2026-11-21); step 3: cursors as overlays (2026-11-21); step 4: temporary blinking (2026-11-21); step 5: damage (2026-11-21); step 6: highlights (2026-11-21)"
 relates-to:
   - LEXTER-0027
   - LEXTER-0017
@@ -31,6 +31,8 @@ decisions:
   - LEXTER-DRAFT-overlay-list-log-D14
   - LEXTER-DRAFT-overlay-list-log-D15
   - LEXTER-DRAFT-overlay-list-log-D16
+  - LEXTER-DRAFT-overlay-list-log-D17
+  - LEXTER-DRAFT-overlay-list-log-D18
 ---
 
 # The Overlay List (Phase 4): Development Log
@@ -977,8 +979,9 @@ Choices made while building:
 
 ### Implementation
 
-- **`src/overlays.lisp`:** `overlay-damage-state`, `%instance-rows`, and
-  `plan-overlay-damage`.
+- **`src/overlays.lisp`:** `src/overlays.lisp:overlay-damage-state@f00d38b`,
+  `src/overlays.lisp:%instance-rows@f00d38b`, and
+  `src/overlays.lisp:plan-overlay-damage@f00d38b`.
 - **`src/packages.lisp`:** the planner's exports.
 
 ### Tests
@@ -1020,5 +1023,130 @@ Table: Files changed by step 5.
 
 - **Partial redraw,** which calls the planner, with the plan of record
   uploads and the clock masks (Phase 6 of the cell-model plan).
+- **Code references.** Done: the update's references are pinned to
+  `f00d38b`, the commit that holds it.
+
+## Update 2026-11-21 — Step 6: highlights
+
+Step 6 draws highlights from the overlay list, without touching the grid
+(LEXTER-D115, LEXTER-D142). `add-highlight` covers a run of cells, from a
+start to an end, wrapping between a left and a right column. Each cell is a
+fill in a highlight colour, with a copy of the cell's glyphs over it in
+their own colours. No selection calls it yet; a selection feature will.
+
+### Problem
+
+The cell-model plan has selection highlighting drawn by overlay instances
+over the selected cells, and costs no bits of the record (LEXTER-D115).
+After step 5, the overlay list could draw cursors, but nothing could
+highlight a run of cells.
+
+### Design Decisions
+
+The decisions are the plan's: LEXTER-D115 and LEXTER-D142. The steward
+settled LEXTER-O88 and the edges of a run before this step was built.
+
+### LEXTER-DRAFT-overlay-list-log-D17 — A highlighted cell is a fill under its own text
+
+**Status:** Proposed
+
+**Context:** LEXTER-O88 asks how a highlighted cell looks. A cell's colours
+are its swatch's four slots in its palette slot, so drawing its text in its
+own colours over a highlight colour in one instance would need a swatch of
+the highlight and the cell's colours, interned for every combination.
+
+**Decision:** A highlighted cell is two instances: a fill, a record with no
+glyphs in the background slot of a highlight swatch the caller gives,
+drawing its background; then a copy of the cell, drawing its glyphs alone,
+in the cell's own swatch and palette slot. A cell with no glyphs is the fill
+alone. The caller chooses the colour, which the selection feature can make
+a setting.
+
+**Alternatives:**
+- Reverse video: the cell copied with its background and topmost ink
+  exchanged, as the block cursor is, one instance a cell. Not chosen: a
+  highlight would look like a run of block cursors.
+
+### LEXTER-DRAFT-overlay-list-log-D18 — A run wraps within bounds and takes wide characters whole
+
+**Status:** Proposed
+
+**Context:** A selection runs from where it starts to where it ends,
+wrapping across rows, within the pane that holds it, and may begin or end
+on either half of a double-width character.
+
+**Decision:** A run wraps from a right column to a left column at each
+row's end, the bounds the caller gives, by default the grid's, and runs
+from its start to its end inclusive, whichever is given first. A
+double-width character half inside the run is highlighted whole, both
+halves, as a cursor covers it (LEXTER-D93).
+
+**Alternatives:**
+- Exactly the cells from the start to the end, across the whole grid. Not
+  chosen: a selection in a pane would run on into its neighbour, and half a
+  wide character would be highlighted.
+
+Choices made while building:
+
+- **`highlight-columns`** gives the columns a run covers in a row, so that a
+  caller, such as a selection's copying, can find the same cells the
+  highlight draws.
+- **The fill's palette slot** is the caller's, by default slot 0, the
+  default palette, in which a swatch of the display's table is drawn.
+- **Order.** The fill comes before the copy in the list, so the copy's
+  glyphs are drawn over it; the compositor's order puts a pane's highlight
+  before its cursor when panes report both.
+
+### Implementation
+
+- **`src/overlays.lisp`:** `highlight-columns` and `add-highlight`.
+- **`src/packages.lisp`:** their exports.
+- **`src/test-rig.lisp`:** `%record-drawing-overlays` adds a highlight across
+  the end of one row and the start of the next.
+
+### Tests
+
+New in `overlays`, 4 tests:
+- a highlighted cell as a fill, then a copy of its record that draws no
+  background;
+- an empty cell highlighted by its fill alone;
+- a run wrapping between its bounds, the same whichever end is given
+  first;
+- a run taking a wide character whole at both ends.
+
+### Verification
+
+- **The suite.** `(asdf:test-system :lexter)` runs 259 tests and 802 checks:
+  794 pass and the same 8 fail.
+- **The pass.** `check-record-drawing`, with the highlight in its list,
+  compares 12,288 and 49,152 pixels without a difference, on the NVIDIA
+  driver and on llvmpipe.
+- **An image** at pixel scale 3 in Unifont shows a highlight running from
+  the middle of one row to its right bound, red text keeping its colour over
+  the fill, the next row from its left bound to a wide character it ends
+  half inside, taken whole, and a block cursor drawn as before.
+- **The fixtures** are unchanged: `tools/check-fixtures.lisp` matches
+  everything on the pinned llvmpipe and on the NVIDIA driver, and every cell
+  checksum with no display.
+- **The other test systems.** `lexter/mouse-tests` passes, 32 checks;
+  `lexter/origin-tests` gives its same 23 passes and 28 failures.
+- **Loading.** Every system loads with the same style warnings as before.
+
+### Files
+
+Table: Files changed by step 6.
+
+| File | Action | Description |
+|---|---|---|
+| `src/overlays.lisp` | Modified | Highlights |
+| `src/packages.lisp` | Modified | Their exports |
+| `src/test-rig.lisp` | Modified | A highlight in the check of the pass |
+| `doc/Plan.OverlayList.md` | Modified | The resolution of LEXTER-O88 |
+| `tests/test-overlays.lisp` | Modified | Highlights |
+
+### Outstanding Work
+
+- **Selection,** which would call the highlight, copy from the text grid,
+  and set the highlight's colour (LEXTER-D142).
 - **Code references.** The update's references name files and functions
   without a revision; they are pinned once it is committed.

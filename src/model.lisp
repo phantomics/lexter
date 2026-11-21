@@ -83,7 +83,7 @@
 
 (defun make-screen (&key (cols 80) (rows 24) (mode :unix)
                          (scrollback-max 2000) (scrollback-enabled t) cursor-blink
-                         styles swatches palette)
+                         (cursor-style :block) styles swatches palette)
   "Create a new screen whose text is written in styles of STYLES, a style
    table, and built in swatches of SWATCHES, a swatch table, and whose colours
    are PALETTE, a palette the screen copies. Without STYLES or SWATCHES the
@@ -92,7 +92,8 @@
    store of the compositor that draws them
    (LEXTER-DRAFT-cell-model-revision-D24). Without PALETTE the screen has the
    default palette. Every cell starts empty, in style 0. SCROLLBACK-ENABLED
-   false keeps no history; CURSOR-BLINK true makes the cursor blink."
+   false keeps no history; CURSOR-STYLE is the cursor's, :BLOCK, :UNDERLINE,
+   or :BAR, and CURSOR-BLINK true makes it blink."
   (%make-screen
    :cols            cols
    :rows            rows
@@ -105,6 +106,7 @@
    :scroll-top      0
    :scroll-bottom   (1- rows)
    :cursor-blink    (and cursor-blink t)
+   :cursor-style    cursor-style
    :scrollback-enabled (and scrollback-enabled t)
    :scrollback-max  scrollback-max
    :scrollback-lines (make-array scrollback-max :initial-element nil)
@@ -187,6 +189,11 @@
 (defun set-cursor-style (screen style)
   "Set cursor style: :block, :underline, or :bar."
   (setf (screen-cursor-style screen) style)
+  (%mark-dirty screen (screen-cursor-row screen)))
+
+(defun set-cursor-blink (screen blink)
+  "Make SCREEN's cursor blink when BLINK is true, and hold steady otherwise."
+  (setf (screen-cursor-blink screen) (and blink t))
   (%mark-dirty screen (screen-cursor-row screen)))
 
 (defun set-cursor-visible (screen visible)
@@ -807,27 +814,18 @@
 (defun flush-to-display (screen display-grid &key (atlas nil)
                                                    (space-glyph lexter/atlas:+empty-glyph-position+)
                                                    (palette-slot 0)
-                                                   (cursor-blink-on t)
                                                    (col-offset 0) (row-offset 0))
-  "Build SCREEN's rows into the display grid for rendering.
+  "Build SCREEN's dirty rows into the display grid for rendering.
    ATLAS gives each character's glyph, by its codepoint and width.
    SPACE-GLYPH is the atlas position drawn in an empty cell.
    PALETTE-SLOT is the terminal's palette slot, which its records name.
-   CURSOR-BLINK-ON controls whether a blinking cursor is currently visible.
    COL-OFFSET and ROW-OFFSET position the screen within the grid (for panes).
    While the screen's scrollback viewport is above 0, the grid shows history
-   above the top rows of the screen, every row is repainted, and no cursor is
-   drawn."
+   above the top rows of the screen, and every row is repainted. The cursor
+   is not drawn here: it is an overlay (ADD-SCREEN-CURSOR, LEXTER-D93)."
   (let ((cols (screen-cols screen))
         (rows (screen-rows screen))
-        (cc (screen-cursor-col screen))
-        (cr (screen-cursor-row screen))
-        (grid-cols (lexter/grid:display-grid-cols display-grid))
         (grid-rows (lexter/grid:display-grid-rows display-grid)))
-    ;; Always mark cursor row dirty so it gets updated every frame
-    ;; This ensures cursor blink and movement are always rendered
-    (when (< cr rows)
-      (setf (sbit (screen-row-dirty screen) cr) 1))
     ;; Row D of the pane shows, with the viewport V lines back, history line
     ;; V-1-D while that is 0 or more, and otherwise the screen's row D-V. At
     ;; V = 0 that is the screen itself, and only its dirty rows are built;
@@ -850,27 +848,26 @@
                       (%build-row screen display-grid (screen-text screen)
                                   (%idx screen 0 source-row) cols
                                   grid-row col-offset atlas space-glyph palette-slot)))))
-    ;; No cursor is drawn while the view is scrolled back into the history.
-    (when (plusp (screen-scrollback-viewport screen))
-      (fill (screen-row-dirty screen) 0)
-      (return-from flush-to-display nil))
-    ;; The cursor is drawn by exchanging its cell's background slot with its
-    ;; topmost layer's ink slot in the grid, keeping the cell's swatch and both
-    ;; halves of a pair, so that it interns no swatch and breaks no pair, until
-    ;; the overlay list draws it (LEXTER-D101, LEXTER-D93). The cursor's row is
-    ;; built at every flush, which removes it from where it was.
-    (let ((cursor-visible (and (screen-cursor-visible screen)
-                               (or (not (screen-cursor-blink screen))
-                                   cursor-blink-on)))
-          (grid-cc (+ cc col-offset))
-          (grid-cr (+ cr row-offset)))
-      (when (and cursor-visible
-                 (< cc cols) (< cr rows)
-                 (< grid-cc grid-cols) (< grid-cr grid-rows))
-        ;; On the right half of a pair, the cursor covers the pair's left half
-        (when (and (> grid-cc col-offset)
-                   (lexter/grid:continuation-p display-grid grid-cc grid-cr))
-          (decf grid-cc))
-        (lexter/grid:exchange-cell-slots display-grid grid-cc grid-cr)))
     ;; Clear model dirty flags
     (fill (screen-row-dirty screen) 0)))
+
+(defun add-screen-cursor (screen grid overlays &key (col-offset 0) (row-offset 0)
+                                                    (focused t) (blink-on t))
+  "Add to OVERLAYS the cursor of SCREEN, built into GRID at COL-OFFSET and
+   ROW-OFFSET, as overlay instances over the cells beneath it (LEXTER-D93):
+   in the screen's style while FOCUSED, and otherwise the hollow block, which
+   never blinks (LEXTER-D144). Nothing is added while the cursor is hidden,
+   while the view is scrolled back into the history, while it lies outside
+   GRID, or while it blinks and BLINK-ON is false. Returns the instances'
+   indices."
+  (let ((col (+ (screen-cursor-col screen) col-offset))
+        (row (+ (screen-cursor-row screen) row-offset)))
+    (when (and (screen-cursor-visible screen)
+               (zerop (screen-scrollback-viewport screen))
+               (< (screen-cursor-col screen) (screen-cols screen))
+               (< (screen-cursor-row screen) (screen-rows screen))
+               (< -1 col (lexter/grid:display-grid-cols grid))
+               (< -1 row (lexter/grid:display-grid-rows grid))
+               (or (not focused) (not (screen-cursor-blink screen)) blink-on))
+      (lexter/overlays:add-cursor overlays grid col row
+                                  (if focused (screen-cursor-style screen) :hollow)))))

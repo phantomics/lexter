@@ -219,7 +219,10 @@
            screen atlas
            :callback (make-vt-pane-callback pane)
            :encoding encoding
-           :bold-as-bright bold-as-bright))
+           :bold-as-bright bold-as-bright
+           ;; The cursor the profile configures (LEXTER-O87)
+           :cursor-style (pane-cursor-style pane)
+           :cursor-blink (pane-cursor-blink pane)))
     (setf (vt-pane-initialized-p pane) t)
     screen))
 
@@ -250,8 +253,17 @@
        :atlas (and handler (lexter/vt-handler:vt-handler-atlas handler))
        :palette-slot (vt-pane-drawn-palette-slot pane)
        :col-offset (pane-col pane)
-       :row-offset (content-row pane)
-       :cursor-blink-on *cursor-blink-on*))))
+       :row-offset (content-row pane)))))
+
+(defmethod pane-overlays ((pane vt-pane) grid overlays &key focused (blink-on t))
+  "Add the cursor of PANE's active screen to OVERLAYS, at the pane's place in
+   GRID (LEXTER-D93)."
+  (let ((screen (vt-pane-active-screen pane)))
+    (when screen
+      (lexter/model:add-screen-cursor screen grid overlays
+                                      :col-offset (pane-col pane)
+                                      :row-offset (content-row pane)
+                                      :focused focused :blink-on blink-on))))
 
 (defun vt-pane-drawn-palette-slot (pane)
   "The palette slot PANE's terminal draws in: the slot the pane names, or else

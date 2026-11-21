@@ -204,35 +204,6 @@
   (read-record-common (display-grid-records grid) (%idx grid col row) :swatch))
 
 ;;; --------------------------------------------------------------------------
-;;; The interim cursor
-;;; --------------------------------------------------------------------------
-
-(defun exchange-cell-slots (grid col row)
-  "Draw the cell at COL, ROW as the block cursor until the overlay list draws
-   it (LEXTER-D101, LEXTER-D93): its background slot exchanged with its
-   topmost layer's ink slot, in both halves of a double-width glyph so that
-   the halves still match (LEXTER-D126). A cell with no layer takes slot 1,
-   the foreground, as its background. Its swatch is kept, so no reversed
-   swatch is interned."
-  (let ((records (display-grid-records grid)))
-    (flet ((exchange (c)
-             (let* ((index (%idx grid c row))
-                    (top (and (eq (record-format records index) :plain)
-                              (record-topmost-layer records index)))
-                    (background (read-record-common records index :background-slot)))
-               (if top
-                   (let ((ink (record-ink-slot records index top)))
-                     (setf (record-ink-slot records index top) background)
-                     (patch-record-common records index :background-slot ink))
-                   (patch-record-common records index :background-slot 1)))))
-      (exchange col)
-      (cond ((and (wide-left-p grid col row) (< (1+ col) (display-grid-cols grid)))
-             (exchange (1+ col)))
-            ((and (continuation-p grid col row) (plusp col))
-             (exchange (1- col)))))
-    (touch-row grid row)))
-
-;;; --------------------------------------------------------------------------
 ;;; Uploads (the renderer's decision, without GL)
 ;;; --------------------------------------------------------------------------
 

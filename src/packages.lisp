@@ -52,6 +52,8 @@
            #:+cursor-underline-glyph+
            #:+cursor-bar-glyph+
            #:+cursor-outline-glyph+
+           #:+cursor-outline-left-glyph+
+           #:+cursor-outline-right-glyph+
            #:+replacement-glyph+
            #:+no-glyph-glyph+
            #:+empty-glyph-position+
@@ -160,7 +162,6 @@
            #:cell-swatch
            #:continuation-p
            #:wide-left-p
-           #:exchange-cell-slots
            ;; Change stamps (LEXTER-D113)
            #:next-change-stamp
            #:row-stamp
@@ -206,11 +207,12 @@
                 #:write-plain-record #:read-record-common #:patch-record-common
                 #:record-format #:record-topmost-layer #:record-ink-slot)
   (:import-from #:lexter/grid
-                #:display-grid-cols #:display-grid-records #:cell-index
-                #:continuation-p #:wide-left-p)
+                #:display-grid-cols #:display-grid-records
+                #:cell-index #:continuation-p #:wide-left-p)
   (:import-from #:lexter/atlas
-                #:atlas-glyph-index #:+cursor-block-glyph+ #:+cursor-underline-glyph+
-                #:+cursor-bar-glyph+ #:+cursor-outline-glyph+)
+                #:+generated-glyph-base+ #:+cursor-block-glyph+ #:+cursor-underline-glyph+
+                #:+cursor-bar-glyph+ #:+cursor-outline-glyph+
+                #:+cursor-outline-left-glyph+ #:+cursor-outline-right-glyph+)
   (:export #:overlay-list
            #:make-overlay-list
            #:overlay-list-instances
@@ -221,7 +223,9 @@
            #:exchange-for-cursor
            #:add-block-cursor
            #:cursor-glyph
-           #:add-glyph-cursor))
+           #:add-glyph-cursor
+           #:cursor-colour
+           #:add-cursor))
 
 (defpackage #:lexter/swatches
   (:use #:cl)
@@ -380,6 +384,8 @@
            #:cursor-blink-p
            #:set-cursor-position
            #:set-cursor-style
+           #:set-cursor-blink
+           #:add-screen-cursor
            #:set-cursor-visible
            ;; Cell access
            #:cell-content

@@ -65,6 +65,14 @@
    "Flush pane content into its region of GRID.
     Called for each pane in the active workspace before rendering."))
 
+(defgeneric pane-overlays (pane grid overlays &key focused blink-on)
+  (:documentation
+   "Add PANE's overlay instances, such as its cursor, to OVERLAYS, an overlay
+    list, over GRID once PANE has been flushed into it (LEXTER-D93). FOCUSED
+    is true when PANE has the keyboard, its workspace's focused pane in a
+    window that has the focus (LEXTER-D144); BLINK-ON is the cursor's blink
+    phase."))
+
 (defgeneric pane-handle-key (pane key scancode action mods)
   (:documentation
    "Handle a key event directed at this pane.
@@ -234,6 +242,11 @@
 
 (defmethod pane-palette ((pane pane))
   "Default: no palette (use default)."
+  nil)
+
+(defmethod pane-overlays ((pane pane) grid overlays &key focused blink-on)
+  "Default: no overlays."
+  (declare (ignore grid overlays focused blink-on))
   nil)
 
 (defmethod scroll-state ((pane pane))

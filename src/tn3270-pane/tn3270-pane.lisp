@@ -121,8 +121,17 @@
        ;; Its colours are the default palette's, slot 0 (LEXTER-D92)
        :palette-slot 0
        :col-offset (lexter/panes:pane-col pane)
-       :row-offset (lexter/panes:pane-row pane)
-       :cursor-blink-on lexter/panes::*cursor-blink-on*))))
+       :row-offset (lexter/panes:pane-row pane)))))
+
+(defmethod lexter/panes:pane-overlays ((pane tn3270-pane) grid overlays &key focused (blink-on t))
+  "Add the cursor of the 3270 screen to OVERLAYS, at the pane's place in GRID,
+   as every terminal pane's is drawn (LEXTER-D93)."
+  (let ((screen (tn3270-pane-screen pane)))
+    (when screen
+      (lexter/model:add-screen-cursor (lexter/tn3270:screen-model screen) grid overlays
+                                      :col-offset (lexter/panes:pane-col pane)
+                                      :row-offset (lexter/panes:pane-row pane)
+                                      :focused focused :blink-on blink-on))))
 
 ;;; --------------------------------------------------------------------------
 ;;; Key handling

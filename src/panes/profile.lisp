@@ -162,7 +162,11 @@ Writers check the value against the setting's type."
    (snap-on-input      :type boolean :default t
                        :documentation "Typing returns the view to the live screen.")
    (snap-on-output     :type boolean :default nil
-                       :documentation "Output returns the view to the live screen.")))
+                       :documentation "Output returns the view to the live screen.")
+   (cursor-style       :type (member :block :underline :bar) :default :block
+                       :documentation "The cursor a terminal starts with, and that DECSCUSR 0 restores.")
+   (cursor-blink       :type boolean :default nil
+                       :documentation "Whether that cursor blinks.")))
 
 (defmethod own-profile ((profile pane-profile))
   profile)

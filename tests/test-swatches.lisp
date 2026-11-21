@@ -269,11 +269,6 @@ uploaded whole at the next frame."
 ;;; Panes and the display's table
 ;;; ------------------------------------------------------------
 
-(defun make-test-compositor (&rest panes)
-  "A compositor, not initialized, holding one workspace of PANES."
-  (lexter/panes:make-paned-compositor
-   :workspaces (list (make-instance 'lexter/panes:workspace :panes panes))))
-
 (def-test display-swatches-come-from-the-display-table ()
   "Chrome, decorators, and function panes take their swatches from the
 display's table of the compositor that draws them, in range 0; a pane that no

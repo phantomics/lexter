@@ -144,3 +144,21 @@ and gives it back when it is destroyed (LEXTER-D92)."
       (is (eq (lexter/unix-term:unix-terminal-pane *terminal*)
               (lexter/swatches:palette-slot-owner slots 1))))
     (is (null (lexter/swatches:palette-slot-owner slots 1)))))
+
+(def-test the-cell-checksum-sees-the-cursor ()
+  "LEXTER-D108: the cell checksum hashes the overlay list with the grid, so a
+cursor hidden by DECTCEM, or moved, changes it, though the grid's records do
+not change."
+  (with-clean-windowless-terminal (:cols 4 :rows 1)
+    (let ((handler (lexter/unix-term:unix-terminal-vt-handler *terminal*)))
+      (flet ((checksum ()
+               (lexter/unix-term:terminal-compose *terminal*)
+               (lexter/test:terminal-cell-checksum *terminal*)))
+        (lexter/vt-handler:process-output handler (octets "AB"))
+        (let ((shown (checksum)))
+          (lexter/vt-handler:process-output handler (octets (csi "?25l")))
+          (is (/= shown (checksum)))
+          (lexter/vt-handler:process-output handler (octets (csi "?25h")))
+          (is (= shown (checksum)))
+          (lexter/vt-handler:process-output handler (octets (csi "1;1H")))
+          (is (/= shown (checksum))))))))

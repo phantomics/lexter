@@ -51,6 +51,16 @@
   ;; Last window cell a motion event was delivered for (cell-granularity dedupe);
   ;; (col . row) or NIL.
   (mouse-last-cell nil)
+  ;; The overlay list drawn over the display grid, built at each frame from
+  ;; the panes' instances (LEXTER-D93, LEXTER-DRAFT-overlay-list-log-D1), and
+  ;; a copy of the bytes last drawn, so that a frame is drawn when it changes
+  (overlays (lexter/overlays:make-overlay-list))
+  (drawn-overlays (make-array 0 :element-type '(unsigned-byte 8))
+                  :type (simple-array (unsigned-byte 8) (*)))
+  ;; Whether the window has the keyboard; a pane has the focus only when its
+  ;; window does (LEXTER-D144). True until the window reports otherwise, as a
+  ;; hidden window never does
+  (window-focused t :type boolean)
   ;; Cursor blink
   (cursor-blink-on t :type boolean)
   (cursor-blink-time 0.0 :type single-float)
@@ -107,6 +117,44 @@
 ;;; --------------------------------------------------------------------------
 ;;; Cursor blink
 ;;; --------------------------------------------------------------------------
+
+(defun clear-overlay-list* (comp)
+  "Empty COMP's overlay list, and return it."
+  (lexter/overlays:clear-overlay-list (compositor-overlays comp)))
+
+(defun %build-overlays (comp workspace)
+  "Build COMP's overlay list afresh from the instances of WORKSPACE's panes,
+   over the display grid they were flushed into: the panes in workspace
+   order, the focused pane last, so that its cursor is drawn over any
+   neighbour; the focused pane has the focus only while the window does
+   (LEXTER-DRAFT-overlay-list-log-D1, LEXTER-D144). Returns the list."
+  (let ((overlays (clear-overlay-list* comp))
+        (grid (compositor-display comp))
+        (focused (focused-pane workspace))
+        (blink-on (compositor-cursor-blink-on comp)))
+    (dolist (pane (workspace-panes workspace))
+      (unless (eq pane focused)
+        (pane-overlays pane grid overlays :focused nil :blink-on blink-on)))
+    (when focused
+      (pane-overlays focused grid overlays :focused (compositor-window-focused comp)
+                                           :blink-on blink-on))
+    overlays))
+
+(defun %overlays-changed-p (comp)
+  "True when COMP's overlay list differs from the one last drawn."
+  (let* ((overlays (compositor-overlays comp))
+         (n (* (lexter/overlays:overlay-list-count overlays) lexter/manifests:+overlay-bytes+))
+         (drawn (compositor-drawn-overlays comp)))
+    (not (and (= n (length drawn))
+              (not (mismatch drawn (lexter/overlays:overlay-list-instances overlays) :end2 n))))))
+
+(defun %note-overlays-drawn (comp)
+  "Keep a copy of the bytes of COMP's overlay list, as it was drawn."
+  (let ((overlays (compositor-overlays comp)))
+    (setf (compositor-drawn-overlays comp)
+          (subseq (lexter/overlays:overlay-list-instances overlays)
+                  0 (* (lexter/overlays:overlay-list-count overlays)
+                       lexter/manifests:+overlay-bytes+)))))
 
 (defun update-compositor-blink (comp dt)
   "Update cursor blink state. Returns T if toggled."
@@ -369,19 +417,25 @@
                   (needs-render (or resized
                                     blink-toggled
                                     (and ws (workspace-any-dirty-p ws)))))
-             (when needs-render
-               ;; 5. Flush active workspace to grid
-               (when ws
-                 (flush-workspace ws (compositor-display comp))
-                 ;; 5b. Every pane's palette to its slot, each cell naming the
-                 ;; slot it draws in (LEXTER-D92)
-                 (%upload-pane-palettes (compositor-renderer comp) ws))
+             ;; 5. Flush active workspace to grid
+             (when (and needs-render ws)
+               (flush-workspace ws (compositor-display comp))
+               ;; 5b. Every pane's palette to its slot, each cell naming the
+               ;; slot it draws in (LEXTER-D92)
+               (%upload-pane-palettes (compositor-renderer comp) ws))
+             ;; 5c. The overlay list, built at every frame; a changed list,
+             ;; as when a cursor moves or the focus changes, is drawn
+             (when ws
+               (%build-overlays comp ws))
+             (when (or needs-render (%overlays-changed-p comp))
                ;; 6. Render, in the blink phase of the cursor's clock
-               ;; (LEXTER-D94)
+               ;; (LEXTER-D94), with the overlay list over the grid
                (lexter/renderer:render-frame (compositor-renderer comp)
                                              (compositor-display comp)
                                              (compositor-swatch-store comp)
-                                             :blink-off (not (compositor-cursor-blink-on comp)))
+                                             :blink-off (not (compositor-cursor-blink-on comp))
+                                             :overlays (compositor-overlays comp))
+               (%note-overlays-drawn comp)
                ;; 6b. Present offscreen buffer to the window (no-op unless
                ;; offscreen rendering is enabled).
                (lexter/renderer:present-offscreen (compositor-renderer comp))
@@ -583,6 +637,12 @@ new context current, so the atlas/renderer GL objects belong to it."
                                                  width height)
                 (schedule-compositor-resize comp new-cols new-rows))))
           (glfw:set-framebuffer-size-callback 'fb-size-callback win)
+          ;; Window focus: a pane has the focus only while its window does
+          ;; (LEXTER-D144)
+          (glfw:def-window-focus-callback focus-callback (window focusedp)
+            (declare (ignore window))
+            (setf (compositor-window-focused comp) (and focusedp t)))
+          (glfw:set-window-focus-callback 'focus-callback win)
           ;; The atlas, the display grid, and the panes
           (format t "~&Initializing panes...~%")
           (%compositor-assemble comp atlas font-list)
@@ -663,15 +723,19 @@ new context current, so the atlas/renderer GL objects belong to it."
 
 (defun compositor-compose (comp)
   "Compose COMP's active workspace into its display grid, every pane and
-   decoration flushed whatever was flushed before, and return the grid. Needs
-   no GL, so it serves a compositor without a window as well as capture."
+   decoration flushed whatever was flushed before, build its overlay list
+   over the grid, and return the grid. Needs no GL, so it serves a compositor
+   without a window as well as capture."
   (let ((ws (active-workspace comp))
         (*cursor-blink-on* (compositor-cursor-blink-on comp)))
-    (when ws
-      (dolist (pane (workspace-panes ws))
-        (pane-mark-dirty pane))
-      (mark-decorations-dirty ws)
-      (flush-workspace ws (compositor-display comp)))
+    (if ws
+        (progn
+          (dolist (pane (workspace-panes ws))
+            (pane-mark-dirty pane))
+          (mark-decorations-dirty ws)
+          (flush-workspace ws (compositor-display comp))
+          (%build-overlays comp ws))
+        (clear-overlay-list* comp))
     (compositor-display comp)))
 
 (defun compositor-palettes (comp)
@@ -705,7 +769,8 @@ new context current, so the atlas/renderer GL objects belong to it."
     (when ws
       (%upload-pane-palettes renderer ws))
     (lexter/renderer:render-frame renderer (compositor-display comp)
-                                  (compositor-swatch-store comp))
+                                  (compositor-swatch-store comp)
+                                  :overlays (compositor-overlays comp))
     (lexter/renderer:capture-pixels renderer)))
 
 (defun compositor-reset-display (comp)

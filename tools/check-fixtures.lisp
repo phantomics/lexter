@@ -28,10 +28,14 @@
 ;;;; Mesa 20.3.5 with LLVM 11.0.1, under Xvfb (LEXTER-DRAFT-dense-cell-model).
 ;;;; The pixel checksums are those taken on an NVIDIA GL 4.6 driver through
 ;;;; Phase 2 and steps 1 to 6 of Phase 3, which llvmpipe reproduces, as its
-;;;; shader is exact (LEXTER-D110). Each font replays the fixtures in order and
-;;;; then in reverse, so that a checksum that depends on the fixture before it
-;;;; is found, and after each windowed replay compares the GPU's stores with
-;;;; their sources (LEXTER/TEST:CHECK-GPU-STORES).
+;;;; shader is exact (LEXTER-D110). Step 3 of Phase 4 re-authored the cell
+;;;; checksums (LEXTER-DRAFT-overlay-list-log): the cursor left the grid for
+;;;; the overlay list, which the cell checksum now hashes after the records.
+;;;; Every pixel checksum held, as the overlay's block cursor draws what the
+;;;; interim cursor drew (LEXTER-D93). Each font replays the fixtures in
+;;;; order and then in reverse, so that a checksum that depends on the fixture
+;;;; before it is found, and after each windowed replay compares the GPU's
+;;;; stores with their sources (LEXTER/TEST:CHECK-GPU-STORES).
 ;;;;
 ;;;; The fixtures:
 ;;;;
@@ -62,17 +66,17 @@ positions do not depend on the GPU (LEXTER-D108).")
 
 (defparameter *fonts*
   '(("../terminus-18n.pcf"
-     ("colours" #x8497F5008470B51D #xF6B81E21B5962094)
-     ("palette" #x88417D4310714F51 #x59BB514478D43E6C)
-     ("cjk"     #x1BBE57F6881CEEDE #x26A2D3A202F76D9D)
-     ("alt"     #xA25B4DAC47984CFE #x1E7393F293E8303D)
-     ("many"    #x5F222C193809179A #xFF822E35378CA846))
+     ("colours" #xD5E8DD52AEA5BED3 #xF6B81E21B5962094)
+     ("palette" #x2C84155ECE14D3F2 #x59BB514478D43E6C)
+     ("cjk"     #x77B5F7C6ED7F1C95 #x26A2D3A202F76D9D)
+     ("alt"     #x09B3B11DEA05F053 #x1E7393F293E8303D)
+     ("many"    #xFAD8CE2CDAAF8C34 #xFF822E35378CA846))
     ("../unifont-17.0.04.pcf.gz"
-     ("colours" #x3CF09ED2DD00C215 #x1606A08F3D7D35BA)
-     ("palette" #x7F2D385F2BA2986F #x406471A041046D3D)
-     ("cjk"     #x1ED0161EFAC4BD17 #xE04CD998C68F6774)
-     ("alt"     #xA73AA49ADA56819C #xF4D9A7010B64A71F)
-     ("many"    #x9775C34BCCF4D3DA #xD790B48E4BBF36CD)))
+     ("colours" #xC593B64C01132BDB #x1606A08F3D7D35BA)
+     ("palette" #xBC7868D73F8EDBCC #x406471A041046D3D)
+     ("cjk"     #x8FF5A6EA6DEE627C #xE04CD998C68F6774)
+     ("alt"     #xDC1D92D5CDBBE171 #xF4D9A7010B64A71F)
+     ("many"    #x784A1C7309E41A74 #xD790B48E4BBF36CD)))
   "For each font, the path of its file and, for each fixture, its name, its
 cell checksum, and its pixel checksum, in the configuration *CONFIG*.")
 

@@ -283,6 +283,33 @@ with room for two instances, so that adding more grows it."
           (*overlays* (lexter/overlays:make-overlay-list :capacity 2)))
      ,@body))
 
+(defun instance-octets (&rest bytes)
+  "A 48-byte overlay instance holding BYTES, then zeros."
+  (let ((v (make-array lexter/manifests:+overlay-bytes+ :element-type '(unsigned-byte 8)
+                                                         :initial-element 0)))
+    (replace v bytes)
+    v))
+
+(defun instance-at (index &optional (list *overlays*))
+  "The 48 bytes of overlay instance INDEX of LIST."
+  (let ((start (* index lexter/manifests:+overlay-bytes+)))
+    (subseq (lexter/overlays:overlay-list-instances list)
+            start (+ start lexter/manifests:+overlay-bytes+))))
+
+(defun instance-record (index &optional (list *overlays*))
+  "The record of overlay instance INDEX of LIST, as a plist of its fields."
+  (lexter/manifests:read-plain-record
+   (lexter/manifests:overlay-record (lexter/overlays:overlay-list-instances list) index) 0))
+
+(defun instance-placement (index &optional (list *overlays*))
+  "The placement of overlay instance INDEX of LIST, as a plist."
+  (lexter/manifests:read-overlay-placement (lexter/overlays:overlay-list-instances list) index))
+
+(defun make-test-compositor (&rest panes)
+  "A compositor, not initialized, holding one workspace of PANES."
+  (lexter/panes:make-paned-compositor
+   :workspaces (list (make-instance 'lexter/panes:workspace :panes panes))))
+
 (defvar *terminal* nil "The terminal WITH-CLEAN-WINDOWLESS-TERMINAL makes.")
 
 (defmacro with-clean-windowless-terminal ((&key (cols 10) (rows 3)) &body body)

@@ -12,9 +12,11 @@
 ;;;;   1-4    cursor glyphs: full block, underline, bar, outlined block
 ;;;;   5      the replacement glyph: a wide glyph whose ink cannot fit one cell
 ;;;;   6      the "no glyph" glyph: a character no font in the chain covers
-;;;;   7      reserved
-;;;;   8-63   line glyphs, at 8 + 8 x style + flags; style 0 with flag 1, the
-;;;;          single underline at 9, is the one generated so far
+;;;;   7-8    the outlined block's left and right halves, the hollow cursor
+;;;;          over a double-width character (LEXTER-DRAFT-cell-model-D20)
+;;;;   8-63   line glyphs, at 8 + 8 x style + flags, flags never 0; style 0
+;;;;          with flag 1, the single underline at 9, is the one generated so
+;;;;          far
 ;;;;
 ;;;; Generated glyph K is named by the value #x110000 + K in the codepoint
 ;;;; table, beyond Unicode, so that no host can print one and no font can
@@ -44,6 +46,14 @@
 (defconstant +cursor-outline-glyph+   #x110004 "Name of the outlined block cursor glyph, position 4.")
 (defconstant +replacement-glyph+      #x110005 "Name of the replacement glyph, position 5.")
 (defconstant +no-glyph-glyph+         #x110006 "Name of the \"no glyph\" glyph, position 6.")
+(defconstant +cursor-outline-left-glyph+  #x110007
+  "Name of the outlined block's left half, open on the right, position 7: the
+   hollow cursor's glyph in the left cell of a double-width character
+   (LEXTER-DRAFT-cell-model-D20).")
+(defconstant +cursor-outline-right-glyph+ #x110008
+  "Name of the outlined block's right half, open on the left, position 8: the
+   hollow cursor's glyph in the right cell of a double-width character, the
+   left half's position plus 1, as a wide glyph's columns are (LEXTER-D126).")
 
 (defconstant +empty-glyph-position+       0 "Atlas position of the empty glyph.")
 (defconstant +replacement-glyph-position+ 5 "Atlas position of the replacement glyph.")
@@ -141,6 +151,20 @@
   "Generate an outlined block cursor: the cell's edges, a pixel wide."
   (%draw-box (%blank-pixels cell-w cell-h) cell-w 0 0 (1- cell-w) (1- cell-h)))
 
+(defun %make-outline-half (cell-w cell-h side)
+  "Generate one half of an outlined block two cells wide: the cell's top and
+   bottom edges, and its left edge for SIDE :LEFT or its right edge for
+   :RIGHT, each a pixel wide, so that the two halves side by side draw one
+   box (LEXTER-DRAFT-cell-model-D20)."
+  (let ((pixels (%blank-pixels cell-w cell-h))
+        (edge (if (eq side :left) 0 (1- cell-w))))
+    (dotimes (col cell-w)
+      (setf (aref pixels col) 255
+            (aref pixels (+ (* (1- cell-h) cell-w) col)) 255))
+    (dotimes (row cell-h)
+      (setf (aref pixels (+ (* row cell-w) edge)) 255))
+    pixels))
+
 (defun %make-no-glyph-glyph (cell-w cell-h)
   "Generate the \"no glyph\" glyph: an empty box inset from the cell's edges."
   (multiple-value-bind (left top right bottom) (%inset-box cell-w cell-h)
@@ -190,6 +214,8 @@
         (list 4 (%make-outline-cursor cell-w cell-h))
         (list 5 (%make-replacement-glyph cell-w cell-h))
         (list 6 (%make-no-glyph-glyph cell-w cell-h))
+        (list 7 (%make-outline-half cell-w cell-h :left))
+        (list 8 (%make-outline-half cell-w cell-h :right))
         (list (line-glyph-position 0 1) (%make-underline cell-w cell-h ascent))))
 
 ;;;; Builder

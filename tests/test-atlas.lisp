@@ -236,3 +236,25 @@ narrow glyph of an ambiguous character to two columns."
                  :cols 16
                  :width-policy (lexter/width:make-width-policy :ambiguous-width 2))))
     (is-true (lexter/atlas:atlas-glyph-wide-p atlas (lexter/atlas:atlas-glyph-index atlas #x03B1 2)))))
+
+(def-test the-outlined-block-has-halves-for-a-wide-character ()
+  "The outlined block's halves take positions 7 and 8, named 0x110007 and
+0x110008: the left half has the cell's top, bottom, and left edges and no
+right edge, the right half its top, bottom, and right edges and no left edge,
+so that side by side they draw one box around two cells
+(LEXTER-DRAFT-cell-model-D20)."
+  (let* ((atlas (make-test-atlas))
+         (w *test-cell-width*)
+         (h *test-cell-height*))
+    (is (= 7 (lexter/atlas:atlas-glyph-index atlas lexter/atlas:+cursor-outline-left-glyph+)))
+    (is (= 8 (lexter/atlas:atlas-glyph-index atlas lexter/atlas:+cursor-outline-right-glyph+)))
+    (flet ((ink (position col row) (plusp (aref (atlas-pixels atlas position) (+ (* row w) col)))))
+      (let ((middle (floor h 2)))
+        (is-true (ink 7 0 middle))
+        (is-false (ink 7 (1- w) middle))
+        (is-true (ink 8 (1- w) middle))
+        (is-false (ink 8 0 middle))
+        (dolist (position '(7 8))
+          (is-true (every (lambda (col) (and (ink position col 0) (ink position col (1- h))))
+                          (loop :for c :below w :collect c))
+                   "position ~d's top and bottom edges" position))))))

@@ -25,8 +25,8 @@ its right cell as the continuation in the grid."
     (is-true (grid-continuation-p *grid* 1 0))))
 
 (def-test cursor-on-wide-cell-keeps-pair ()
-  "LEXTER-O19: drawing the cursor on a double-width character keeps it a pair
-in the grid."
+  "LEXTER-O19: a cursor on a double-width character leaves it a pair in the
+grid, which the cursor, an overlay, does not write (LEXTER-D93)."
   (with-clean-terminal ()
     (write-wide 0 0)
     (lexter/model:set-cursor-position *screen* 0 0)
@@ -158,39 +158,6 @@ glyph, names itself in both (LEXTER-D103, LEXTER-D126)."
       (dotimes (index (lexter/manifests:record-array-count records))
         (is (null (lexter/manifests:record-invariant-violations records index))
             "record ~d" index)))))
-
-;;; ------------------------------------------------------------
-;;; The interim cursor  (LEXTER-D101)
-;;; ------------------------------------------------------------
-
-(def-test the-cursor-exchanges-the-background-and-the-topmost-ink ()
-  "The cursor is drawn by exchanging its cell's background slot with its
-topmost layer's ink slot, past any mask, and keeping its swatch; on a cell
-with no glyph it takes slot 1 as the background (LEXTER-D101)."
-  (with-clean-terminal ()
-    (feed (csi "4m") "A")
-    (lexter/model:set-cursor-position *screen* 0 0)
-    (flush :cursor-visible t)
-    (let ((record (grid-record *grid* 0 0)))
-      (is (= 1 (getf record :background-slot)))
-      (is (= 0 (getf (getf record :g0) :ink-slot)))
-      (is (= 2 (getf record :glyph-count))))
-    (lexter/model:set-cursor-position *screen* 5 0)
-    (flush :cursor-visible t)
-    (is (= 0 (getf (grid-record *grid* 0 0) :background-slot)))
-    (is (= 1 (getf (grid-record *grid* 5 0) :background-slot)))))
-
-(def-test the-cursor-on-a-wide-character-changes-both-halves ()
-  "The cursor on either half of a double-width character exchanges the slots
-of both halves, so that the halves still match (LEXTER-D126)."
-  (with-clean-terminal ()
-    (write-wide 0 0)
-    (lexter/model:set-cursor-position *screen* 1 0)
-    (flush :cursor-visible t)
-    (is (= 1 (getf (grid-record *grid* 0 0) :background-slot)))
-    (is (= 1 (getf (grid-record *grid* 1 0) :background-slot)))
-    (is (null (lexter/manifests:half-pair-violations
-               (lexter/grid:display-grid-records *grid*) 0)))))
 
 ;;; ------------------------------------------------------------
 ;;; Drawn rows  (LEXTER-D113)

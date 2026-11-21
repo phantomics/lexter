@@ -13,6 +13,7 @@
    ;; Protocol - generic functions
    #:pane-initialize
    #:pane-flush
+   #:pane-overlays
    #:pane-handle-key
    #:pane-handle-char
    #:pane-handle-mouse-button
@@ -52,6 +53,16 @@
    #:profile-wheel-scroll-lines
    #:profile-snap-on-input
    #:profile-snap-on-output
+   #:cursor-style
+   #:cursor-blink
+   #:pane-cursor-style
+   #:pane-cursor-blink
+   #:workspace-cursor-style
+   #:workspace-cursor-blink
+   #:compositor-cursor-style
+   #:compositor-cursor-blink
+   #:profile-cursor-style
+   #:profile-cursor-blink
    #:pane-forward-key
    #:pane-forward-char
    #:pane-forward-mouse-button
@@ -133,6 +144,8 @@
    #:make-paned-compositor
    #:compositor-capture
    #:compositor-compose
+   #:compositor-overlays
+   #:compositor-window-focused
    #:compositor-palettes
    #:compositor-initialize-windowless
    #:compositor-atlas-cols

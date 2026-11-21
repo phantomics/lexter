@@ -436,3 +436,71 @@ into the history (LEXTER-D118, LEXTER-D119)."
     (is-true (lexter/model:history-row-soft-wrap-p (lexter/model:scrollback-line *screen* 0)))
     (is (= #x44 (screen-char *screen* 0 0)))
     (is-false (lexter/model:row-soft-wrap-p *screen* 0))))
+
+;;; ------------------------------------------------------------
+;;; The cursor's style  (LEXTER-D143, LEXTER-O87)
+;;; ------------------------------------------------------------
+
+(defun cursor-shape (&optional (screen *screen*))
+  "SCREEN's cursor style and whether it blinks, as a list."
+  (list (lexter/model:cursor-style screen) (lexter/model:cursor-blink-p screen)))
+
+(def-test decscusr-chooses-the-cursor-s-style-and-blinking ()
+  "LEXTER-D143: DECSCUSR (CSI Ps SP q) gives the block for 1 and 2, the
+underline for 3 and 4, and the bar for 5 and 6, the odd values blinking and
+the even steady; values beyond 6 change nothing."
+  (with-clean-terminal ()
+    (loop :for (ps . shape) :in '((1 :block t) (2 :block nil) (3 :underline t)
+                                  (4 :underline nil) (5 :bar t) (6 :bar nil))
+          :do (feed (csi (format nil "~d q" ps)))
+              (is (equal shape (cursor-shape)) "DECSCUSR ~d" ps))
+    (feed (csi "9 q"))
+    (is (equal '(:bar nil) (cursor-shape)))))
+
+(def-test decset-12-starts-and-stops-the-cursor-s-blinking ()
+  "LEXTER-D143: DECSET 12 makes the cursor blink and DECRST 12 makes it
+steady, keeping its style."
+  (with-clean-terminal ()
+    (feed (csi "4 q") (csi "?12h"))
+    (is (equal '(:underline t) (cursor-shape)))
+    (feed (csi "?12l"))
+    (is (equal '(:underline nil) (cursor-shape)))))
+
+(def-test decscusr-0-and-ris-restore-the-configured-cursor ()
+  "LEXTER-O87: a terminal starts with the cursor it is configured with, and
+DECSCUSR 0 and RIS restore it, so that a program that resets the cursor on
+leaving, as vim and fish do, leaves the user's choice."
+  (with-clean-terminal ()
+    (let ((*handler* (lexter/vt-handler:make-vt-handler *screen* *atlas*
+                                                        :cursor-style :bar :cursor-blink t)))
+      (is (equal '(:bar t) (cursor-shape)))
+      (feed (csi "2 q"))
+      (feed (csi "0 q"))
+      (is (equal '(:bar t) (cursor-shape)))
+      (feed (csi "4 q") (string (code-char 27)) "c")
+      (is (equal '(:bar t) (cursor-shape))))))
+
+(def-test the-cursor-s-style-holds-across-the-alternate-screen ()
+  "A terminal has one cursor: a style set on the alternate screen holds on the
+primary when the host leaves it, and the alternate screen starts with the
+style set before it was entered."
+  (with-clean-terminal ()
+    (feed (csi "6 q") (csi "?1049h"))
+    (is (equal '(:bar nil) (cursor-shape (lexter/vt-handler:vt-handler-screen *handler*))))
+    (feed (csi "3 q") (csi "?1049l"))
+    (is (equal '(:underline t) (cursor-shape (lexter/vt-handler:vt-handler-screen *handler*))))))
+
+(def-test a-terminal-pane-starts-with-its-profile-s-cursor ()
+  "LEXTER-O87: a terminal pane's cursor is the one its profile configures,
+looked up through its workspace and compositor, and DECSCUSR 0 restores it."
+  (let* ((pane (make-instance 'lexter/panes:uterm-pane :width 10 :height 3))
+         (comp (make-test-compositor pane)))
+    (setf (lexter/panes:compositor-cursor-style comp) :underline
+          (lexter/panes:compositor-cursor-blink comp) t)
+    (lexter/panes:pane-initialize pane (make-test-atlas))
+    (let ((screen (lexter/panes:vt-pane-screen pane))
+          (handler (lexter/panes:vt-pane-vt-handler pane)))
+      (is (equal '(:underline t) (cursor-shape screen)))
+      (lexter/vt-handler:process-output handler (octets (csi "6 q") (csi "0 q")))
+      (is (equal '(:underline t) (cursor-shape screen))))
+    (lexter/panes:pane-destroy pane)))

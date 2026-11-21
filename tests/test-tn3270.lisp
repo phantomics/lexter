@@ -204,9 +204,10 @@ foreground, reverse, underscore, and blink the style's attributes."
 
 (def-test the-3270-pane-is-built-as-a-terminal-is ()
   "The 3270 pane builds its Lexter screen into the composed grid as every
-terminal pane does: a non-display field with no glyphs, reverse video through
-the background slot, and the cursor's cell transformed (LEXTER-D124,
-LEXTER-D128)."
+terminal pane does: a non-display field with no glyphs, and reverse video
+through the background slot; and it draws its cursor as every terminal pane
+does, as an overlay that copies the cursor's cell with its slots exchanged
+(LEXTER-D124, LEXTER-D128, LEXTER-D93)."
   (let* ((atlas (make-test-atlas))
          (screen (lexter/tn3270:make-tn3270-screen))
          (client (lexter/tn3270:make-tn3270-client :screen screen))
@@ -219,9 +220,14 @@ LEXTER-D128)."
     (is (= 0 (getf (grid-record grid 1 0) :glyph-count)))
     (is (= (glyph atlas #x42) (grid-glyph grid 11 0)))
     (is (= 1 (getf (grid-record grid 11 0) :background-slot)))
-    ;; IC put the cursor after B, at address 12
+    ;; IC put the cursor after B, at address 12; the grid is left as it is
     (is (= 12 (lexter/tn3270:screen-cursor-address screen)))
-    (is (= 1 (getf (grid-record grid 12 0) :background-slot)))))
+    (is (= 0 (getf (grid-record grid 12 0) :background-slot)))
+    (let ((overlays (lexter/overlays:make-overlay-list)))
+      (lexter/panes:pane-overlays pane grid overlays :focused t)
+      (is (= 1 (lexter/overlays:overlay-list-count overlays)))
+      (is (= 12 (getf (instance-placement 0 overlays) :x)))
+      (is (= 1 (getf (instance-record 0 overlays) :background-slot))))))
 
 (def-test read-modified-sends-what-was-typed ()
   "The fields a Read Modified reply sends are read from the Lexter screen,

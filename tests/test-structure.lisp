@@ -110,3 +110,14 @@ layered cells, and the model exports no layer operations."
     (multiple-value-bind (symbol status) (find-symbol name '#:lexter/model)
       (declare (ignore symbol))
       (is (not (eq status :external)) "~a" name))))
+
+(def-test the-interim-cursor-is-gone ()
+  "LEXTER-D101's interim cursor, which exchanged slots in the grid, is removed:
+every cursor is an overlay (LEXTER-D93), and the flush draws none and takes
+no blink phase."
+  (is (null (find-symbol "EXCHANGE-CELL-SLOTS" '#:lexter/grid)))
+  (is-false (member "CURSOR-BLINK-ON"
+                    (mapcar (lambda (p) (symbol-name (if (consp p) (car p) p)))
+                            (sb-introspect:function-lambda-list
+                             #'lexter/model:flush-to-display))
+                    :test #'string=)))

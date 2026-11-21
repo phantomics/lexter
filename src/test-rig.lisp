@@ -122,13 +122,17 @@
                              (getf common :format-flags) (getf common :colour-parameters))))))
 
 (defun cell-checksum (grid store palettes
-                      &key (palette-slots lexter/swatches:+default-palette-slots+))
-  "A 64-bit FNV-1a checksum of GRID's records, normalised, and the palettes
-   they draw in (LEXTER-D108). Each record contributes the fields its format
+                      &key (palette-slots lexter/swatches:+default-palette-slots+) overlays)
+  "A 64-bit FNV-1a checksum of GRID's records, normalised, the instances of
+   OVERLAYS, an overlay list drawn over it, and the palettes they draw in
+   (LEXTER-D108). Each record contributes the fields its format
    defines, so reserved bits, unused glyph words, and the type bits beyond
    the glyph count count as zero, and its swatch the four palette indices it
    resolves to in STORE, so the order of interning does not count. Glyphs
-   stay atlas positions. Then each palette slot a record draws in, a slot
+   stay atlas positions. Then the overlay list contributes its count, and each
+   instance its record's fields, normalised as a record's, and its placement:
+   its position, its unit, and whether it draws its background. Then each
+   palette slot a record or an instance draws in, a slot
    beyond the PALETTE-SLOTS of the store being slot 0, contributes its number
    and the palette PALETTES, an alist of slots and palettes, gives it, or a
    mark that it has none. Every integer is hashed as four little-endian
@@ -143,10 +147,24 @@
                                   +u64-mask+)))))
       (add (lexter/grid:display-grid-cols grid))
       (add (lexter/grid:display-grid-rows grid))
-      (dotimes (index (lexter/manifests:record-array-count records))
-        (let ((slot (lexter/manifests:read-record-common records index :palette-slot)))
-          (pushnew (if (< slot palette-slots) slot 0) slots))
-        (mapc #'add (%record-fields records index store)))
+      (flet ((add-record (records index)
+               (let ((slot (lexter/manifests:read-record-common records index :palette-slot)))
+                 (pushnew (if (< slot palette-slots) slot 0) slots))
+               (mapc #'add (%record-fields records index store))))
+        (dotimes (index (lexter/manifests:record-array-count records))
+          (add-record records index))
+        (let ((count (if overlays (lexter/overlays:overlay-list-count overlays) 0))
+              (copy (lexter/manifests:make-record-array 1)))
+          (add count)
+          (dotimes (i count)
+            (let ((instances (lexter/overlays:overlay-list-instances overlays)))
+              (add-record (lexter/manifests:overlay-record instances i copy) 0)
+              (destructuring-bind (&key (x 0) (y 0) (unit :cells) (draws-background 0))
+                  (lexter/manifests:read-overlay-placement instances i)
+                (add (ldb (byte 32 0) x))
+                (add (ldb (byte 32 0) y))
+                (add (if (eq unit :cells) 0 1))
+                (add draws-background))))))
       (dolist (slot (sort slots #'<))
         (add slot)
         (let ((palette (cdr (assoc slot palettes))))
@@ -163,7 +181,8 @@
                    (lexter/panes:compositor-swatch-store comp)
                    (lexter/panes:compositor-palettes comp)
                    :palette-slots (lexter/swatches:palette-slot-count
-                                   (lexter/panes:compositor-palette-slots comp)))))
+                                   (lexter/panes:compositor-palette-slots comp))
+                   :overlays (lexter/panes:compositor-overlays comp))))
 
 ;;; --------------------------------------------------------------------------
 ;;; Blob framing
@@ -687,9 +706,8 @@ void main() {
             :do (lexter/surface:put-char grid c 1 #\g :swatch a)
                 (lexter/manifests:patch-record-common
                  records (lexter/grid:cell-index grid c 1) :palette-slot slot))
-      ;; Row 2: text through the API, and a cursor's exchanged slots
-      (lexter/surface:put-string grid 0 2 "Hello, record." :swatch a)
-      (lexter/grid:exchange-cell-slots grid 5 2))
+      ;; Row 2: text through the API
+      (lexter/surface:put-string grid 0 2 "Hello, record." :swatch a))
     (values a b)))
 
 (defun %record-drawing-overlays (grid overlays a b)
@@ -705,12 +723,13 @@ void main() {
          (cw (lexter/atlas:atlas-cell-width atlas))
          (ch (lexter/atlas:atlas-cell-height atlas)))
     (flet ((index (col row) (lexter/grid:cell-index grid col row))
-           (glyph (style) (lexter/overlays:cursor-glyph atlas style)))
+           (glyph (style) (lexter/overlays:cursor-glyph style)))
       ;; Block cursors: the worked record over the underlined g, the two halves
       ;; of the wide glyph, and a blinking cell
       (lexter/overlays:add-block-cursor overlays grid 2 0)
       (lexter/overlays:add-block-cursor overlays grid 12 0)
       (lexter/overlays:add-block-cursor overlays grid 6 0)
+      (lexter/overlays:add-block-cursor overlays grid 5 2)
       ;; Glyph cursors, drawing no background: the hollow block in palette
       ;; slot 1, the underline over text, and the bar over an empty cell
       (lexter/overlays:add-glyph-cursor overlays grid 1 1 (glyph :hollow) :swatch a :ink-slot 1)
@@ -740,8 +759,8 @@ void main() {
    (LEXTER-D130). The records cover the worked records of the cell-model
    architecture and the cases beyond them: each mask operation, a reach of two
    layers, selectors, blink, the halves of a wide glyph, a line size, a format
-   the renderer does not draw, palette slots of the cell's own and beyond the
-   store, and the interim cursor. An overlay list is drawn over them, and the
+   the renderer does not draw, and palette slots of the cell's own and beyond
+   the store. An overlay list is drawn over them, and the
    reference composes it over the grid in list order, an instance that draws
    no background leaving the pixels no layer covers to what lies beneath
    (LEXTER-D93). Floating-point traps are masked, as llvmpipe needs. Owns the

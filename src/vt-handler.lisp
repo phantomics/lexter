@@ -75,6 +75,10 @@
   (alt-saved-style (make-style) :type style)
   ;; Autowrap mode
   (autowrap        t   :type boolean)
+  ;; The cursor style and blinking the terminal is configured with, which
+  ;; DECSCUSR 0 and RIS restore (LEXTER-O87)
+  (default-cursor-style :block :type (member :block :underline :bar))
+  (default-cursor-blink nil :type boolean)
   ;; Application callback for actions we can't handle
   (callback        nil :type (or null function))
   ;; Tab stops (bit vector, 1 = tab stop at that column)
@@ -132,13 +136,16 @@
       (mark-screen-dirty screen)))
   value)
 
-(defun make-vt-handler (screen atlas &key callback (encoding :utf8) bold-as-bright)
+(defun make-vt-handler (screen atlas &key callback (encoding :utf8) bold-as-bright
+                                         (cursor-style :block) cursor-blink)
   "Create a VT handler for SCREEN using ATLAS for codepoint mapping.
    CALLBACK is called for unhandled sequences: (funcall callback :type data).
    ENCODING is :utf8 (default) or :cp437 (for BBS/DOS compatibility).
    BOLD-AS-BRIGHT when T draws bold text of palette colours 0-7 in colours
    8-15, a setting of the terminal's that its rows are built under
-   (LEXTER-D125)."
+   (LEXTER-D125). CURSOR-STYLE, :BLOCK, :UNDERLINE, or :BAR, and
+   CURSOR-BLINK are the cursor the terminal is configured with, which the
+   screen starts with and DECSCUSR 0 and RIS restore (LEXTER-O87)."
   (let* ((cols (screen-cols screen))
          (tab-stops (%default-tab-stops cols))
          (handler (%make-vt-handler :screen screen
@@ -146,8 +153,11 @@
                                     :atlas atlas
                                     :callback callback
                                     :tab-stops tab-stops
-                                    :encoding encoding)))
+                                    :encoding encoding
+                                    :default-cursor-style cursor-style
+                                    :default-cursor-blink (and cursor-blink t))))
     (setf (style-table-bold-as-bright (screen-styles screen)) bold-as-bright)
+    (%set-cursor-shape handler cursor-style cursor-blink)
     ;; Create parser with our dispatch function
     (setf (vt-handler-parser handler)
           (cl-vt:make-vt-parser (lambda (parser action byte)
@@ -419,6 +429,9 @@
          (case byte
            (#x68 (handle-decset handler (param 0)))   ; h - DECSET
            (#x6C (handle-decrst handler (param 0))))) ; l - DECRST
+        ;; DECSCUSR (CSI Ps SP q), the cursor's style
+        ((and (equal intermediates '(#x20)) (= byte #x71))
+         (handle-decscusr handler (param 0 0)))
         ;; Standard CSI sequences
         (t
          (case byte
@@ -658,6 +671,9 @@
                                :styles (screen-styles primary)
                                :swatches (screen-swatches primary)
                                :palette (screen-palette primary)
+                               ;; The cursor as the host last set it
+                               :cursor-style (cursor-style primary)
+                               :cursor-blink (cursor-blink-p primary)
                                ;; Exactly viewport-sized, with no scrollback
                                :scrollback-enabled nil)))
         (setf (vt-handler-alt-screen handler) alt))))
@@ -705,12 +721,35 @@
     ;; The tab stops are rebuilt for the new width (LEXTER-D68)
     (setf (vt-handler-tab-stops handler) (%default-tab-stops new-cols))))
 
+(defun %set-cursor-shape (handler style blink)
+  "Give the cursor of every screen of HANDLER STYLE, :BLOCK, :UNDERLINE, or
+   :BAR, and make it blink when BLINK is true. A terminal has one cursor, so
+   its primary and alternate screens keep the same."
+  (dolist (screen (%handler-screens handler))
+    (set-cursor-style screen style)
+    (set-cursor-blink screen blink)))
+
+(defun handle-decscusr (handler ps)
+  "Handle DECSCUSR (CSI Ps SP q): 1 and 2 the block, 3 and 4 the underline, 5
+   and 6 the bar, the odd values blinking and the even steady (LEXTER-D143);
+   0 the cursor the terminal is configured with (LEXTER-O87). Other values
+   are ignored."
+  (case ps
+    (0 (%set-cursor-shape handler (vt-handler-default-cursor-style handler)
+                          (vt-handler-default-cursor-blink handler)))
+    ((1 2 3 4 5 6)
+     (%set-cursor-shape handler
+                        (case ps ((1 2) :block) ((3 4) :underline) (t :bar))
+                        (oddp ps)))))
+
 (defun handle-decset (handler mode)
   "Handle DECSET (CSI ? n h)."
   (let ((screen (vt-handler-screen handler)))
     (case mode
       (7    ; Autowrap
        (setf (vt-handler-autowrap handler) t))
+      (12   ; Start blinking the cursor (LEXTER-D143)
+       (%set-cursor-shape handler (cursor-style screen) t))
       (25   ; Cursor visible
        (when *debug-vt*
          (format t "~&[DECSET] Cursor SHOWN~%"))
@@ -740,6 +779,8 @@
     (case mode
       (7    ; Autowrap off
        (setf (vt-handler-autowrap handler) nil))
+      (12   ; Stop blinking the cursor (LEXTER-D143)
+       (%set-cursor-shape handler (cursor-style screen) nil))
       (25   ; Cursor invisible
        (when *debug-vt*
          (format t "~&[DECRST] Cursor HIDDEN~%"))
@@ -1000,8 +1041,10 @@
     (set-cursor-position screen 0 0)
     ;; Reset scrolling region
     (set-scrolling-region screen 0 (1- (screen-rows screen)))
-    ;; Show cursor
+    ;; Show cursor, as the terminal is configured to draw it
     (set-cursor-visible screen t)
+    (%set-cursor-shape handler (vt-handler-default-cursor-style handler)
+                       (vt-handler-default-cursor-blink handler))
     ;; Reset tab stops
     (setf (vt-handler-tab-stops handler) (%default-tab-stops (screen-cols screen)))
     ;; Reset parser

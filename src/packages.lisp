@@ -227,6 +227,9 @@
            #:cursor-colour
            #:add-cursor
            #:cursor-phase-on-p
+           ;; Highlights (LEXTER-O88)
+           #:highlight-columns
+           #:add-highlight
            ;; Damage (LEXTER-D145)
            #:overlay-damage-state
            #:make-overlay-damage-state

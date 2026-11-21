@@ -485,3 +485,65 @@ still damage to another that has not (LEXTER-D145, LEXTER-D113)."
       (is (equal '((1 2)) (damage first)))
       (is (equal '((1 2)) (damage second)))
       (is (null (damage first))))))
+
+;;; ------------------------------------------------------------
+;;; Highlights  (LEXTER-D142, LEXTER-O88)
+;;; ------------------------------------------------------------
+
+(defun highlighted-cells (&optional (list *overlays*))
+  "The cells of LIST's fills, the instances that draw their background, as
+(col row) pairs in order."
+  (loop :for i :below (lexter/overlays:overlay-list-count list)
+        :for placement := (instance-placement i list)
+        :when (= 1 (getf placement :draws-background))
+          :collect (list (getf placement :x) (getf placement :y))))
+
+(def-test a-highlighted-cell-is-a-fill-under-its-own-text ()
+  "LEXTER-O88: a highlighted cell is two instances: a fill in the highlight's
+swatch, drawing its background and no glyphs, then a copy of the cell
+drawing its glyphs alone, in the cell's own swatch, so the text keeps its
+colours over the fill."
+  (with-clean-overlays ()
+    (lexter/grid:write-text-record *grid* 2 1 :glyph *cursor-g* :swatch 7 :palette-slot 3)
+    (is (equal '(0 1) (lexter/overlays:add-highlight *overlays* *grid* 2 1 2 1 :swatch 9)))
+    (let ((fill (instance-record 0))
+          (copy (instance-record 1)))
+      (is (equal '(0 9 0) (list (getf fill :glyph-count) (getf fill :swatch) (getf fill :palette-slot))))
+      (is (= 1 (getf (instance-placement 0) :draws-background)))
+      (is (equalp (lexter/manifests:overlay-record
+                   (lexter/overlays:overlay-list-instances *overlays*) 1)
+                  (let ((r (lexter/manifests:make-record-array 1)))
+                    (lexter/manifests:copy-records (lexter/grid:display-grid-records *grid*)
+                                                   (lexter/grid:cell-index *grid* 2 1) r 0 1)
+                    r)))
+      (is (= 7 (getf copy :swatch)))
+      (is (= 0 (getf (instance-placement 1) :draws-background))))))
+
+(def-test an-empty-cell-is-highlighted-by-its-fill-alone ()
+  "A highlighted cell with no glyphs, as a blank or invisible text, is the
+fill alone; its copy would draw nothing (LEXTER-O88)."
+  (with-clean-overlays ()
+    (is (= 2 (length (lexter/overlays:add-highlight *overlays* *grid* 0 0 1 0))))
+    (is (equal '((0 0) (1 0)) (highlighted-cells)))))
+
+(def-test a-run-wraps-between-its-bounds ()
+  "A run of cells wraps from the right bound to the left at each row's end,
+from its start to its end inclusive, whichever is given first, so that it
+can highlight within a pane (LEXTER-D142)."
+  (with-clean-overlays (:cols 8 :rows 4)
+    (lexter/overlays:add-highlight *overlays* *grid* 3 0 1 2 :left 1 :right 4)
+    (let ((forward (highlighted-cells)))
+      (is (equal '((3 0) (4 0) (1 1) (2 1) (3 1) (4 1) (1 2)) forward))
+      (lexter/overlays:clear-overlay-list *overlays*)
+      (lexter/overlays:add-highlight *overlays* *grid* 1 2 3 0 :left 1 :right 4)
+      (is (equal forward (highlighted-cells))))))
+
+(def-test a-run-takes-a-wide-character-whole ()
+  "A double-width character half inside a run is highlighted whole, at
+either end of the run, as a cursor covers both halves (LEXTER-D142,
+LEXTER-D126)."
+  (with-clean-overlays (:cols 8 :rows 1)
+    (lexter/surface:put-char *grid* 1 0 (code-char #x4E00))
+    (lexter/surface:put-char *grid* 4 0 (code-char #x4E00))
+    (lexter/overlays:add-highlight *overlays* *grid* 2 0 4 0)
+    (is (equal '((1 0) (2 0) (3 0) (4 0) (5 0)) (highlighted-cells)))))

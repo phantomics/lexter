@@ -714,8 +714,8 @@ void main() {
   "Add to OVERLAYS instances over GRID, as %RECORD-DRAWING-GRID wrote it with
    swatches A and B, that exercise the overlay pass (LEXTER-D93): block
    cursors, glyph cursors, instances placed in pixels with and without their
-   background, instances over one another, and instances past the grid's
-   edges."
+   background, instances over one another, a highlight, and instances past
+   the grid's edges."
   (let* ((atlas (lexter/grid:display-grid-atlas grid))
          (records (lexter/grid:display-grid-records grid))
          (cols (lexter/grid:display-grid-cols grid))
@@ -745,6 +745,9 @@ void main() {
       ;; One over another: a block cursor, then an underline cursor over it
       (lexter/overlays:add-record-overlay overlays records (index 9 0) 9 1 :draws-background t)
       (lexter/overlays:add-glyph-cursor overlays grid 9 1 (glyph :underline) :swatch b :ink-slot 3)
+      ;; A highlight, a fill in swatch B under the text in its own colours,
+      ;; across the end of row 1 and the start of row 2
+      (lexter/overlays:add-highlight overlays grid 14 1 3 2 :swatch b)
       ;; Past the right and bottom edges
       (lexter/overlays:add-record-overlay overlays records (index 7 0)
                                           (- (* cols cw) (floor cw 2)) (- (* rows ch) 4)

@@ -181,6 +181,58 @@
                            (list (glyph-at (first cells) :hollow))))))))))
 
 ;;; --------------------------------------------------------------------------
+;;; Highlights (LEXTER-D142, LEXTER-O88)
+;;; --------------------------------------------------------------------------
+
+(defun highlight-columns (grid start-col start-row end-col end-row row left right)
+  "The first and last columns of ROW of GRID that a run of cells from
+   START-COL, START-ROW to END-COL, END-ROW covers, wrapping between the
+   columns LEFT and RIGHT, or NIL when it covers none of ROW. A double-width
+   character half inside the run is taken whole."
+  (when (<= start-row row end-row)
+    (let ((from (max left (if (= row start-row) start-col left)))
+          (to (min right (if (= row end-row) end-col right))))
+      (when (<= from to)
+        (when (and (plusp from) (continuation-p grid from row))
+          (decf from))
+        (when (and (< (1+ to) (display-grid-cols grid)) (wide-left-p grid to row))
+          (incf to))
+        (values from to)))))
+
+(defun add-highlight (list grid start-col start-row end-col end-row
+                      &key (swatch 0) (palette-slot 0) (left 0)
+                           (right (1- (display-grid-cols grid))))
+  "Add to LIST a highlight over the run of cells of GRID from START-COL,
+   START-ROW to END-COL, END-ROW, in either order, wrapping from RIGHT to
+   LEFT at each row's end: a double-width character half inside it is taken
+   whole (LEXTER-D142). Each cell is two instances: a fill in the background,
+   slot 0, of SWATCH in PALETTE-SLOT, drawing its background, then a copy of
+   the cell drawing its glyphs alone, so that the text keeps its own colours
+   over the fill (LEXTER-O88); a cell with no glyphs is the fill alone.
+   Returns the instances' indices."
+  (when (or (> start-row end-row) (and (= start-row end-row) (> start-col end-col)))
+    (rotatef start-col end-col)
+    (rotatef start-row end-row))
+  (let ((fill (make-record-array 1))
+        (copy (make-record-array 1))
+        (records (display-grid-records grid))
+        (indices '()))
+    (write-plain-record fill 0 :swatch swatch :palette-slot palette-slot)
+    (loop :for row :from (max 0 start-row) :to end-row
+          :do (multiple-value-bind (from to)
+                  (highlight-columns grid start-col start-row end-col end-row row left right)
+                (when from
+                  (loop :for col :from from :to to
+                        :for index := (cell-index grid col row)
+                        :do (push (add-record-overlay list fill 0 col row :draws-background t)
+                                  indices)
+                            (when (and (eq (record-format records index) :plain)
+                                       (record-topmost-layer records index))
+                              (copy-records records index copy 0 1)
+                              (push (add-record-overlay list copy 0 col row) indices))))))
+    (nreverse indices)))
+
+;;; --------------------------------------------------------------------------
 ;;; Temporary blinking (LEXTER-D147, LEXTER-D148)
 ;;; --------------------------------------------------------------------------
 

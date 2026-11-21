@@ -8,7 +8,7 @@ language:      en
 status:        Draft
 provenance:
   assistant:   opencode
-  session:     "Phase 4, step 1: the overlay instance and the list (2026-11-21)"
+  session:     "Phase 4, step 1: the overlay instance and the list (2026-11-21); step 2: the overlay pass (2026-11-21)"
 relates-to:
   - LEXTER-0027
   - LEXTER-0017
@@ -17,6 +17,8 @@ relates-to:
 decisions:
   - LEXTER-DRAFT-overlay-list-log-D1
   - LEXTER-DRAFT-overlay-list-log-D2
+  - LEXTER-DRAFT-overlay-list-log-D3
+  - LEXTER-DRAFT-overlay-list-log-D4
 ---
 
 # The Overlay List (Phase 4): Development Log
@@ -131,19 +133,21 @@ Choices made while building:
 
 - **`src/manifests.lisp`:**
   - `+overlay-bytes+`, the enumeration `overlay-unit`, and the manifest
-    `overlay-placement`;
+    `src/manifests.lisp:overlay-placement@aab0e8a`;
   - overlay arrays: `make-overlay-array`, `overlay-array-count`, the macros
     `write-overlay-placement` and `read-overlay-placement`,
-    `copy-record-to-overlay`, and `overlay-record`, which copies an
-    instance's record out;
-  - `overlay-invariant-violations`, the invariants of the record and of
-    the placement.
+    `copy-record-to-overlay`, and `src/manifests.lisp:overlay-record@aab0e8a`,
+    which copies an instance's record out;
+  - `src/manifests.lisp:overlay-invariant-violations@aab0e8a`, the
+    invariants of the record and of the placement.
 - **`src/overlays.lisp`**, new:
   - the list: `make-overlay-list`, `clear-overlay-list`, and
-    `add-record-overlay`, which places a record in cells or pixels, with
-    or without its background;
-  - the cursors: `cursor-cells`, `exchange-for-cursor`, `add-block-cursor`,
-    `cursor-glyph`, and `add-glyph-cursor`.
+    `src/overlays.lisp:add-record-overlay@aab0e8a`, which places a record in
+    cells or pixels, with or without its background;
+  - the cursors: `cursor-cells`,
+    `src/overlays.lisp:exchange-for-cursor@aab0e8a`,
+    `src/overlays.lisp:add-block-cursor@aab0e8a`, `cursor-glyph`, and
+    `src/overlays.lisp:add-glyph-cursor@aab0e8a`.
 - **`src/packages.lisp`** defines `lexter/overlays` and exports the overlay
   arrays from `lexter/manifests`; **`lexter.asd`** loads the new file after
   the surfaces.
@@ -151,7 +155,8 @@ Choices made while building:
 ### Tests
 
 A new suite, `overlays`, in `tests/test-overlays.lisp`, has 8 tests, with a
-fixture, `with-clean-overlays`, that binds a fresh atlas, grid, and list:
+fixture, `tests/helpers.lisp:with-clean-overlays@aab0e8a`, that binds a fresh
+atlas, grid, and list:
 
 - the architecture's worked record of a block cursor over the underlined g,
   byte for byte, which Phase 3's step 1 left for Phase 4;
@@ -196,12 +201,190 @@ Table: Files changed by step 1.
 
 ## Outstanding Work
 
-- **The overlay pass,** step 2: nothing draws the list yet.
+- **The overlay pass.** Done in step 2 (the update below).
 - **The panes' instances** and the compositor's list at each frame, with
   the cursors of step 3 (LEXTER-DRAFT-overlay-list-log-D1).
 - **A hollow block over a double-width character** is two outlined cells,
-  each with its own box, rather than one box over both. A wide outline, or
-  masks that open the inner edges, may follow with step 3.
+  each with its own box, rather than one box over both. The steward does
+  not count it a problem for now; the options are examined at the end of
+  step 2 (2026-11-21).
 - **Double-size lines'** four cursor instances, with DEC double-size lines.
+- **Code references.** Done: the references above are pinned to `aab0e8a`,
+  the commit that holds this step.
+
+## Update 2026-11-21 — Step 2: the overlay pass
+
+Step 2 draws the overlay list over the composed grid, in a second instanced
+call of the grid's own program:
+- **The placement.** Each instance is a record and its placement, read as
+  three `uvec4` attributes. The vertex shader places it in cells, or in the
+  font's pixels scaled as cells are (LEXTER-D146).
+- **The fragment shader** is the grid's procedure of Drawing a Pixel. A
+  pixel that no layer covers is discarded when the instance draws no
+  background, so the grid shows through (LEXTER-D93).
+- **Uploads.** The list is uploaded whole at every frame.
+- **Checked.** The test rig's reference composes the list over the grid in
+  list order, and agrees with the GPU at every pixel, on the NVIDIA driver
+  and on llvmpipe (LEXTER-D130).
+
+Nothing yet gives the renderer a list, so the screen draws as before; the
+panes' cursors come in step 3.
+
+### Problem
+
+Step 1 made instances that nothing drew. The grid's program placed each
+instance by its instance number and drew every pixel of a cell, so it could
+neither place an instance anywhere nor leave a pixel to what lies beneath.
+
+### Design Decisions
+
+The decisions are the architecture's and the plan's: LEXTER-D93,
+LEXTER-D105, LEXTER-D110, LEXTER-D130, and LEXTER-D146. The steward settled
+LEXTER-O85, in two parts, before this step was built.
+
+### LEXTER-DRAFT-overlay-list-log-D3 — The grid and the overlay list share one program
+
+**Status:** Proposed
+
+**Context:** LEXTER-O85 asks whether the grid and the overlay list share one
+shader program. The overlay pass decodes records with the grid's procedure
+of Drawing a Pixel (LEXTER-D93); it differs in where an instance is placed,
+and in that it may leave uncovered pixels to what lies beneath.
+
+**Decision:** One vertex shader and one fragment shader draw both. A uniform
+says which draw it is: for the grid, a cell's place follows from its
+instance number and every cell draws its background; for the overlay list,
+the place and the flags come from a third `uvec4` attribute, the
+instance's words 8–11.
+
+**Alternatives:**
+- Two programs, the grid's vertex shader kept as it is and the overlay
+  pass given its own, both linking one fragment source built from a shared
+  string. Not chosen: two programs to link and two sets of uniforms to keep
+  in step, where one program puts both draws through the code the test
+  rig's check covers.
+
+### LEXTER-DRAFT-overlay-list-log-D4 — The overlay list is uploaded whole at every frame
+
+**Status:** Proposed
+
+**Context:** The compositor builds the overlay list afresh at each frame
+(LEXTER-DRAFT-overlay-list-log-D1). A cursor is one or two instances of 48
+bytes.
+
+**Decision:** The renderer uploads the list's instances whole at every
+frame that has any, in one buffer call. It is to be revisited if
+highlights over long runs make it costly.
+
+**Alternatives:**
+- Upload only when the list changes, keeping a copy of what was uploaded.
+  Not chosen: a comparison and a copy to save a buffer call of a few hundred
+  bytes, and a copy that could go stale.
+
+Choices made while building:
+
+- **The placement in the shader.** x and y are sign-extended from the low
+  and high halves of word 8. In cells, the instance's top left is its
+  position times the cell's size on screen; in pixels, its position times
+  the pixel scale, the cell's size on screen over its size in the atlas.
+- **Covered.** The fragment shader notes whether the topmost covering
+  layer's ink slot was taken; a record of another format covers nothing. In
+  the grid every cell draws its background, so nothing in it is discarded.
+- **No blending.** A pixel of an instance is written or discarded, never
+  mixed, as the grid's are (LEXTER-D110).
+- **The grid's uniform is set at every draw,** so that the grid is never
+  drawn with the overlay flag left set.
+- **The reference's second value.** `reference-pixel-slot` also says
+  whether a layer covers the pixel, which the check needs to leave an
+  uncovered pixel of an instance without background to what lies beneath.
+
+### The pass, checked
+
+`check-record-drawing` now draws an overlay list over its grid of records,
+and its reference composes the list over the grid, instance by instance in
+list order. The list holds:
+- block cursors: the worked record over the underlined g, the two halves of
+  the wide glyph, and a blinking cell, so that both blink phases differ;
+- glyph cursors, drawing no background: the hollow block in palette slot 1,
+  the underline over text, and the bar over an empty cell;
+- an instance placed in the font's pixels with its background, across four
+  cells, and one without, partly past the grid's left edge;
+- a block, then an underline cursor over it, so that the order shows;
+- an instance past the right and bottom edges.
+
+Every pixel agrees at pixel scale 1, 12,288 pixels, and at scale 2, 49,152,
+in both blink phases, on the NVIDIA driver and on llvmpipe. A reference
+made to draw every instance's background, and a shader made never to
+discard, are each caught at the cell where the underline cursor lies over
+the block, so the comparison is not vacuous.
+
+### Wide cursors, examined
+
+The steward asked for the options for cursors over double-width characters
+to be examined at the end of this step. An image of the cursors drawn by the
+pass, at pixel scale 3 in Unifont, shows:
+- **the block** over 一 as one block of two cells, as LEXTER-D93 intends;
+- **the underline** as one line across both halves;
+- **the hollow block** as two boxes side by side, which over 一 reads as 田;
+- **the bar,** which is drawn in each cell a character covers, would stand
+  in the middle of a wide character as well as at its left.
+
+The options are set out for the steward in this update's Outstanding Work.
+
+### Implementation
+
+- **`src/shaders.lisp`:** `+cell-vert+` reads the placement at location 3
+  and the uniform `u_overlay`; `+cell-frag+` discards an uncovered pixel of
+  an instance that draws no background.
+- **`src/renderer.lisp`:** a second vertex array of 48-byte instances,
+  `%make-overlay-vao`; `render-frame` takes `:overlays` and draws them
+  after the grid through `%draw-overlays`, which uploads the list whole.
+- **`src/test-rig.lisp`:** `reference-pixel-slot` returns whether a layer
+  covers the pixel; `%record-drawing-overlays` makes the list; and
+  `check-record-drawing` composes it over the grid.
+
+### Tests
+
+The pass needs GL, so it is checked in the test rig rather than the suite,
+as the grid's shader is (LEXTER-D130). The suite is unchanged.
+
+### Verification
+
+- **The suite.** `(asdf:test-system :lexter)` runs 698 checks: 690 pass and
+  the same 8 fail.
+- **The pass,** checked as above on both drivers and at both scales.
+- **The fixtures.** The grid's pixels are unchanged by the shared program:
+  `tools/check-fixtures.lisp` matches every checksum and GPU store on the
+  pinned llvmpipe and on the NVIDIA driver, and every cell checksum with no
+  display.
+- **The demo and the live terminal** run without error.
+- **The other test systems.** `lexter/mouse-tests` passes, 32 checks;
+  `lexter/origin-tests` gives its same 23 passes and 28 failures.
+- **Loading.** Every system loads with the same style warnings as before.
+
+### Files
+
+Table: Files changed by step 2.
+
+| File | Action | Description |
+|---|---|---|
+| `src/shaders.lisp` | Modified | The overlay's placement, and the discard of uncovered pixels |
+| `src/renderer.lisp` | Modified | The overlay vertex array and the second draw |
+| `src/test-rig.lisp` | Modified | The reference's covered pixels, and the overlays in the check |
+
+### Outstanding Work
+
+- **The panes' cursors** in the compositor's list, step 3.
+- **Wide cursors,** with step 3. The options were to leave the hollow block
+  as two boxes; to add a wide outlined block; and to draw the bar in the
+  left half of a wide character only. The steward chose the last two
+  (2026-11-21):
+  - **A wide outlined block,** a generated glyph of two atlas columns,
+    whose halves name its first and second columns as a font's wide glyph
+    does (LEXTER-D126). LEXTER-D89 gives no generated positions for it, so
+    it amends LEXTER-D89; positions 7, which is reserved, and 8, line style
+    0 with no flags, which is never used, are proposed.
+  - **The bar in the left half only,** at the character's leading edge, a
+    rule of the cursor's code alone.
 - **Code references.** The update's references name files and functions
   without a revision; they are pinned once it is committed.

@@ -12,7 +12,7 @@ approved-by:   Andrew Sengul
 reviewed:      2026-11-21
 provenance:
   assistant:   opencode
-  session:     "Phase 4 plan: the overlay list, cursors, and temporary blinking (2026-11-21); LEXTER-O84 resolved with step 1 (2026-11-21)"
+  session:     "Phase 4 plan: the overlay list, cursors, and temporary blinking (2026-11-21); LEXTER-O84 resolved with step 1, LEXTER-O85 with step 2 (2026-11-21)"
 relates-to:
   - LEXTER-0017
   - LEXTER-0016
@@ -436,6 +436,11 @@ that the grid's draw fills with constants, would keep one shader to check.
 Two programs sharing a fragment function would keep the grid's vertex
 shader as it is. Separately: the list is small, so it may be uploaded whole
 at each frame, or only when it changes.
+
+**Resolution:** 2026-11-21 — accepted, recorded at the steward's direction:
+one program draws both, a uniform saying which draw it is, and the list is
+uploaded whole at every frame
+([LEXTER-DRAFT-overlay-list-log](Log.OverlayList.md), step 2).
 
 ### LEXTER-O86 — What colour are the underline, bar, and hollow cursors?
 

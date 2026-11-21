@@ -226,6 +226,8 @@ Table: Decision, open-question, and memo records in the LEXTER namespace.
 | [LEXTER-DRAFT-mouse-reporting-D7](Log.MouseReporting.md#lexter-draft-mouse-reporting-d7--redirect-captures-the-pointer-too) | Decision | Redirect captures the pointer too | Proposed | LEXTER-DRAFT-mouse-reporting |
 | [LEXTER-DRAFT-overlay-list-log-D1](Log.OverlayList.md#lexter-draft-overlay-list-log-d1--the-compositor-builds-one-overlay-list-at-each-frame) | Decision | The compositor builds one overlay list at each frame | Proposed | LEXTER-DRAFT-overlay-list-log |
 | [LEXTER-DRAFT-overlay-list-log-D2](Log.OverlayList.md#lexter-draft-overlay-list-log-d2--the-list-holds-48-byte-instances-as-lexter-d93-lays-them-out) | Decision | The list holds 48-byte instances, as LEXTER-D93 lays them out | Proposed | LEXTER-DRAFT-overlay-list-log |
+| [LEXTER-DRAFT-overlay-list-log-D3](Log.OverlayList.md#lexter-draft-overlay-list-log-d3--the-grid-and-the-overlay-list-share-one-program) | Decision | The grid and the overlay list share one program | Proposed | LEXTER-DRAFT-overlay-list-log |
+| [LEXTER-DRAFT-overlay-list-log-D4](Log.OverlayList.md#lexter-draft-overlay-list-log-d4--the-overlay-list-is-uploaded-whole-at-every-frame) | Decision | The overlay list is uploaded whole at every frame | Proposed | LEXTER-DRAFT-overlay-list-log |
 | [LEXTER-O1](Log.EncodingRanges.md#lexter-o1--where-utf-8-is-decoded-relative-to-cl-vt) | Open question | Where UTF-8 is decoded relative to cl-vt | — | LEXTER-0009 |
 | [LEXTER-O2](Plan.CompassMigration.md#lexter-o2--which-documents-are-numbered-first) | Open question | Which documents are numbered first | — | LEXTER-0011 |
 | [LEXTER-O3](Plan.CompassMigration.md#lexter-o3--a-compiled-readme) | Open question | A compiled README | — | LEXTER-0011 |

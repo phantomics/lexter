@@ -121,3 +121,11 @@ no blink phase."
                             (sb-introspect:function-lambda-list
                              #'lexter/model:flush-to-display))
                     :test #'string=)))
+
+(def-test drawing-a-pixel-has-one-implementation-in-lisp ()
+  "LEXTER-D191: the test rig's reference, which followed Drawing a Pixel in
+Lisp beside the shader, is folded into the CPU renderer, so that Lexter has
+one Lisp implementation of the procedure, against which the rig checks the
+GPU."
+  (is (null (find-symbol "REFERENCE-PIXEL-SLOT" '#:lexter/test)))
+  (is-true (fboundp 'lexter/cpu-renderer:pixel-slot)))

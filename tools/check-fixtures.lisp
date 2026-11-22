@@ -10,6 +10,8 @@
 ;;;;
 ;;;; With no display, only the cell checksums are checked; on another driver,
 ;;;; the pixel checksums are compared as a check of that driver (LEXTER-D112).
+;;;; First, in any setting, each font's atlas is checked to give the CPU
+;;;; renderer the same glyph pixels as the GPU's texture (LEXTER-D189).
 ;;;;
 ;;;; The fixtures are .ptyb blobs (LEXTER-0010); the checksums are literals
 ;;;; here, kept apart from the blobs, two for each fixture in each font:
@@ -145,6 +147,18 @@ differs is reported as that driver's disagreement."
                       (test-pixels (fixture-path name) pixels :cells cells))
                     (format t "~&~a ~8a pixels #x~16,'0X  ~d swatches match the GPU~%"
                             (pathname-name font) name pixels (check-gpu-stores))))))))
+
+(defun check-glyphs (font)
+  "Check that the packing of FONT's atlas, in the fixtures' column count, gives
+the CPU renderer the ink the GPU's texture holds at every pixel
+(LEXTER/TEST:CHECK-GLYPH-PIXELS, LEXTER-D189)."
+  (let ((atlas (lexter/atlas:pack-atlas (list (lexter/pcf:load-pcf font))
+                                        :cols (getf *config* :atlas-cols))))
+    (format t "~&~a glyph pixels: ~d agree with the texture~%"
+            (pathname-name font) (check-glyph-pixels atlas))))
+
+(dolist (entry *fonts*)
+  (check-glyphs (first entry)))
 
 (dolist (entry *fonts*)
   (check-cells (first entry) (rest entry)))

@@ -425,6 +425,45 @@
              (atlas-position-pixels atlas))
     (values tex-data tex-w tex-h)))
 
+;;; --------------------------------------------------------------------------
+;;; Glyph pixels without GL (LEXTER-0030, the CPU renderer)
+;;; --------------------------------------------------------------------------
+;;;
+;;; The CPU renderer reads a glyph's pixels from the packing, by its atlas
+;;; position, rather than from the texture the GPU samples, so that no image is
+;;; built for an atlas (LEXTER-D189). The texture is blitted from the same
+;;; pixels (%ATLAS-TEXTURE-DATA), so both renderers read the same ink.
+
+(defun glyph-pixels (atlas position)
+  "The pixels of the cell's worth of glyph at POSITION of ATLAS, as three
+   values: the glyph's pixel array, row-major, 0 or 255 for each pixel, or
+   NIL when the position holds none; the array's stride, a row's pixels; and
+   the column of the array at which the cell begins. A narrow glyph is its
+   own array, one cell wide. A wide glyph is kept at its first position, two
+   cells wide: its first position reads the array from column 0, and the
+   position after it, which the right half of a double-width character names
+   (LEXTER-D126), from column one cell along, as the texture holds it."
+  (let* ((table (atlas-position-pixels atlas))
+         (cell-w (atlas-cell-width atlas))
+         (pixels (gethash position table)))
+    (cond (pixels
+           (values pixels (if (atlas-glyph-wide-p atlas position) (* 2 cell-w) cell-w) 0))
+          ((and (plusp position) (atlas-glyph-wide-p atlas (1- position)))
+           (values (gethash (1- position) table) (* 2 cell-w) cell-w))
+          (t (values nil cell-w 0)))))
+
+(defun glyph-ink (pixels stride offset x y)
+  "1 where pixel X, Y of a cell's worth of glyph, as GLYPH-PIXELS gives it,
+   is inked, and 0 elsewhere: a value above 127, as the shader takes one above
+   one half (LEXTER-D110). A pixel beyond the array, as the texture's blit
+   leaves it, is not inked."
+  (declare (type (or null (simple-array (unsigned-byte 8) (*))) pixels)
+           (type fixnum stride offset x y))
+  (if pixels
+      (let ((index (+ (* y stride) offset x)))
+        (if (and (< index (length pixels)) (> (aref pixels index) 127)) 1 0))
+      0))
+
 (defun upload-atlas (atlas)
   "Upload ATLAS's glyph pixels as its GL texture, creating the texture if ATLAS
    has none yet. Needs a current GL context. Signals an error if the texture

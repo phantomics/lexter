@@ -43,6 +43,8 @@
            #:atlas-rows
            #:atlas-glyph-index
            #:atlas-glyph-wide-p
+           #:glyph-pixels
+           #:glyph-ink
            #:atlas-width-policy
            ;; Generated glyphs, by name and by position (LEXTER-D89)
            #:+generated-glyph-base+

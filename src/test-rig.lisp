@@ -48,6 +48,8 @@
            ;; The GPU's stores
            #:check-gpu-stores
            #:check-integer-texture-buffers
+           ;; Glyph pixels without GL (LEXTER-0030)
+           #:check-glyph-pixels
            ;; The shader against the manifests (LEXTER-D130)
            #:reference-pixel-slot
            #:check-record-drawing))
@@ -581,6 +583,36 @@ void main() {
                              (floor i 4) (mod i 4) (aref data i) (aref got i))))))
            (glfw:destroy-window win)))
     (glfw:terminate)))
+
+;;; --------------------------------------------------------------------------
+;;; Glyph pixels without GL (LEXTER-0030)
+;;; --------------------------------------------------------------------------
+
+(defun check-glyph-pixels (atlas)
+  "Compare, for every cell of ATLAS's texture, the ink the GPU samples there
+   with the ink the CPU renderer reads from the packing for that atlas
+   position (LEXTER/ATLAS:GLYPH-PIXELS, LEXTER-D189): positions holding a
+   glyph, the second columns of wide glyphs, and positions holding none.
+   Needs no GL. Returns the number of pixels compared, or signals an error
+   naming the first that differs."
+  (multiple-value-bind (tex tex-w tex-h) (lexter/atlas::%atlas-texture-data atlas)
+    (let* ((cw (lexter/atlas:atlas-cell-width atlas))
+           (ch (lexter/atlas:atlas-cell-height atlas))
+           (cols (lexter/atlas:atlas-cols atlas))
+           (rows (floor tex-h ch))
+           (compared 0))
+      (dotimes (position (* cols rows) compared)
+        (multiple-value-bind (pixels stride offset) (lexter/atlas:glyph-pixels atlas position)
+          (let ((left (* (mod position cols) cw))
+                (top (* (floor position cols) ch)))
+            (dotimes (y ch)
+              (dotimes (x cw)
+                (let ((gpu (if (> (aref tex (+ (* (+ top y) tex-w) left x)) 127) 1 0))
+                      (cpu (lexter/atlas:glyph-ink pixels stride offset x y)))
+                  (unless (= gpu cpu)
+                    (error "Atlas position ~d, pixel ~d,~d: the texture has ~d, the ~
+                            packing ~d." position x y gpu cpu))
+                  (incf compared))))))))))
 
 ;;; --------------------------------------------------------------------------
 ;;; The shader against the manifests (LEXTER-D130)

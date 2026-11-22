@@ -258,3 +258,40 @@ so that side by side they draw one box around two cells
           (is-true (every (lambda (col) (and (ink position col 0) (ink position col (1- h))))
                           (loop :for c :below w :collect c))
                    "position ~d's top and bottom edges" position))))))
+
+;;; ------------------------------------------------------------
+;;; Glyph pixels without GL  (LEXTER-0030, LEXTER-D189)
+;;; ------------------------------------------------------------
+
+(def-test the-packing-gives-the-ink-the-texture-holds ()
+  "LEXTER-D189: the CPU renderer reads each glyph's pixels from the packing by
+its atlas position, and at every pixel of every cell of the texture the GPU
+samples, glyph or empty, and in atlases of several column counts, it finds
+the same ink."
+  (dolist (cols '(16 3 2))
+    (let ((atlas (make-test-atlas :cols cols)))
+      (is (= (* (lexter/atlas:atlas-cols atlas) (lexter/atlas:atlas-rows atlas)
+                *test-cell-width* *test-cell-height*)
+             (lexter/test:check-glyph-pixels atlas))
+          "an atlas of ~d columns" cols))))
+
+(def-test the-right-half-of-a-wide-glyph-is-read-one-cell-along ()
+  "The right half of a double-width character names the position after its
+glyph's (LEXTER-D126); the packing keeps the glyph at its first position, two
+cells wide, so the position after reads the same pixels from one cell along."
+  (let* ((atlas (make-test-atlas))
+         (position (glyph atlas #x4E00)))
+    (multiple-value-bind (left left-stride left-offset) (lexter/atlas:glyph-pixels atlas position)
+      (multiple-value-bind (right right-stride right-offset)
+          (lexter/atlas:glyph-pixels atlas (1+ position))
+        (is (eq left right))
+        (is (= (* 2 *test-cell-width*) left-stride right-stride))
+        (is (equal (list 0 *test-cell-width*) (list left-offset right-offset)))))))
+
+(def-test a-position-with-no-glyph-has-no-ink ()
+  "An atlas position that holds no glyph, as reserved position 63 holds none,
+has no ink at any pixel."
+  (let ((atlas (make-test-atlas)))
+    (multiple-value-bind (pixels stride offset) (lexter/atlas:glyph-pixels atlas 63)
+      (is (null pixels))
+      (is (zerop (lexter/atlas:glyph-ink pixels stride offset 0 0))))))

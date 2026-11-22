@@ -41,6 +41,7 @@ Table: Documents in the LEXTER namespace.
 | [LEXTER-0029](Log.DenseCellModel.md) | The Dense Cell Model (Phase 3): Development Log | Log | project | Implemented | — |
 | [LEXTER-0030](Plan.CPURenderer.md) | The CPU Renderer (Phase 5): Development Plan | Plan | project | Accepted | — |
 | [LEXTER-DRAFT-cell-field-format](Survey.CellFieldFormat.md) | Cell Field Format: Survey | Survey | component | Deprecated | renderer |
+| [LEXTER-DRAFT-cpu-renderer-log](Log.CPURenderer.md) | The CPU Renderer (Phase 5): Development Log | Log | project | Draft | — |
 | [LEXTER-DRAFT-data-structures-1e](Spec.DataStructures1e.md) | Data Structures, First Edition: Specification | Spec | project | Deprecated | — |
 | [LEXTER-DRAFT-handler-fixes](Log.HandlerFixes.md) | Host Input, the Scrolling Region, and Terminal Modes: Development Log | Log | project | Draft | — |
 | [LEXTER-DRAFT-mouse-reporting](Log.MouseReporting.md) | Mouse Reporting: Development Log | Log | component | Draft | vt |
@@ -247,6 +248,7 @@ Table: Decision, open-question, and memo records in the LEXTER namespace.
 | [LEXTER-D196](Plan.CPURenderer.md#lexter-d196--the-renderer-is-made-fast-enough-for-its-uses-and-no-faster-yet) | Decision | The renderer is made fast enough for its uses, and no faster yet | Accepted | LEXTER-0030 |
 | [LEXTER-D197](Plan.CPURenderer.md#lexter-d197--the-fixtures-tool-hands-a-disagreement-to-a-function) | Decision | The fixtures' tool hands a disagreement to a function | Accepted | LEXTER-0030 |
 | [LEXTER-DRAFT-cell-model-D20](Arch.CellModel.md#lexter-draft-cell-model-d20--the-outlined-block-has-halves-at-positions-7-and-8-for-a-double-width-character) | Decision | The outlined block has halves at positions 7 and 8, for a double-width character | Proposed | LEXTER-0016 |
+| [LEXTER-DRAFT-cpu-renderer-log-D1](Log.CPURenderer.md#lexter-draft-cpu-renderer-log-d1--glyph-pixels-are-read-from-the-packing-by-position) | Decision | Glyph pixels are read from the packing, by position | Proposed | LEXTER-DRAFT-cpu-renderer-log |
 | [LEXTER-DRAFT-mouse-reporting-D1](Log.MouseReporting.md#lexter-draft-mouse-reporting-d1--coordinates-are-pane-content-relative) | Decision | Coordinates are pane-content-relative | Proposed | LEXTER-DRAFT-mouse-reporting |
 | [LEXTER-DRAFT-mouse-reporting-D2](Log.MouseReporting.md#lexter-draft-mouse-reporting-d2--drag-capture) | Decision | Drag capture | Proposed | LEXTER-DRAFT-mouse-reporting |
 | [LEXTER-DRAFT-mouse-reporting-D3](Log.MouseReporting.md#lexter-draft-mouse-reporting-d3--cell-granularity-motion) | Decision | Cell-granularity motion | Proposed | LEXTER-DRAFT-mouse-reporting |

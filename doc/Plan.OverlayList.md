@@ -16,7 +16,7 @@ provenance:
 relates-to:
   - LEXTER-0017
   - LEXTER-0016
-  - LEXTER-DRAFT-dense-cell-model
+  - LEXTER-0029
   - LEXTER-0014
 decisions:
   - LEXTER-D142
@@ -56,7 +56,7 @@ This document plans Phase 4 of the cell-model revision
 LEXTER-D105, drawn by a pass of its own over the composed grid, with cursors
 as its first use. It assumes the record of the cell-model architecture
 ([LEXTER-0016](Arch.CellModel.md)) as Phase 3 built it
-([LEXTER-DRAFT-dense-cell-model](Log.DenseCellModel.md)), and the overlay
+([LEXTER-0029](Log.DenseCellModel.md)), and the overlay
 instance that LEXTER-D93 specifies. It adds two things the cell-model plan
 does not name: cursor styles that a host can choose, and a cursor that blinks
 for a while after activity and then rests solid.

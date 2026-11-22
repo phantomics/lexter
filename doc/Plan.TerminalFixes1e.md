@@ -311,7 +311,7 @@ than the receive buffer does is LEXTER-O43.
 - **Built:** the screen is sized from its geometry. Phase 3 of the
   cell-model revision made the 3270 screen a Lexter screen of its columns
   and rows (LEXTER-D128;
-  [LEXTER-DRAFT-dense-cell-model](Log.DenseCellModel.md), step 5;
+  [LEXTER-0029](Log.DenseCellModel.md), step 5;
   `src/tn3270/screen.lisp:make-tn3270-screen@76ea0b6`).
 - **Not yet built:** negotiation and record framing. Their reproduction
   tests still fail:

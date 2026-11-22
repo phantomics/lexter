@@ -453,7 +453,7 @@ cell.
 
 **Resolution:** 2026-11-21 — accepted, recorded at the steward's direction:
 repaired by Phase 3 of the cell-model revision
-([LEXTER-DRAFT-dense-cell-model](Log.DenseCellModel.md)):
+([LEXTER-0029](Log.DenseCellModel.md)):
 - The screen no longer keeps layered cells; step 2 removes them.
 - Layers are written through the API's surfaces, which write each cell's
   record whole, so a cleared layer leaves the grid and a new swatch is kept,
@@ -573,7 +573,7 @@ frame records with a small IAC state machine like the telnet client's.
 **Resolution:** 2026-11-21 — accepted, recorded at the steward's direction.
 Each of its three parts is repaired where it belongs:
 - **The screen's geometry** is repaired by Phase 3 of the cell-model
-  revision ([LEXTER-DRAFT-dense-cell-model](Log.DenseCellModel.md), step 5).
+  revision ([LEXTER-0029](Log.DenseCellModel.md), step 5).
   The 3270 screen is a Lexter screen made from its columns and rows
   (`src/tn3270/screen.lisp:make-tn3270-screen@76ea0b6`), as
   `tests/test-tn3270.lisp:screen-is-sized-from-its-geometry@76ea0b6` shows.
@@ -786,7 +786,7 @@ delete the dirty bits and the docstring's claim.
 
 **Resolution:** 2026-11-21 — accepted, recorded at the steward's direction:
 repaired by Phase 3 of the cell-model revision
-([LEXTER-DRAFT-dense-cell-model](Log.DenseCellModel.md)):
+([LEXTER-0029](Log.DenseCellModel.md)):
 - The grid's dirty bits and its rebuilt instances are gone. The grid's
   array of records is the upload buffer, and each row carries a change
   stamp (LEXTER-D113).

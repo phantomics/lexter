@@ -1,5 +1,5 @@
 ---
-id:            LEXTER-DRAFT-dense-cell-model
+id:            LEXTER-0029
 title:         "The Dense Cell Model (Phase 3): Development Log"
 genre:         Log
 scope:         project
@@ -22,27 +22,27 @@ relates-to:
   - LEXTER-0014
   - LEXTER-0010
 decisions:
-  - LEXTER-DRAFT-dense-cell-model-D1
-  - LEXTER-DRAFT-dense-cell-model-D2
-  - LEXTER-DRAFT-dense-cell-model-D3
-  - LEXTER-DRAFT-dense-cell-model-D4
-  - LEXTER-DRAFT-dense-cell-model-D5
-  - LEXTER-DRAFT-dense-cell-model-D6
-  - LEXTER-DRAFT-dense-cell-model-D7
-  - LEXTER-DRAFT-dense-cell-model-D8
-  - LEXTER-DRAFT-dense-cell-model-D9
-  - LEXTER-DRAFT-dense-cell-model-D10
-  - LEXTER-DRAFT-dense-cell-model-D11
-  - LEXTER-DRAFT-dense-cell-model-D12
-  - LEXTER-DRAFT-dense-cell-model-D13
-  - LEXTER-DRAFT-dense-cell-model-D14
-  - LEXTER-DRAFT-dense-cell-model-D15
-  - LEXTER-DRAFT-dense-cell-model-D16
-  - LEXTER-DRAFT-dense-cell-model-D17
-  - LEXTER-DRAFT-dense-cell-model-D18
-  - LEXTER-DRAFT-dense-cell-model-D19
-  - LEXTER-DRAFT-dense-cell-model-D20
-  - LEXTER-DRAFT-dense-cell-model-D21
+  - LEXTER-D168
+  - LEXTER-D169
+  - LEXTER-D170
+  - LEXTER-D171
+  - LEXTER-D172
+  - LEXTER-D173
+  - LEXTER-D174
+  - LEXTER-D175
+  - LEXTER-D176
+  - LEXTER-D177
+  - LEXTER-D178
+  - LEXTER-D179
+  - LEXTER-D180
+  - LEXTER-D181
+  - LEXTER-D182
+  - LEXTER-D183
+  - LEXTER-D184
+  - LEXTER-D185
+  - LEXTER-D186
+  - LEXTER-D187
+  - LEXTER-D188
 cites:
   - title:    "SpecOps Manifest Reference"
     locator:  "SpecOps repository (~/src/lisp/specops), doc/Ref.Manifest.md, SPECOPS-0007, release 0.2.3: defmanifest, defenum, masques, :case, marshal, unmarshal, patches, records at an index, selective reads, checks"
@@ -347,16 +347,16 @@ step was built:
   and four tests of LEXTER-O27 did. Layers belong to the API's surfaces,
   which arrive in step 4 (LEXTER-D124). The tests are retired, and their
   invariants return as tests of surfaces.
-  Recorded as LEXTER-DRAFT-dense-cell-model-D1.
+  Recorded as LEXTER-D168.
 - **A full style table gives the default style.** Style ids are 16 bits, so
   a terminal holds at most 65,536 styles. Styles are never freed in Phase 3,
   since LEXTER-D118 leaves freeing to the packing of history. Once the table
   is full it interns nothing, and new text takes style 0.
-  Recorded as LEXTER-DRAFT-dense-cell-model-D2.
+  Recorded as LEXTER-D169.
 - **OSC 133 is not parsed yet.** The terminal row's prompt kind is kept
   through scrolling and history, and is always 0 for now. The line size
   stays 0 until DEC double-size lines are built (LEXTER-D114).
-  Recorded as LEXTER-DRAFT-dense-cell-model-D3.
+  Recorded as LEXTER-D170.
 - **The soft wrap follows xterm.** Autowrap sets it, and so does a wide
   character that wraps early because it cannot begin in the last column.
   Several things clear it:
@@ -367,7 +367,7 @@ step was built:
   - a row cleared whole, by scrolling or by inserting or deleting lines.
 
   Cursor movement leaves it alone, as in xterm.
-  Recorded as LEXTER-DRAFT-dense-cell-model-D4.
+  Recorded as LEXTER-D171.
 
 Choices made while building:
 
@@ -578,23 +578,23 @@ and LEXTER-D126. The steward settled four more before this step was built:
     ink, which colours the same pixels;
   - other masks and blink are not drawn until step 6.
 
-  Recorded as LEXTER-DRAFT-dense-cell-model-D5.
+  Recorded as LEXTER-D172.
 - **The first edition's writers, over records.** The function pane, the
   workspace's decorations, the 3270 pane, and the demo keep writing
   through `set-simple-cell`, `set-cell-layer`, and their companions, which
   now write records. A transparent side maps as LEXTER-D86 has it: `:bg` is
   a selector of 0, `:fg` a selector of 1, and `:none` on layer 0 gives the
   cell its background slot. Steps 4 and 5 move these writers to records.
-  Recorded as LEXTER-DRAFT-dense-cell-model-D6.
+  Recorded as LEXTER-D173.
 - **Stamps on the grid now, on screens later.** The grid's rows carry
   change stamps. A screen keeps its dirty bits while the flush is their
   only reader.
-  Recorded as LEXTER-DRAFT-dense-cell-model-D7.
+  Recorded as LEXTER-D174.
 - **The underline from the font's ascent.** The single underline, atlas
   position 9, is drawn from the font's ascent: one row below the baseline,
   max(1, cell height ÷ 16) thick, kept inside the cell. The PCF loader does
   not read the XLFD properties that LEXTER-D89 would place it by.
-  Recorded as LEXTER-DRAFT-dense-cell-model-D8.
+  Recorded as LEXTER-D175.
 
 Choices made while building:
 
@@ -782,23 +782,23 @@ step was built:
   with text cells beside them and a change stamp for each row, written only
   through the API. A function pane owns one, which its render function
   writes and its flush copies into the composed grid.
-  Recorded as LEXTER-DRAFT-dense-cell-model-D9.
+  Recorded as LEXTER-D176.
 - **Decorators write the composed grid through the API.** The grid keeps
   no text, so chrome is not copyable text. A surface for chrome can follow
   if chrome needs text.
-  Recorded as LEXTER-DRAFT-dense-cell-model-D10.
+  Recorded as LEXTER-D177.
 - **A surface's text cells carry style 0.** The record alone says how a cell
   looks, and the text serves selection, copying, search, and screen
   readers.
-  Recorded as LEXTER-DRAFT-dense-cell-model-D11.
+  Recorded as LEXTER-D178.
 - **Debugging builds check records through a variable.** `*check-records*`
   is true when Lexter is compiled with the `:lexter-debug` feature, and the
   API checks every record it writes while it is true. Tests bind it.
-  Recorded as LEXTER-DRAFT-dense-cell-model-D12.
+  Recorded as LEXTER-D179.
 - **The layered API is removed now.** `set-cell-layer`, `set-cell-swatch`,
   `clear-cell-layers`, and `cell-layered-p` go. `set-simple-cell` and the
   cursor exchange stay for the 3270 pane until step 5.
-  Recorded as LEXTER-DRAFT-dense-cell-model-D13.
+  Recorded as LEXTER-D180.
 
 Choices made while building:
 
@@ -967,10 +967,10 @@ was built:
 - **Intensity styles a field's cells.** A non-display field's cells are
   written invisible, with their text kept, and an intensified field's are
   written bold.
-  Recorded as LEXTER-DRAFT-dense-cell-model-D14.
+  Recorded as LEXTER-D181.
 - **Background colours wait.** The extended attribute for background colour
   stays ignored.
-  Recorded as LEXTER-DRAFT-dense-cell-model-D15.
+  Recorded as LEXTER-D182.
 
 Choices made while building:
 
@@ -1134,15 +1134,15 @@ LEXTER-D130. The steward settled three more before this step was built:
   terminal draws in slot 0, the default palette, and its palette changes are
   not shown until a slot frees. This is an interim rule; what a full store
   does is the open LEXTER-O50.
-  Recorded as LEXTER-DRAFT-dense-cell-model-D16.
+  Recorded as LEXTER-D183.
 - **Panes with no palette draw in slot 0.** Function panes, chrome, and the
   3270 pane never change their palette, so they draw in slot 0 and take no
   slot.
-  Recorded as LEXTER-DRAFT-dense-cell-model-D17.
+  Recorded as LEXTER-D184.
 - **The shader is checked against a reference, pixel by pixel.** A Lisp
   reference of Drawing a Pixel decides every pixel of a grid of records, and
   the test rig compares it with the GPU's frame exactly.
-  Recorded as LEXTER-DRAFT-dense-cell-model-D18.
+  Recorded as LEXTER-D185.
 
 Choices made while building:
 
@@ -1345,17 +1345,17 @@ settled three more before this step was built:
   the tool keeps one table of both literals for each fixture. It checks every
   cell checksum with no display, then, where there is a display, every pixel
   checksum. The suite tests the checksum itself, in the in-memory font.
-  Recorded as LEXTER-DRAFT-dense-cell-model-D19.
+  Recorded as LEXTER-D186.
 - **Every driver is checked against the pinned one.** The tool names the
   driver it runs on. On a driver other than the pinned llvmpipe, a pixel
   checksum that differs is reported as that driver disagreeing with the
   pinned one. No fixture is authored on another driver.
-  Recorded as LEXTER-DRAFT-dense-cell-model-D20.
+  Recorded as LEXTER-D187.
 - **The fixtures fix the atlas's columns.** The terminal and the compositor
   take `:atlas-cols`, and the fixtures' configuration sets 256 for both
   fonts. Unifont then fits in a texture of about 2048 by 4200 pixels, within
   llvmpipe's limit and any current GPU's. Production still chooses its own.
-  Recorded as LEXTER-DRAFT-dense-cell-model-D21.
+  Recorded as LEXTER-D188.
 
 Choices made while building:
 
@@ -1561,27 +1561,27 @@ not say, or finds the plan's expectation wrong:
   every fixture whose cursor is shown.
 - **Stamps on screens** (LEXTER-D113). The grid's rows carry change stamps,
   but a screen keeps its dirty bits, as its flush is their only reader
-  (LEXTER-DRAFT-dense-cell-model-D7).
+  (LEXTER-D174).
 - **A full palette store** (LEXTER-D92). A terminal given no slot draws in
   slot 0, an interim rule while LEXTER-O50 is open
-  (LEXTER-DRAFT-dense-cell-model-D16).
+  (LEXTER-D183).
 - **The underline's place** (LEXTER-D89). It is placed from the font's
   ascent, as the PCF loader reads no XLFD properties
-  (LEXTER-DRAFT-dense-cell-model-D8).
+  (LEXTER-D175).
 - **The blink phase** (LEXTER-D94). It is the compositor's cursor clock, as
   the plan has it. Its interval, 0.5 seconds, is a slot of the compositor
   that no configuration sets yet.
 - **Line sizes** (LEXTER-D114). The manifests, the shader, and the shader's
   reference handle them, but no writer sets them. DEC double-size lines,
   and OSC 133's prompt kind, are not built
-  (LEXTER-DRAFT-dense-cell-model-D3).
+  (LEXTER-D170).
 - **Unchecked reads** (LEXTER-D130). The only path in Lisp that draws from
   records is the shader's reference, which reads checked. The paths that
   draw read unchecked from the CPU renderer of Phase 5.
 - **Freeing styles** (LEXTER-D118). Styles are never freed, and a full
-  style table gives style 0 (LEXTER-DRAFT-dense-cell-model-D2).
+  style table gives style 0 (LEXTER-D169).
 - **The 3270 pane** (LEXTER-D128). The pane ignores the background colour
-  attribute (LEXTER-DRAFT-dense-cell-model-D15). Erase/Write Alternate still
+  attribute (LEXTER-D182). Erase/Write Alternate still
   keeps the default geometry, and double-byte characters are not yet two
   cells (LEXTER-D117).
 - **Changed pixels.** The plan's Tensions and Risks expected every
@@ -1615,12 +1615,12 @@ in each step's update. Before each of steps 2 to 7 was built, the steward
 settled the choices the plan left open, 21 in all. They are recorded below
 in the order of the steps, each with status Proposed for the steward to
 accept in review, and each step's update names the records of its own. The
-alternatives of LEXTER-DRAFT-dense-cell-model-D16 to
-LEXTER-DRAFT-dense-cell-model-D21 are the options the steward was offered.
+alternatives of LEXTER-D183 to
+LEXTER-D188 are the options the steward was offered.
 Those of the earlier records are written from this Log's account of their
 steps.
 
-### LEXTER-DRAFT-dense-cell-model-D1 — The screen's layered cells are removed, and layers belong to surfaces
+### LEXTER-D168 — The screen's layered cells are removed, and layers belong to surfaces
 
 **Status:** Implemented
 
@@ -1640,7 +1640,7 @@ swatch, return as tests of surfaces in step 4.
 - Rewrite the four tests against the new screen. Not chosen: what they
   tested no longer exists in the screen.
 
-### LEXTER-DRAFT-dense-cell-model-D2 — A full style table gives the default style
+### LEXTER-D169 — A full style table gives the default style
 
 **Status:** Implemented
 
@@ -1662,7 +1662,7 @@ freed in Phase 3.
   the packing of history.
 - Signal an error. Rejected: a host's output must not stop the terminal.
 
-### LEXTER-DRAFT-dense-cell-model-D3 — OSC 133 and DEC double-size lines wait, and their fields stay 0
+### LEXTER-D170 — OSC 133 and DEC double-size lines wait, and their fields stay 0
 
 **Status:** Implemented
 
@@ -1685,7 +1685,7 @@ is always 0. The line size stays 0 until DEC double-size lines are built.
   chosen: the row's layout is its manifest's, and history must carry the
   fields from the start.
 
-### LEXTER-DRAFT-dense-cell-model-D4 — The soft wrap is set and cleared as xterm does it
+### LEXTER-D171 — The soft wrap is set and cleared as xterm does it
 
 **Status:** Implemented
 
@@ -1711,7 +1711,7 @@ Cursor movement leaves it alone.
 - Clear it when the cursor moves into the row. Not chosen: xterm leaves it,
   and following xterm is what LEXTER-D119 asks.
 
-### LEXTER-DRAFT-dense-cell-model-D5 — Records are drawn through the first edition's renderer until step 6
+### LEXTER-D172 — Records are drawn through the first edition's renderer until step 6
 
 **Status:** Implemented
 
@@ -1739,7 +1739,7 @@ Step 6 removes the adapter.
   Not chosen: two grids would be kept in step, and the writers of steps 4
   and 5 would have no records to write.
 
-### LEXTER-DRAFT-dense-cell-model-D6 — The first edition's writers write records until steps 4 and 5 replace them
+### LEXTER-D173 — The first edition's writers write records until steps 4 and 5 replace them
 
 **Status:** Implemented
 
@@ -1762,7 +1762,7 @@ Steps 4 and 5 move the writers to the API and the model.
 - Leave those writers a grid of their own until they move. Rejected: there
   is one composed grid (LEXTER-D107).
 
-### LEXTER-DRAFT-dense-cell-model-D7 — Change stamps go on the grid's rows now, and on screens later
+### LEXTER-D174 — Change stamps go on the grid's rows now, and on screens later
 
 **Status:** Implemented
 
@@ -1780,7 +1780,7 @@ screens come when partial redraw, or a second reader, needs them.
   reader, a dirty bit and a stamp say the same thing, and the flush's paths
   would change for no gain yet.
 
-### LEXTER-DRAFT-dense-cell-model-D8 — The single underline is placed from the font's ascent
+### LEXTER-D175 — The single underline is placed from the font's ascent
 
 **Status:** Implemented
 
@@ -1798,7 +1798,7 @@ XLFD properties waits for the loader to read them.
 - The cell's bottom row. Not chosen: it places the line by the cell rather
   than by the text's baseline.
 
-### LEXTER-DRAFT-dense-cell-model-D9 — A surface is records, text cells, and change stamps
+### LEXTER-D176 — A surface is records, text cells, and change stamps
 
 **Status:** Implemented
 
@@ -1819,7 +1819,7 @@ copies into the composed grid.
   an application says how a cell looks, which a style cannot always say,
   as masks and selectors show.
 
-### LEXTER-DRAFT-dense-cell-model-D10 — Decorators write the composed grid through the API
+### LEXTER-D177 — Decorators write the composed grid through the API
 
 **Status:** Implemented
 
@@ -1836,7 +1836,7 @@ screen readers come to need its text.
   nothing yet reads chrome's text, and it would add a surface for every
   pane.
 
-### LEXTER-DRAFT-dense-cell-model-D11 — A surface's text cells carry style 0
+### LEXTER-D178 — A surface's text cells carry style 0
 
 **Status:** Implemented
 
@@ -1853,7 +1853,7 @@ and screen readers.
   than a style can, so the style would be partial, and each surface would
   need a style table of its own.
 
-### LEXTER-DRAFT-dense-cell-model-D12 — Debugging builds check every record the API writes, through a variable
+### LEXTER-D179 — Debugging builds check every record the API writes, through a variable
 
 **Status:** Implemented
 
@@ -1870,7 +1870,7 @@ it writes. Tests bind it, so the suite checks records in any build.
 - A feature alone, read when the code is compiled. Not chosen: the suite
   could not turn the checks on without recompiling Lexter.
 
-### LEXTER-DRAFT-dense-cell-model-D13 — The first edition's layered API is removed in step 4
+### LEXTER-D180 — The first edition's layered API is removed in step 4
 
 **Status:** Implemented
 
@@ -1887,7 +1887,7 @@ step 5.
   they would be a second way to write layers, without halves, that nothing
   needs.
 
-### LEXTER-DRAFT-dense-cell-model-D14 — A 3270 field's intensity styles its cells
+### LEXTER-D181 — A 3270 field's intensity styles its cells
 
 **Status:** Implemented
 
@@ -1905,7 +1905,7 @@ text kept, and an intensified field's are written bold.
   the field asks for, and how bold is drawn belongs to the presentation
   rules (LEXTER-D125).
 
-### LEXTER-DRAFT-dense-cell-model-D15 — The 3270 background colour attribute stays ignored
+### LEXTER-D182 — The 3270 background colour attribute stays ignored
 
 **Status:** Implemented
 
@@ -1921,7 +1921,7 @@ background.
   to a step whose aim is to change the pane's model, not what the pane
   shows.
 
-### LEXTER-DRAFT-dense-cell-model-D16 — A terminal given no palette slot draws in slot 0, while LEXTER-O50 is open
+### LEXTER-D183 — A terminal given no palette slot draws in slot 0, while LEXTER-O50 is open
 
 **Status:** Implemented
 
@@ -1941,7 +1941,7 @@ slot frees. This is an interim rule, until LEXTER-O50 is settled.
   slots before falling back. Not chosen for this step: it is a decision of
   the architecture, to be made apart from building the allocator.
 
-### LEXTER-DRAFT-dense-cell-model-D17 — Panes that never change their palette draw in slot 0
+### LEXTER-D184 — Panes that never change their palette draw in slot 0
 
 **Status:** Implemented
 
@@ -1957,7 +1957,7 @@ gained control of its palette.
 - Every pane takes a slot from the allocator. Not chosen: all panes would
   be treated alike, at the cost of slots that hold the default palette.
 
-### LEXTER-DRAFT-dense-cell-model-D18 — The shader is checked against a Lisp reference, pixel by pixel
+### LEXTER-D185 — The shader is checked against a Lisp reference, pixel by pixel
 
 **Status:** Implemented
 
@@ -1976,7 +1976,7 @@ the CPU renderer (LEXTER-D111).
   the full comparison to Phase 5. Not chosen: a fault at a pixel not
   chosen, such as one in a mask's reach or a magnified half, would pass.
 
-### LEXTER-DRAFT-dense-cell-model-D19 — The fixtures' cell checksums are checked in the fixtures' tool
+### LEXTER-D186 — The fixtures' cell checksums are checked in the fixtures' tool
 
 **Status:** Implemented
 
@@ -1997,7 +1997,7 @@ suite tests the checksum itself, in the in-memory font.
   files from outside the repository, and a fixture's two literals would
   live in two files.
 
-### LEXTER-DRAFT-dense-cell-model-D20 — Pixel checksums are compared on any driver, against the pinned llvmpipe's
+### LEXTER-D187 — Pixel checksums are compared on any driver, against the pinned llvmpipe's
 
 **Status:** Implemented
 
@@ -2016,7 +2016,7 @@ another driver.
   tool under `xvfb-run`. Not chosen: the developer's GPU would go
   unchecked, though today it agrees.
 
-### LEXTER-DRAFT-dense-cell-model-D21 — The fixtures fix the atlas's column count at 256
+### LEXTER-D188 — The fixtures fix the atlas's column count at 256
 
 **Status:** Implemented
 
@@ -2093,15 +2093,15 @@ All that the phase leaves, by where it goes.
 
 **Phase 6, partial redraw:**
 - drawing by damage, from the stamps and clock masks;
-- stamps on screens (LEXTER-DRAFT-dense-cell-model-D7);
+- stamps on screens (LEXTER-D174);
 - copying surfaces by stamp, if the copies are measured to cost.
 
 **Later Formats:** formats beyond the plain format, in the manifests and
 the shader, and the line styles beyond the single underline.
 
 **The steward's:**
-- accepting or revising LEXTER-DRAFT-dense-cell-model-D1 to
-  LEXTER-DRAFT-dense-cell-model-D21, and this Log's review and numbering;
+- accepting or revising LEXTER-D168 to
+  LEXTER-D188, and this Log's review and numbering;
 - LEXTER-O50, what a full palette store does;
 - the status of the terminal-fixes plan's LEXTER-D72, whose geometry step 5
   repairs. Done: LEXTER-D72 records its progress (2026-11-21);
@@ -2111,13 +2111,13 @@ the shader, and the line styles beyond the single underline.
 
 **Not yet built:**
 - OSC 133, and DEC double-size lines
-  (LEXTER-DRAFT-dense-cell-model-D3);
+  (LEXTER-D170);
 - the underline from XLFD properties
-  (LEXTER-DRAFT-dense-cell-model-D8);
+  (LEXTER-D175);
 - freeing styles, with the packing of history (LEXTER-D118);
 - for the 3270 pane, background colours, the character set attribute,
   Erase/Write Alternate's geometry, and double-byte characters;
-- chrome as text (LEXTER-DRAFT-dense-cell-model-D10);
+- chrome as text (LEXTER-D177);
 - a configuration for the blink interval (LEXTER-D94).
 
 **Elsewhere:**

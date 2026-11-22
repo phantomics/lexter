@@ -17,7 +17,7 @@ relates-to:
   - LEXTER-0027
   - LEXTER-0017
   - LEXTER-0016
-  - LEXTER-DRAFT-dense-cell-model
+  - LEXTER-0029
 decisions:
   - LEXTER-D149
   - LEXTER-D150

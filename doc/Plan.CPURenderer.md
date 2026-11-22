@@ -18,7 +18,7 @@ relates-to:
   - LEXTER-0016
   - LEXTER-0027
   - LEXTER-0028
-  - LEXTER-DRAFT-dense-cell-model
+  - LEXTER-0029
   - LEXTER-0010
 decisions:
   - LEXTER-DRAFT-cpu-renderer-D1
@@ -53,7 +53,7 @@ LEXTER-D111, which draws grids of records and their overlay lists as the GPU
 draws them, and the comparison of the two renderers on every fixture of
 LEXTER-D112. It assumes the record of the cell-model architecture
 ([LEXTER-0016](Arch.CellModel.md)) as Phase 3 built it
-([LEXTER-DRAFT-dense-cell-model](Log.DenseCellModel.md)), and the overlay
+([LEXTER-0029](Log.DenseCellModel.md)), and the overlay
 list of Phase 4 ([LEXTER-0028](Log.OverlayList.md)). It is shaped so that
 the font selector, which shows many fonts at once, each at its own cell size,
 in a window of its own, can be built on it without changing it.

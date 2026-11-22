@@ -67,6 +67,12 @@
   (cursor-activity (make-hash-table :test 'eq))
   (cursor-places (make-hash-table :test 'eq))
   (focus-holder nil)
+  ;; The palette store kept for frames drawn on the CPU when the caller asks
+  ;; for it, and each slot's owner and generation as last copied
+  ;; (LEXTER-DRAFT-cpu-renderer-log-D3); NIL until then
+  (palette-cache nil)
+  (palette-cache-owners nil)
+  (palette-cache-generations nil)
   ;; The steady clock of blinking text (LEXTER-D94, LEXTER-D148)
   (cursor-blink-on t :type boolean)
   (cursor-blink-time 0.0 :type single-float)
@@ -810,6 +816,64 @@ new context current, so the atlas/renderer GL objects belong to it."
           (when (and palette slot (plusp slot) (not (assoc slot palettes)))
             (push (cons slot palette) palettes)))))
     (sort palettes #'< :key #'car)))
+
+(defun compositor-palette-store (comp &key cache)
+  "A palette store's bytes holding the palettes COMP's active workspace draws
+   in: slot 0 the default palette, and each pane's palette in its slot, in a
+   store of as many slots as COMP's allocator hands out (LEXTER-D195).
+   Without CACHE the store is built afresh from COMPOSITOR-PALETTES. With
+   CACHE, COMP keeps one store, and copies into it only the palettes whose
+   slot holds another owner's palette or an older generation, as the GPU's
+   uploads are decided (LEXTER/SWATCHES:RECORD-PALETTE-SLOT), so that a
+   caller drawing many frames, as the font selector will, builds nothing
+   when nothing changes (LEXTER-DRAFT-cpu-renderer-log-D3)."
+  (let ((slots (lexter/swatches:palette-slot-count (compositor-palette-slots comp))))
+    (if (not cache)
+        (let ((store (lexter/cpu-renderer:make-palette-store :slots slots)))
+          (loop :for (slot . palette) :in (compositor-palettes comp)
+                :when (< slot slots)
+                  :do (lexter/cpu-renderer:set-palette-store-slot store slot palette))
+          store)
+        (let ((store (compositor-palette-cache comp))
+              (ws (active-workspace comp)))
+          (unless (and store (= slots (lexter/cpu-renderer:palette-store-slots store)))
+            (setf store (lexter/cpu-renderer:make-palette-store :slots slots)
+                  (compositor-palette-cache comp) store
+                  (compositor-palette-cache-owners comp) (make-array slots :initial-element nil)
+                  (compositor-palette-cache-generations comp)
+                  (make-array slots :initial-element nil)))
+          (when ws
+            (dolist (pane (workspace-panes ws))
+              (multiple-value-bind (palette generation slot) (pane-palette pane)
+                (when (and palette slot (< 0 slot slots)
+                           (lexter/swatches:record-palette-slot
+                            (compositor-palette-cache-owners comp)
+                            (compositor-palette-cache-generations comp)
+                            slot palette generation))
+                  (lexter/cpu-renderer:set-palette-store-slot store slot palette)))))
+          store))))
+
+(defun compositor-render-cpu (comp &key blink-off cache-palettes)
+  "Compose COMP's active workspace, as COMPOSITOR-COMPOSE does, and draw its
+   display grid and overlay list with the CPU renderer into a fresh image of
+   the window's size, at COMP's pixel scale, laid out as COMPOSITOR-CAPTURE's
+   is (LEXTER-D111, LEXTER-D193). Needs no GL, so it serves a compositor
+   without a window. BLINK-OFF is the blink phase, on by default, as capture
+   draws it. CACHE-PALETTES keeps the palette store from frame to frame,
+   copying only the palettes that changed (COMPOSITOR-PALETTE-STORE); by
+   default it is built afresh."
+  (compositor-compose comp)
+  (let* ((scale (compositor-pixel-scale comp))
+         (atlas (compositor-atlas comp))
+         (entry (lexter/cpu-renderer:make-entry (compositor-display comp) atlas
+                                                :overlays (compositor-overlays comp)
+                                                :scale scale)))
+    (lexter/cpu-renderer:render-entries
+     (list entry) (compositor-swatch-store comp)
+     (compositor-palette-store comp :cache cache-palettes)
+     :width (* (compositor-cols comp) (lexter/atlas:atlas-cell-width atlas) scale)
+     :height (* (compositor-rows comp) (lexter/atlas:atlas-cell-height atlas) scale)
+     :blink-off blink-off)))
 
 (defun compositor-capture (comp)
   "Render COMP's active workspace into the offscreen buffer and return it as an

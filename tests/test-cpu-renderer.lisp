@@ -232,3 +232,137 @@ it was (LEXTER-D190)."
                                                                :displaced-to image)
                           0 row-0)))
       (is (equal '(0 0 0 0) (cell-columns image 0 2 0))))))
+
+;;; ------------------------------------------------------------
+;;; Entries  (LEXTER-D190)
+;;; ------------------------------------------------------------
+
+(def-test entries-are-drawn-in-list-order ()
+  "Entries are drawn in list order, so where two overlap the later is drawn
+over the earlier (LEXTER-D190)."
+  (with-clean-cpu-render (:cols 1 :rows 1)
+    (let ((other (lexter/grid:make-display-grid :cols 1 :rows 1 :atlas *atlas*)))
+      (write-cell 0 0 '((:layer :glyph 1 :ink-slot 1)))
+      (lexter/surface:put-cell other 0 0 '((:layer :glyph 1 :ink-slot 2)) :swatch *swatch*)
+      (let ((image (lexter/cpu-renderer:render-entries
+                    (list (lexter/cpu-renderer:make-entry *grid* *atlas*)
+                          (lexter/cpu-renderer:make-entry other *atlas* :x 2))
+                    *store* *palettes*)))
+        (is (equal (list 6 6) (list (array-dimension image 1) (array-dimension image 0))))
+        (is (equal (slot-colour 1) (pixel image 1 0)))
+        (is (equal (slot-colour 2) (pixel image 2 0)))
+        (is (equal (slot-colour 2) (pixel image 5 0)))))))
+
+(def-test each-entry-has-its-own-atlas-origin-and-scale ()
+  "Each entry is drawn with its own atlas, at its own origin and scale, so
+that fonts of different cell sizes are drawn side by side in one image, as
+the font selector will draw them; the image is made just large enough for
+them, black where none is drawn (LEXTER-D189, LEXTER-D190)."
+  (with-clean-cpu-render (:cols 1 :rows 1)
+    (let* ((large (make-test-atlas :fonts (list (make-test-font :cell-width 6 :cell-height 8))))
+           (other (lexter/grid:make-display-grid :cols 1 :rows 1 :atlas large)))
+      (write-cell 0 0 '((:layer :glyph 1 :ink-slot 1)))
+      (lexter/surface:put-cell other 0 0 '((:layer :glyph 3 :ink-slot 1)) :swatch *swatch*)
+      (let ((image (lexter/cpu-renderer:render-entries
+                    (list (lexter/cpu-renderer:make-entry *grid* *atlas* :scale 2)
+                          (lexter/cpu-renderer:make-entry other large :x 10 :y 1))
+                    *store* *palettes*)))
+        ;; The first: 4 by 6 pixels at scale 2; the second: 6 by 8 at 10, 1
+        (is (equal (list 16 12) (list (array-dimension image 1) (array-dimension image 0))))
+        (is (equal (slot-colour 1) (pixel image 7 11)))
+        (is (equal '(0 0 0) (pixel image 8 0)))
+        (is (equal (slot-colour 1) (pixel image 11 8)))
+        (is (equal (slot-colour 0) (pixel image 12 8)))
+        (is (equal '(0 0 0) (pixel image 10 0)))))))
+
+(def-test an-entry-s-spans-redraw-its-rows-alone ()
+  "An entry's spans redraw the rows they name into an image drawn before,
+leaving the rest of it as it was (LEXTER-D190)."
+  (with-clean-cpu-render (:cols 1 :rows 2)
+    (let* ((entry (lexter/cpu-renderer:make-entry *grid* *atlas*))
+           (image (lexter/cpu-renderer:render-entries (list entry) *store* *palettes*)))
+      (write-cell 0 0 '((:layer :glyph 1 :ink-slot 1)))
+      (write-cell 0 1 '((:layer :glyph 1 :ink-slot 1)))
+      (setf (lexter/cpu-renderer:entry-rows entry) '((1 1)))
+      (lexter/cpu-renderer:render-entries (list entry) *store* *palettes* :image image)
+      (is (not (equal (slot-colour 1) (pixel image 0 0))))
+      (is (equal (slot-colour 1) (pixel image 0 *test-cell-height*))))))
+
+;;; ------------------------------------------------------------
+;;; A compositor's frame without GL  (LEXTER-D111)
+;;; ------------------------------------------------------------
+
+(def-test a-terminal-without-a-window-is-drawn-on-the-cpu ()
+  "A terminal without a window composes its screen and draws it with the CPU
+renderer, in an image of its window's size: its text in its own palette slot,
+a colour the host changed by OSC 4 included, and its cursor over it
+(LEXTER-D111, LEXTER-D195)."
+  (with-clean-windowless-terminal (:cols 3 :rows 1)
+    (let ((handler (lexter/unix-term:unix-terminal-vt-handler *terminal*)))
+      (lexter/vt-handler:process-output
+       handler (octets (format nil "~c]4;1;rgb:00/ff/00~c" #\Esc (code-char 7)) (csi "31m") "A"))
+      (let* ((image (lexter/unix-term:terminal-render-cpu *terminal*))
+             (comp (lexter/unix-term:unix-terminal-compositor *terminal*))
+             (atlas (lexter/panes:compositor-atlas comp))
+             (position (glyph atlas #x41))
+             (cursor-x *test-cell-width*))
+        (is (equal (list (* 3 *test-cell-width*) *test-cell-height*)
+                   (list (array-dimension image 1) (array-dimension image 0))))
+        (multiple-value-bind (pixels stride offset) (lexter/atlas:glyph-pixels atlas position)
+          (dotimes (y *test-cell-height*)
+            (dotimes (x *test-cell-width*)
+              (when (= 1 (lexter/atlas:glyph-ink pixels stride offset x y))
+                (is (equal '(0 255 0) (pixel image x y)) "pixel ~d,~d of A" x y)))))
+        ;; The cursor, a block over the empty cell after A, draws the
+        ;; foreground there
+        (is (not (equal (pixel image cursor-x 0) (pixel image (* 2 *test-cell-width*) 0))))))))
+
+(def-test a-compositor-s-palette-store-holds-its-panes-palettes ()
+  "The palette store a compositor's CPU frame reads holds the default palette
+in slot 0 and each pane's palette in its slot, built from the panes when the
+frame is drawn (LEXTER-D195)."
+  (with-clean-windowless-terminal (:cols 3 :rows 1)
+    (let* ((comp (lexter/unix-term:unix-terminal-compositor *terminal*))
+           (pane (lexter/unix-term:unix-terminal-pane *terminal*))
+           (slot (lexter/panes:vt-pane-drawn-palette-slot pane))
+           (store (lexter/panes:compositor-palette-store comp))
+           (palette (lexter/model:screen-palette (lexter/unix-term:terminal-screen *terminal*))))
+      (is (plusp slot))
+      (is (equalp (lexter/swatches:make-default-palette) (subseq store 0 1024)))
+      (is (equalp palette (subseq store (* slot 1024) (* (1+ slot) 1024)))))))
+
+(def-test a-compositor-s-palette-store-is-built-afresh-by-default ()
+  "By default a compositor builds its palette store afresh for each frame
+drawn on the CPU, so that nothing is kept between frames
+(LEXTER-DRAFT-cpu-renderer-log-D3)."
+  (with-clean-windowless-terminal (:cols 3 :rows 1)
+    (let ((comp (lexter/unix-term:unix-terminal-compositor *terminal*)))
+      (is (not (eq (lexter/panes:compositor-palette-store comp)
+                   (lexter/panes:compositor-palette-store comp)))))))
+
+(def-test a-cached-palette-store-copies-only-what-changed ()
+  "Asked to cache, a compositor keeps one palette store from frame to frame,
+copying a pane's palette into it only when the slot holds another owner's
+palette or an older generation, as the GPU's uploads are decided; a frame
+drawn with it is the frame drawn without (LEXTER-DRAFT-cpu-renderer-log-D3)."
+  (with-clean-windowless-terminal (:cols 3 :rows 1)
+    (let* ((comp (lexter/unix-term:unix-terminal-compositor *terminal*))
+           (handler (lexter/unix-term:unix-terminal-vt-handler *terminal*))
+           (slot (lexter/panes:vt-pane-drawn-palette-slot
+                  (lexter/unix-term:unix-terminal-pane *terminal*)))
+           (byte (+ (* slot 1024) 4)))
+      (lexter/vt-handler:process-output handler (octets (csi "31m") "A"))
+      (is (equalp (lexter/unix-term:terminal-render-cpu *terminal*)
+                  (lexter/unix-term:terminal-render-cpu *terminal* :cache-palettes t)))
+      (let ((store (lexter/panes:compositor-palette-store comp :cache t)))
+        (is (eq store (lexter/panes:compositor-palette-store comp :cache t)))
+        ;; An unchanged palette is not copied again: a byte written into the
+        ;; kept store stays
+        (setf (aref store byte) 7)
+        (lexter/panes:compositor-palette-store comp :cache t)
+        (is (= 7 (aref store byte)))
+        ;; A palette the host changes is copied again
+        (lexter/vt-handler:process-output
+         handler (octets (format nil "~c]4;1;rgb:00/ff/00~c" #\Esc (code-char 7))))
+        (lexter/panes:compositor-palette-store comp :cache t)
+        (is (equal '(0 255 0) (coerce (subseq store byte (+ byte 3)) 'list)))))))

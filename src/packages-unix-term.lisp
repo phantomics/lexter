@@ -9,6 +9,7 @@
            #:make-terminal
            #:terminal-capture
            #:terminal-compose
+           #:terminal-render-cpu
            #:terminal-initialize-windowless
            #:terminal-start-recording
            #:terminal-stop-recording

@@ -251,7 +251,20 @@
            #:make-cell
            #:decode-cell
            #:pixel-slot
-           #:render-grid))
+           #:render-grid
+           ;; Entries (LEXTER-D190)
+           #:entry
+           #:make-entry
+           #:entry-grid
+           #:entry-atlas
+           #:entry-overlays
+           #:entry-x
+           #:entry-y
+           #:entry-scale
+           #:entry-rows
+           #:entry-right
+           #:entry-bottom
+           #:render-entries))
 
 (defpackage #:lexter/swatches
   (:use #:cl)
@@ -303,7 +316,8 @@
            #:palette-slot-count
            #:allocate-palette-slot
            #:release-palette-slot
-           #:palette-slot-owner))
+           #:palette-slot-owner
+           #:record-palette-slot))
 
 (defpackage #:lexter/shaders
   (:use #:cl)
@@ -315,7 +329,7 @@
   (:import-from #:lexter/swatches
                 #:+store-size+ #:+palette-entries+ #:make-default-palette
                 #:swatch-upload-records #:make-swatch-upload-records
-                #:plan-swatch-uploads #:+default-palette-slots+)
+                #:plan-swatch-uploads #:+default-palette-slots+ #:record-palette-slot)
   (:export #:make-renderer
            #:render-state
            #:render-state-atlas

@@ -389,3 +389,15 @@
 (defun palette-slot-owner (slots slot)
   "The owner of SLOT of SLOTS, or NIL when it is free."
   (aref (palette-slots-owners slots) slot))
+
+(defun record-palette-slot (owners generations slot owner generation)
+  "Record in OWNERS and GENERATIONS, vectors indexed by palette slot, that
+   SLOT holds OWNER's palette at GENERATION, and return true, unless it holds
+   it already, when return NIL and change nothing. It is the rule by which
+   both renderers decide whether a palette must be copied into a slot: the
+   GPU's uploads (UPLOAD-PALETTE) and the CPU renderer's kept palette store
+   (LEXTER-DRAFT-cpu-renderer-log-D3)."
+  (unless (and (eq owner (aref owners slot)) (eql generation (aref generations slot)))
+    (setf (aref owners slot) owner
+          (aref generations slot) generation)
+    t))

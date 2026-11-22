@@ -155,6 +155,8 @@
    #:make-paned-compositor
    #:compositor-capture
    #:compositor-compose
+   #:compositor-palette-store
+   #:compositor-render-cpu
    #:compositor-overlays
    #:compositor-build-overlays
    #:compositor-last-tick-time

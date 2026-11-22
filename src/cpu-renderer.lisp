@@ -261,3 +261,51 @@
                               cell-w cell-h scale palettes blink-off (= draws-background 1)
                               clip-top clip-bottom))))))))
     image))
+
+;;; --------------------------------------------------------------------------
+;;; Entries (LEXTER-D190)
+;;; --------------------------------------------------------------------------
+
+(defstruct (entry (:constructor make-entry (grid atlas &key overlays (x 0) (y 0) (scale 1) rows)))
+  "A grid of records and what it is drawn with: the atlas its records name
+   positions of (LEXTER-D189), the overlay list drawn over it, the image
+   pixel at which its first cell is drawn, its integer pixel scale, and the
+   spans of rows to draw, or NIL for every row (LEXTER-D190)."
+  grid
+  atlas
+  overlays
+  (x 0 :type fixnum)
+  (y 0 :type fixnum)
+  (scale 1 :type (integer 1))
+  rows)
+
+(defun entry-right (entry)
+  "The image column just beyond ENTRY's grid."
+  (+ (entry-x entry)
+     (* (lexter/grid:display-grid-cols (entry-grid entry))
+        (lexter/atlas:atlas-cell-width (entry-atlas entry))
+        (entry-scale entry))))
+
+(defun entry-bottom (entry)
+  "The image row just beyond ENTRY's grid."
+  (+ (entry-y entry)
+     (* (lexter/grid:display-grid-rows (entry-grid entry))
+        (lexter/atlas:atlas-cell-height (entry-atlas entry))
+        (entry-scale entry))))
+
+(defun render-entries (entries store palettes &key image width height blink-off)
+  "Draw ENTRIES, in list order, a later entry over an earlier one, into IMAGE,
+   or into a fresh black image of WIDTH by HEIGHT pixels, by default just
+   large enough for every entry (LEXTER-D190, LEXTER-D194). Each is drawn by
+   RENDER-GRID with its own atlas, origin, scale, overlays, and spans; every
+   entry reads swatches from STORE and colours from PALETTES, a palette
+   store's bytes (LEXTER-D195). BLINK-OFF is the blink phase. Returns the
+   image."
+  (let ((image (or image
+                   (make-image (or width (reduce #'max entries :key #'entry-right :initial-value 0))
+                               (or height (reduce #'max entries :key #'entry-bottom :initial-value 0))))))
+    (dolist (entry entries image)
+      (render-grid image (entry-grid entry) (entry-atlas entry) store palettes
+                   :overlays (entry-overlays entry)
+                   :x (entry-x entry) :y (entry-y entry) :scale (entry-scale entry)
+                   :blink-off blink-off :rows (entry-rows entry)))))

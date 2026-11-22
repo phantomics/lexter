@@ -211,14 +211,10 @@
    Returns T if upload occurred, NIL otherwise."
   (%check-palette-slot rs slot)
   (assert (plusp slot) () "Palette slot 0 holds the default palette and is not uploaded to")
-  (let ((owners (render-state-palette-owners rs))
-        (gens (render-state-palette-gens rs)))
-    (unless (and (eq owner (aref owners slot))
-                 (= generation (aref gens slot)))
-      (set-palette rs palette slot)
-      (setf (aref owners slot) owner
-            (aref gens slot) generation)
-      t)))
+  (when (record-palette-slot (render-state-palette-owners rs) (render-state-palette-gens rs)
+                             slot owner generation)
+    (set-palette rs palette slot)
+    t))
 
 ;;; --------------------------------------------------------------------------
 ;;; Swatches

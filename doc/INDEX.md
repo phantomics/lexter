@@ -39,8 +39,8 @@ Table: Documents in the LEXTER namespace.
 | [LEXTER-0027](Plan.OverlayList.md) | The Overlay List (Phase 4): Development Plan | Plan | project | Accepted | — |
 | [LEXTER-0028](Log.OverlayList.md) | The Overlay List (Phase 4): Development Log | Log | project | Implemented | — |
 | [LEXTER-0029](Log.DenseCellModel.md) | The Dense Cell Model (Phase 3): Development Log | Log | project | Implemented | — |
+| [LEXTER-0030](Plan.CPURenderer.md) | The CPU Renderer (Phase 5): Development Plan | Plan | project | Accepted | — |
 | [LEXTER-DRAFT-cell-field-format](Survey.CellFieldFormat.md) | Cell Field Format: Survey | Survey | component | Deprecated | renderer |
-| [LEXTER-DRAFT-cpu-renderer](Plan.CPURenderer.md) | The CPU Renderer (Phase 5): Development Plan | Plan | project | Accepted | — |
 | [LEXTER-DRAFT-data-structures-1e](Spec.DataStructures1e.md) | Data Structures, First Edition: Specification | Spec | project | Deprecated | — |
 | [LEXTER-DRAFT-handler-fixes](Log.HandlerFixes.md) | Host Input, the Scrolling Region, and Terminal Modes: Development Log | Log | project | Draft | — |
 | [LEXTER-DRAFT-mouse-reporting](Log.MouseReporting.md) | Mouse Reporting: Development Log | Log | component | Draft | vt |
@@ -237,16 +237,16 @@ Table: Decision, open-question, and memo records in the LEXTER namespace.
 | [LEXTER-D186](Log.DenseCellModel.md#lexter-d186--the-fixtures-cell-checksums-are-checked-in-the-fixtures-tool) | Decision | The fixtures' cell checksums are checked in the fixtures' tool | Implemented | LEXTER-0029 |
 | [LEXTER-D187](Log.DenseCellModel.md#lexter-d187--pixel-checksums-are-compared-on-any-driver-against-the-pinned-llvmpipes) | Decision | Pixel checksums are compared on any driver, against the pinned llvmpipe's | Implemented | LEXTER-0029 |
 | [LEXTER-D188](Log.DenseCellModel.md#lexter-d188--the-fixtures-fix-the-atlass-column-count-at-256) | Decision | The fixtures fix the atlas's column count at 256 | Implemented | LEXTER-0029 |
+| [LEXTER-D189](Plan.CPURenderer.md#lexter-d189--every-entrys-glyphs-come-from-a-packed-atlas) | Decision | Every entry's glyphs come from a packed atlas | Accepted | LEXTER-0030 |
+| [LEXTER-D190](Plan.CPURenderer.md#lexter-d190--an-entry-has-its-own-origin-and-pixel-scale-and-may-draw-some-rows-only) | Decision | An entry has its own origin and pixel scale, and may draw some rows only | Accepted | LEXTER-0030 |
+| [LEXTER-D191](Plan.CPURenderer.md#lexter-d191--the-test-rigs-reference-becomes-the-renderer) | Decision | The test rig's reference becomes the renderer | Accepted | LEXTER-0030 |
+| [LEXTER-D192](Plan.CPURenderer.md#lexter-d192--a-demo-shows-several-fonts-in-one-window-through-a-presenter-of-its-own) | Decision | A demo shows several fonts in one window, through a presenter of its own | Accepted | LEXTER-0030 |
+| [LEXTER-D193](Plan.CPURenderer.md#lexter-d193--the-image-is-laid-out-as-the-gpus-capture-is) | Decision | The image is laid out as the GPU's capture is | Accepted | LEXTER-0030 |
+| [LEXTER-D194](Plan.CPURenderer.md#lexter-d194--pixels-that-no-entry-covers-are-black) | Decision | Pixels that no entry covers are black | Accepted | LEXTER-0030 |
+| [LEXTER-D195](Plan.CPURenderer.md#lexter-d195--palettes-are-given-as-a-palette-stores-bytes) | Decision | Palettes are given as a palette store's bytes | Accepted | LEXTER-0030 |
+| [LEXTER-D196](Plan.CPURenderer.md#lexter-d196--the-renderer-is-made-fast-enough-for-its-uses-and-no-faster-yet) | Decision | The renderer is made fast enough for its uses, and no faster yet | Accepted | LEXTER-0030 |
+| [LEXTER-D197](Plan.CPURenderer.md#lexter-d197--the-fixtures-tool-hands-a-disagreement-to-a-function) | Decision | The fixtures' tool hands a disagreement to a function | Accepted | LEXTER-0030 |
 | [LEXTER-DRAFT-cell-model-D20](Arch.CellModel.md#lexter-draft-cell-model-d20--the-outlined-block-has-halves-at-positions-7-and-8-for-a-double-width-character) | Decision | The outlined block has halves at positions 7 and 8, for a double-width character | Proposed | LEXTER-0016 |
-| [LEXTER-DRAFT-cpu-renderer-D1](Plan.CPURenderer.md#lexter-draft-cpu-renderer-d1--every-entrys-glyphs-come-from-a-packed-atlas) | Decision | Every entry's glyphs come from a packed atlas | Accepted | LEXTER-DRAFT-cpu-renderer |
-| [LEXTER-DRAFT-cpu-renderer-D2](Plan.CPURenderer.md#lexter-draft-cpu-renderer-d2--an-entry-has-its-own-origin-and-pixel-scale-and-may-draw-some-rows-only) | Decision | An entry has its own origin and pixel scale, and may draw some rows only | Accepted | LEXTER-DRAFT-cpu-renderer |
-| [LEXTER-DRAFT-cpu-renderer-D3](Plan.CPURenderer.md#lexter-draft-cpu-renderer-d3--the-test-rigs-reference-becomes-the-renderer) | Decision | The test rig's reference becomes the renderer | Accepted | LEXTER-DRAFT-cpu-renderer |
-| [LEXTER-DRAFT-cpu-renderer-D4](Plan.CPURenderer.md#lexter-draft-cpu-renderer-d4--a-demo-shows-several-fonts-in-one-window-through-a-presenter-of-its-own) | Decision | A demo shows several fonts in one window, through a presenter of its own | Accepted | LEXTER-DRAFT-cpu-renderer |
-| [LEXTER-DRAFT-cpu-renderer-D5](Plan.CPURenderer.md#lexter-draft-cpu-renderer-d5--the-image-is-laid-out-as-the-gpus-capture-is) | Decision | The image is laid out as the GPU's capture is | Accepted | LEXTER-DRAFT-cpu-renderer |
-| [LEXTER-DRAFT-cpu-renderer-D6](Plan.CPURenderer.md#lexter-draft-cpu-renderer-d6--pixels-that-no-entry-covers-are-black) | Decision | Pixels that no entry covers are black | Accepted | LEXTER-DRAFT-cpu-renderer |
-| [LEXTER-DRAFT-cpu-renderer-D7](Plan.CPURenderer.md#lexter-draft-cpu-renderer-d7--palettes-are-given-as-a-palette-stores-bytes) | Decision | Palettes are given as a palette store's bytes | Accepted | LEXTER-DRAFT-cpu-renderer |
-| [LEXTER-DRAFT-cpu-renderer-D8](Plan.CPURenderer.md#lexter-draft-cpu-renderer-d8--the-renderer-is-made-fast-enough-for-its-uses-and-no-faster-yet) | Decision | The renderer is made fast enough for its uses, and no faster yet | Accepted | LEXTER-DRAFT-cpu-renderer |
-| [LEXTER-DRAFT-cpu-renderer-D9](Plan.CPURenderer.md#lexter-draft-cpu-renderer-d9--the-fixtures-tool-hands-a-disagreement-to-a-function) | Decision | The fixtures' tool hands a disagreement to a function | Accepted | LEXTER-DRAFT-cpu-renderer |
 | [LEXTER-DRAFT-mouse-reporting-D1](Log.MouseReporting.md#lexter-draft-mouse-reporting-d1--coordinates-are-pane-content-relative) | Decision | Coordinates are pane-content-relative | Proposed | LEXTER-DRAFT-mouse-reporting |
 | [LEXTER-DRAFT-mouse-reporting-D2](Log.MouseReporting.md#lexter-draft-mouse-reporting-d2--drag-capture) | Decision | Drag capture | Proposed | LEXTER-DRAFT-mouse-reporting |
 | [LEXTER-DRAFT-mouse-reporting-D3](Log.MouseReporting.md#lexter-draft-mouse-reporting-d3--cell-granularity-motion) | Decision | Cell-granularity motion | Proposed | LEXTER-DRAFT-mouse-reporting |
@@ -344,6 +344,8 @@ Table: Decision, open-question, and memo records in the LEXTER namespace.
 | [LEXTER-O88](Plan.OverlayList.md#lexter-o88--how-does-a-highlighted-cell-look) | Open question | How does a highlighted cell look? | — | LEXTER-0027 |
 | [LEXTER-O89](Plan.OverlayList.md#lexter-o89--what-are-temporary-blinkings-defaults-and-what-counts-as-activity) | Open question | What are temporary blinking's defaults, and what counts as activity? | — | LEXTER-0027 |
 | [LEXTER-O90](Plan.OverlayList.md#lexter-o90--does-blinking-text-stop-when-the-cursor-rests) | Open question | Does blinking text stop when the cursor rests? | — | LEXTER-0027 |
+| [LEXTER-O91](Plan.CPURenderer.md#lexter-o91--could-the-cpu-renderer-stand-in-for-the-gpu) | Open question | Could the CPU renderer stand in for the GPU? | — | LEXTER-0030 |
+| [LEXTER-O92](Plan.CPURenderer.md#lexter-o92--should-an-entry-clip-to-a-rectangle-of-its-own) | Open question | Should an entry clip to a rectangle of its own? | — | LEXTER-0030 |
 | [LEXTER-DRAFT-cell-field-format-O1](Survey.CellFieldFormat.md#lexter-draft-cell-field-format-o1--is-index-0-transparent-in-tile-mode) | Open question | Is index 0 transparent in tile mode? | — | LEXTER-DRAFT-cell-field-format |
 | [LEXTER-DRAFT-cell-field-format-O2](Survey.CellFieldFormat.md#lexter-draft-cell-field-format-o2--which-scales-and-cell-sizes-does-tile-mode-support) | Open question | Which scales and cell sizes does tile mode support? | — | LEXTER-DRAFT-cell-field-format |
 | [LEXTER-DRAFT-cell-field-format-O3](Survey.CellFieldFormat.md#lexter-draft-cell-field-format-o3--should-the-wide-bits-become-a-tile-position) | Open question | Should the wide bits become a tile position? | — | LEXTER-DRAFT-cell-field-format |
@@ -356,5 +358,3 @@ Table: Decision, open-question, and memo records in the LEXTER namespace.
 | [LEXTER-DRAFT-cell-field-format-O10](Survey.CellFieldFormat.md#lexter-draft-cell-field-format-o10--how-is-a-surfaces-geometry-kept-consistent-with-its-cells) | Open question | How is a surface's geometry kept consistent with its cells? | — | LEXTER-DRAFT-cell-field-format |
 | [LEXTER-DRAFT-cell-field-format-O11](Survey.CellFieldFormat.md#lexter-draft-cell-field-format-o11--should-masks-have-targets-and-in-which-encoding) | Open question | Should masks have targets, and in which encoding? | — | LEXTER-DRAFT-cell-field-format |
 | [LEXTER-DRAFT-cell-field-format-O12](Survey.CellFieldFormat.md#lexter-draft-cell-field-format-o12--how-does-a-mask-apply-to-a-wide-display-glyph) | Open question | How does a mask apply to a wide display glyph? | — | LEXTER-DRAFT-cell-field-format |
-| [LEXTER-DRAFT-cpu-renderer-O1](Plan.CPURenderer.md#lexter-draft-cpu-renderer-o1--could-the-cpu-renderer-stand-in-for-the-gpu) | Open question | Could the CPU renderer stand in for the GPU? | — | LEXTER-DRAFT-cpu-renderer |
-| [LEXTER-DRAFT-cpu-renderer-O2](Plan.CPURenderer.md#lexter-draft-cpu-renderer-o2--should-an-entry-clip-to-a-rectangle-of-its-own) | Open question | Should an entry clip to a rectangle of its own? | — | LEXTER-DRAFT-cpu-renderer |

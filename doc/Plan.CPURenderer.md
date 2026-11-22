@@ -1,5 +1,5 @@
 ---
-id:            LEXTER-DRAFT-cpu-renderer
+id:            LEXTER-0030
 title:         "The CPU Renderer (Phase 5): Development Plan"
 genre:         Plan
 scope:         project
@@ -21,18 +21,18 @@ relates-to:
   - LEXTER-0029
   - LEXTER-0010
 decisions:
-  - LEXTER-DRAFT-cpu-renderer-D1
-  - LEXTER-DRAFT-cpu-renderer-D2
-  - LEXTER-DRAFT-cpu-renderer-D3
-  - LEXTER-DRAFT-cpu-renderer-D4
-  - LEXTER-DRAFT-cpu-renderer-D5
-  - LEXTER-DRAFT-cpu-renderer-D6
-  - LEXTER-DRAFT-cpu-renderer-D7
-  - LEXTER-DRAFT-cpu-renderer-D8
-  - LEXTER-DRAFT-cpu-renderer-D9
+  - LEXTER-D189
+  - LEXTER-D190
+  - LEXTER-D191
+  - LEXTER-D192
+  - LEXTER-D193
+  - LEXTER-D194
+  - LEXTER-D195
+  - LEXTER-D196
+  - LEXTER-D197
 open-questions:
-  - LEXTER-DRAFT-cpu-renderer-O1
-  - LEXTER-DRAFT-cpu-renderer-O2
+  - LEXTER-O91
+  - LEXTER-O92
 cites:
   - title:    "Session transcript ses_2263-Lexter9"
     locator:  "session-ses_2263-Lexter9.md, lines 1325-1437 (a font selector rendered on the CPU, bypassing the atlas and shaders)"
@@ -99,7 +99,7 @@ LEXTER-D130. The steward settled the records below on 2026-11-21, while this
 plan was drawn up; an assistant cannot set them Accepted, so they are
 Proposed until the plan is reviewed.
 
-### LEXTER-DRAFT-cpu-renderer-D1 — Every entry's glyphs come from a packed atlas
+### LEXTER-D189 — Every entry's glyphs come from a packed atlas
 
 **Status:** Accepted
 
@@ -122,7 +122,7 @@ a glyph source of their own; this departs from LEXTER-D111.
   (LEXTER-D117) would need a mapping of their own, to save a packing that
   costs little.
 
-### LEXTER-DRAFT-cpu-renderer-D2 — An entry has its own origin and pixel scale, and may draw some rows only
+### LEXTER-D190 — An entry has its own origin and pixel scale, and may draw some rows only
 
 **Status:** Accepted
 
@@ -143,7 +143,7 @@ case of one entry, at the origin, in the window's scale.
 - Whole entries only, partial drawing waiting for Phase 6. Not chosen: the
   spans cost little now, and the selector can use them before Phase 6.
 
-### LEXTER-DRAFT-cpu-renderer-D3 — The test rig's reference becomes the renderer
+### LEXTER-D191 — The test rig's reference becomes the renderer
 
 **Status:** Accepted
 
@@ -162,7 +162,7 @@ implementation of Drawing a Pixel in Lisp.
   and check all three. Not chosen: two Lisp implementations of one
   procedure to keep in step, where the GPU already checks the CPU.
 
-### LEXTER-DRAFT-cpu-renderer-D4 — A demo shows several fonts in one window, through a presenter of its own
+### LEXTER-D192 — A demo shows several fonts in one window, through a presenter of its own
 
 **Status:** Accepted
 
@@ -185,7 +185,7 @@ The selector itself waits for its survey.
 - Nothing beyond the entries. Not chosen: the selector's path would be
   argued, not shown.
 
-### LEXTER-DRAFT-cpu-renderer-D5 — The image is laid out as the GPU's capture is
+### LEXTER-D193 — The image is laid out as the GPU's capture is
 
 **Status:** Accepted
 
@@ -202,7 +202,7 @@ comparison, serve both renderers.
   GPU and the fixtures' checksums take the capture's layout, and a presenter
   can upload RGB.
 
-### LEXTER-DRAFT-cpu-renderer-D6 — Pixels that no entry covers are black
+### LEXTER-D194 — Pixels that no entry covers are black
 
 **Status:** Accepted
 
@@ -217,7 +217,7 @@ its pixels outside what the call draws.
 - A colour the caller gives. Not chosen for now: nothing asks for one, and
   black matches the GPU.
 
-### LEXTER-DRAFT-cpu-renderer-D7 — Palettes are given as a palette store's bytes
+### LEXTER-D195 — Palettes are given as a palette store's bytes
 
 **Status:** Accepted
 
@@ -234,7 +234,7 @@ which already lives in Lisp.
 - An alist of slots and palettes, as the cell checksum takes. Not chosen:
   the renderers would read palettes from differently shaped inputs.
 
-### LEXTER-DRAFT-cpu-renderer-D8 — The renderer is made fast enough for its uses, and no faster yet
+### LEXTER-D196 — The renderer is made fast enough for its uses, and no faster yet
 
 **Status:** Accepted
 
@@ -251,7 +251,7 @@ and is left for later.
 - Optimise it to stand in for the GPU now. Not chosen: the steward does not
   count it a priority.
 
-### LEXTER-DRAFT-cpu-renderer-D9 — The fixtures' tool hands a disagreement to a function
+### LEXTER-D197 — The fixtures' tool hands a disagreement to a function
 
 **Status:** Accepted
 
@@ -277,10 +277,10 @@ Table: The fields of an entry.
 |---|---|
 | Grid | A grid of records: a display grid or a surface (LEXTER-D107) |
 | Overlays | An overlay list drawn over the grid, or none (LEXTER-D93) |
-| Atlas | The atlas whose positions the grid's records name, packed with no GL (LEXTER-DRAFT-cpu-renderer-D1) |
+| Atlas | The atlas whose positions the grid's records name, packed with no GL (LEXTER-D189) |
 | Origin | The image pixel at which the grid's first cell is drawn |
 | Scale | An integer pixel scale |
-| Rows | Spans of rows to draw, or all of them (LEXTER-DRAFT-cpu-renderer-D2) |
+| Rows | Spans of rows to draw, or all of them (LEXTER-D190) |
 
 - **Order.** Entries are drawn in list order, a later entry over an earlier
   one, as the overlay list is drawn.
@@ -289,7 +289,7 @@ Table: The fields of an entry.
 - **Overlays and spans.** When an entry is drawn by spans of rows, its
   overlay instances are drawn over the rows of the spans, clipped to them.
 - **Shared stores.** Every entry of one call reads the same swatch store
-  and palette store (LEXTER-DRAFT-cpu-renderer-D7), as every pane of the
+  and palette store (LEXTER-D195), as every pane of the
   composed grid does.
 
 ## Drawing a Cell
@@ -328,7 +328,7 @@ phase leaves it these parts:
 - **Entries** placing each at its origin and scale in one image, and spans
   for redrawing what scrolls.
 - **A presenter,** in the demo, that shows the image in a window
-  (LEXTER-DRAFT-cpu-renderer-D4).
+  (LEXTER-D192).
 
 ## Checks
 
@@ -339,19 +339,19 @@ phase leaves it these parts:
 - **The rig** draws its grid of records and overlays on the GPU and on the
   CPU, in both blink phases and at two scales, on the NVIDIA driver and on
   llvmpipe, and requires the images to be equal
-  (LEXTER-DRAFT-cpu-renderer-D3).
+  (LEXTER-D191).
 - **The fixtures' tool** draws every fixture with the CPU renderer in every
   setting, the checksums required to equal the literals authored on
   llvmpipe, which carry over (LEXTER-D112); where there is a display it
   draws them on the GPU as well, and a disagreement goes to the function of
-  LEXTER-DRAFT-cpu-renderer-D9.
+  LEXTER-D197.
 
 ## Scope and Non-Goals
 
 - **Surfaces and effects** are not drawn, as LEXTER-D111 leaves them.
 - **The font selector** itself, beyond the demo.
 - **Standing in for the GPU** in a live window
-  (LEXTER-DRAFT-cpu-renderer-D8, LEXTER-DRAFT-cpu-renderer-O1).
+  (LEXTER-D196, LEXTER-O91).
 - **Threads,** which stay LEXTER-O67: the renderer runs on one thread.
 - **Partial redraw,** which will use the spans, in Phase 6.
 
@@ -363,7 +363,7 @@ phase leaves it these parts:
   for, but it may mean amending the shader rather than the renderer.
 - **Speed.** A loop over pixels in Lisp needs typed arrays and decoding
   once a cell to serve even the selector; how far beyond that it goes is
-  LEXTER-DRAFT-cpu-renderer-D8.
+  LEXTER-D196.
 - **A second path to the screen.** The demo's presenter draws a texture; it
   is kept small, so that it does not become a second renderer.
 - **The palette store's copy.** The GPU's palette store lives on the GPU;
@@ -373,18 +373,18 @@ phase leaves it these parts:
 
 ## Open Questions
 
-### LEXTER-DRAFT-cpu-renderer-O1 — Could the CPU renderer stand in for the GPU?
+### LEXTER-O91 — Could the CPU renderer stand in for the GPU?
 
 A machine without OpenGL 3.3, or a remote session, could draw Lexter's
 window with the CPU renderer, presented as the demo presents its image. It
 would need the renderer far faster than this phase makes it
-(LEXTER-DRAFT-cpu-renderer-D8), likely through generated kernels or
+(LEXTER-D196), likely through generated kernels or
 threads (LEXTER-O67), and drawing by damage (Phase 6). WezTerm offers such
 a software front end (*WezTerm front_end*); foot draws on the CPU alone,
 with worker threads over its visible rows (*foot.ini(5)*). It is left until
 the steward makes it a goal.
 
-### LEXTER-DRAFT-cpu-renderer-O2 — Should an entry clip to a rectangle of its own?
+### LEXTER-O92 — Should an entry clip to a rectangle of its own?
 
 An entry is clipped to the image. A selector that scrolls a list of samples
 beneath fixed labels might want each sample clipped to the list's area
@@ -400,9 +400,9 @@ Table: Prior systems and what this plan draws from each.
 | System | What to draw from |
 |---|---|
 | The GPU renderer of Phases 3 and 4 | The procedure of Drawing a Pixel, the overlay pass, and the capture's layout, which the CPU renderer reproduces exactly |
-| The test rig's reference | The procedure in Lisp, read through the manifests, which becomes the renderer (LEXTER-DRAFT-cpu-renderer-D3) |
+| The test rig's reference | The procedure in Lisp, read through the manifests, which becomes the renderer (LEXTER-D191) |
 | foot | Rendering on the CPU, with damage, and worker threads that draw the visible rows, each row independent (*foot.ini(5)*); for LEXTER-O67 |
-| WezTerm | A software front end beside its GPU ones (*WezTerm front_end*); for LEXTER-DRAFT-cpu-renderer-O1 |
+| WezTerm | A software front end beside its GPU ones (*WezTerm front_end*); for LEXTER-O91 |
 | The earlier font-selector session | Samples drawn on the CPU and shown as one texture on a quad (*Session transcript ses_2263-Lexter9*) |
 
 ## Roadmap
@@ -429,5 +429,5 @@ put to the steward before it is built.
    recorded.
 7. **The multi-font demo.** Several fonts at their own cell sizes and
    scales, with labels, in one image shown by the demo's presenter
-   (LEXTER-DRAFT-cpu-renderer-O2 examined with it).
+   (LEXTER-O92 examined with it).
 8. **The Log completed,** with the phase summed up for review.

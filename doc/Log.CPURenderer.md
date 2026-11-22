@@ -8,7 +8,7 @@ language:      en
 status:        Draft
 provenance:
   assistant:   opencode
-  session:     "Phase 5, step 1: glyph pixels without GL (2026-11-21); step 2: one grid into an image (2026-11-21); step 3: entries and images (2026-11-21)"
+  session:     "Phase 5, step 1: glyph pixels without GL (2026-11-21); step 2: one grid into an image (2026-11-21); step 3: entries and images (2026-11-21); step 4: the rig (2026-11-21)"
 relates-to:
   - LEXTER-0030
   - LEXTER-0017
@@ -295,7 +295,8 @@ Table: Files changed by step 2.
 ### Outstanding Work
 
 - **Entries and images.** Done in step 3 (the update below).
-- **The rig's check** made the comparison with the GPU, step 4.
+- **The rig's check** made the comparison with the GPU. Done in step 4 (the
+  update below).
 - **Code references.** Done: the update's references are pinned to
   `ef11133`, the commit that holds it.
 
@@ -393,13 +394,15 @@ over as LEXTER-D112 expects. Step 5 makes this the fixtures' check.
 ### Implementation
 
 - **`src/cpu-renderer.lisp`:** `entry`, `make-entry`, `entry-right`,
-  `entry-bottom`, and `render-entries`.
-- **`src/panes/compositor.lisp`:** `compositor-palette-store`, built afresh
-  or kept, the kept store and its records, and `compositor-render-cpu`.
-- **`src/swatches.lisp`:** `record-palette-slot`, the rule by which a
-  palette is copied into a slot, and **`src/renderer.lisp`:**
-  `upload-palette` made to use it.
-- **`src/unix-term.lisp`:** `terminal-render-cpu`.
+  `entry-bottom`, and `src/cpu-renderer.lisp:render-entries@11babdc`.
+- **`src/panes/compositor.lisp`:**
+  `src/panes/compositor.lisp:compositor-palette-store@11babdc`, built
+  afresh or kept, the kept store and its records, and
+  `src/panes/compositor.lisp:compositor-render-cpu@11babdc`.
+- **`src/swatches.lisp`:** `src/swatches.lisp:record-palette-slot@11babdc`,
+  the rule by which a palette is copied into a slot, and
+  **`src/renderer.lisp`:** `upload-palette` made to use it.
+- **`src/unix-term.lisp`:** `src/unix-term.lisp:terminal-render-cpu@11babdc`.
 - **`src/packages.lisp`**, **`src/panes/packages.lisp`**, and
   **`src/packages-unix-term.lisp`:** the new exports.
 
@@ -455,6 +458,87 @@ Table: Files changed by step 3.
 ### Outstanding Work
 
 - **The rig,** step 4, and **the fixtures' tool,** step 5, drawing with both
-  renderers.
+  renderers. The rig: done in step 4 (the update below).
+- **Code references.** Done: the update's references are pinned to
+  `11babdc`, the commit that holds it.
+
+## Update 2026-11-21 — Step 4: the rig
+
+Step 4 makes the CPU renderer the test rig's check of the GPU.
+`check-record-drawing` draws its grid of records and overlays on the GPU
+and with the CPU renderer, in both blink phases, and requires the two images
+to be equal. The slow reference it compared against until now,
+`reference-pixel-slot`, is removed, so that Lexter has one Lisp
+implementation of Drawing a Pixel (LEXTER-D191).
+
+### Problem
+
+Since Phase 3 the rig checked the shader against `reference-pixel-slot`,
+which read every field of a record through its checked manifests at every
+pixel, and composed the overlay list over the grid within the check
+(`src/test-rig.lisp:check-record-drawing@11babdc`). From step 2 the CPU
+renderer follows the same procedure, so the reference had become a second
+Lisp implementation of it.
+
+### Design Decisions
+
+The decision is the plan's: LEXTER-D191. The plan settles this step, and
+the steward settled nothing more before it was built.
+
+Choices made while building:
+
+- **The comparison** is of whole images: the GPU's capture and
+  `render-grid`'s image of the same grid, atlas, swatch store, overlays,
+  scale, and blink phase, with the custom palette in slot 1 of both the
+  GPU's store and the CPU renderer's.
+- **A difference** is reported at its first pixel: its column and row, the
+  cell it lies in, the blink phase, and the colour each renderer draws.
+- **What remains of the reference** is the grid of records and the overlay
+  list it drew, which the check keeps; the section of the rig is renamed
+  for what it now compares.
+- **A structural test** holds that the reference is gone and the renderer's
+  procedure is the one.
+
+### Implementation
+
+- **`src/test-rig.lisp`:** `check-record-drawing` compares the two images,
+  through `%first-difference`; `reference-pixel-slot` and its export are
+  removed.
+- **`tests/test-structure.lisp`:** one Lisp implementation of Drawing a
+  Pixel.
+
+### Tests
+
+New in `structure`, 1 test: the reference gone, and the CPU renderer's
+`pixel-slot` its procedure. A CPU renderer made to ignore the blink phase
+fails the rig's check at the blinking cell, in the off phase, with its
+pixel, cell, and colours named.
+
+### Verification
+
+- **The rig.** `check-record-drawing` finds the images equal at all 12,288
+  pixels at pixel scale 1 and 49,152 at scale 2, in both blink phases, on
+  the NVIDIA driver and on llvmpipe.
+- **The suite.** `(asdf:test-system :lexter)` runs 282 tests and 929 checks:
+  921 pass and the same 8 fail.
+- **The fixtures' tool.** `tools/check-fixtures.lisp` matches everything on
+  the pinned llvmpipe and on the NVIDIA driver, and every cell checksum and
+  glyph pixel with no display.
+- **The other test systems.** `lexter/mouse-tests` passes, 32 checks;
+  `lexter/origin-tests` gives its same 23 passes and 28 failures.
+- **Loading.** Every system loads with the same style warnings as before.
+
+### Files
+
+Table: Files changed by step 4.
+
+| File | Action | Description |
+|---|---|---|
+| `src/test-rig.lisp` | Modified | The GPU checked against the CPU renderer; the reference removed |
+| `tests/test-structure.lisp` | Modified | One Lisp implementation of Drawing a Pixel |
+
+### Outstanding Work
+
+- **The fixtures** drawn by both renderers, step 5.
 - **Code references.** The update's references name files and functions
   without a revision; they are pinned once it is committed.

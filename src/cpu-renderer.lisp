@@ -1,0 +1,263 @@
+(in-package #:lexter/cpu-renderer)
+
+;;;; The renderer on the CPU (LEXTER-D111, LEXTER-0030).
+;;;;
+;;;; It draws grids of records, and their overlay lists, into an image of
+;;;; bytes laid out as the GPU's capture is, (H W 3), row 0 at the top
+;;;; (LEXTER-D193), with no GL. Each cell's record is decoded once, unchecked,
+;;;; through the manifests (LEXTER-D130), into a structure that is reused from
+;;;; cell to cell, and each pixel then follows the procedure of Drawing a
+;;;; Pixel in the cell-model architecture (LEXTER-0016) for the plain format,
+;;;; on integers, selecting one palette entry without blending (LEXTER-D110),
+;;;; as the shader does. A record of another format is drawn in its
+;;;; background slot (LEXTER-D82). Glyph pixels come from the atlas's
+;;;; packing, by position (LEXTER-D189); swatches from the swatch store; and
+;;;; colours from a palette store's bytes, laid out as the GPU's
+;;;; (LEXTER-D195). It is the test rig's reference made into a renderer
+;;;; (LEXTER-D191).
+
+;;; --------------------------------------------------------------------------
+;;; Images and palette stores
+;;; --------------------------------------------------------------------------
+
+(deftype image ()
+  "An image of RGB bytes, (height width 3), row 0 at the top."
+  '(simple-array (unsigned-byte 8) (* * 3)))
+
+(defun make-image (width height)
+  "A fresh black image of WIDTH by HEIGHT pixels (LEXTER-D194)."
+  (make-array (list height width 3) :element-type '(unsigned-byte 8) :initial-element 0))
+
+(defconstant +palette-bytes+ (* lexter/swatches:+palette-entries+ lexter/manifests:+texel-bytes+)
+  "Bytes in one slot of a palette store: 256 RGBA texels.")
+
+(defun make-palette-store (&key (slots lexter/swatches:+default-palette-slots+))
+  "A palette store's bytes of SLOTS slots, laid out as the GPU's: slot S's 256
+   RGBA entries from byte S x 1024. Slot 0 holds the default palette, as the
+   GPU's does, and the others are zeros (LEXTER-D195)."
+  (let ((store (make-array (* slots +palette-bytes+) :element-type '(unsigned-byte 8)
+                                                       :initial-element 0)))
+    (set-palette-store-slot store 0 (lexter/swatches:make-default-palette))
+    store))
+
+(defun palette-store-slots (store)
+  "The number of slots the palette store STORE holds."
+  (floor (length store) +palette-bytes+))
+
+(defun set-palette-store-slot (store slot palette)
+  "Copy PALETTE, a palette's 1024 bytes, into SLOT of the palette store STORE.
+   Returns STORE."
+  (replace store palette :start1 (* slot +palette-bytes+))
+  store)
+
+;;; --------------------------------------------------------------------------
+;;; Decoding a cell
+;;; --------------------------------------------------------------------------
+
+(defconstant +glyph-words+ lexter/manifests:+plain-glyph-words+)
+
+(defstruct (cell (:constructor make-cell ()))
+  "A record decoded for drawing, reused from cell to cell, so that decoding
+   allocates nothing."
+  (plain nil :type boolean)
+  (count 0 :type fixnum)
+  (blink 0 :type bit)
+  (line-size 0 :type (integer 0 3))
+  (magnified 0 :type bit)
+  (background 0 :type (integer 0 3))
+  (palette-slot 0 :type (unsigned-byte 8))
+  ;; The palette indices of the swatch's four slots
+  (swatch (make-array 4 :element-type '(unsigned-byte 8)) :type (simple-array (unsigned-byte 8) (4)))
+  ;; Each glyph word: whether it is a mask, its selector, its ink slot or its
+  ;; operation and reach, and its glyph's pixels, stride, and offset
+  (mask (make-array +glyph-words+ :element-type 'bit) :type (simple-bit-vector #.+glyph-words+))
+  (selector (make-array +glyph-words+ :element-type 'bit) :type (simple-bit-vector #.+glyph-words+))
+  (ink (make-array +glyph-words+ :element-type '(unsigned-byte 2))
+       :type (simple-array (unsigned-byte 2) (#.+glyph-words+)))
+  (operation (make-array +glyph-words+ :element-type '(unsigned-byte 2))
+             :type (simple-array (unsigned-byte 2) (#.+glyph-words+)))
+  (reach (make-array +glyph-words+ :element-type '(unsigned-byte 3))
+         :type (simple-array (unsigned-byte 3) (#.+glyph-words+)))
+  (pixels (make-array +glyph-words+ :initial-element nil) :type simple-vector)
+  (stride (make-array +glyph-words+ :element-type 'fixnum) :type (simple-array fixnum (#.+glyph-words+)))
+  (offset (make-array +glyph-words+ :element-type 'fixnum) :type (simple-array fixnum (#.+glyph-words+))))
+
+(defun %operation-code (operation)
+  (ecase operation (:union 0) (:intersection 1) (:exclusion 2) (:mask-less-coverage 3)))
+
+(defun decode-cell (cell records index atlas store)
+  "Decode record INDEX of RECORDS into CELL for drawing, reading it unchecked
+   through the manifests (LEXTER-D130): its flags and slots, the palette
+   indices of its swatch in STORE, and each glyph word in use, with the
+   pixels of its glyph in ATLAS (LEXTER-D189). Returns CELL."
+  (let ((plain (eq (lexter/manifests:read-record-common* records index :format) :plain)))
+    (setf (cell-plain cell) plain)
+    (multiple-value-bind (swatch palette-slot background)
+        (lexter/manifests:read-record-common* records index :swatch :palette-slot :background-slot)
+      (setf (cell-palette-slot cell) palette-slot
+            (cell-background cell) background)
+      (multiple-value-bind (s0 s1 s2 s3) (lexter/swatches:store-swatch store swatch)
+        (let ((sw (cell-swatch cell)))
+          (setf (aref sw 0) s0 (aref sw 1) s1 (aref sw 2) s2 (aref sw 3) s3))))
+    (if (not plain)
+        (setf (cell-count cell) 0)
+        (multiple-value-bind (count t1 t2 t3 t4 t5 blink line-size magnified)
+            (lexter/manifests:read-plain-record* records index :glyph-count :type-1 :type-2 :type-3
+                                                 :type-4 :type-5 :blink :line-size :magnified-half)
+          (let ((n (min count +glyph-words+))
+                (types (logior t1 (ash t2 1) (ash t3 2) (ash t4 3) (ash t5 4))))
+            (setf (cell-count cell) n
+                  (cell-blink cell) blink
+                  (cell-line-size cell) line-size
+                  (cell-magnified cell) magnified)
+            (dotimes (i n)
+              (let ((mask (and (plusp i) (logbitp (1- i) types))))
+                (setf (aref (cell-mask cell) i) (if mask 1 0))
+                (if mask
+                    (multiple-value-bind (glyph selector operation reach)
+                        (lexter/manifests:read-glyph-word* records index i t)
+                      (setf (aref (cell-selector cell) i) selector
+                            (aref (cell-operation cell) i) (%operation-code operation)
+                            (aref (cell-reach cell) i) reach)
+                      (%cell-glyph cell i glyph atlas))
+                    (multiple-value-bind (glyph selector ink)
+                        (lexter/manifests:read-glyph-word* records index i nil)
+                      (setf (aref (cell-selector cell) i) selector
+                            (aref (cell-ink cell) i) ink)
+                      (%cell-glyph cell i glyph atlas))))))))
+    cell))
+
+(defun %cell-glyph (cell i glyph atlas)
+  (multiple-value-bind (pixels stride offset) (lexter/atlas:glyph-pixels atlas glyph)
+    (setf (aref (cell-pixels cell) i) pixels
+          (aref (cell-stride cell) i) stride
+          (aref (cell-offset cell) i) offset)))
+
+;;; --------------------------------------------------------------------------
+;;; Drawing a pixel
+;;; --------------------------------------------------------------------------
+
+(defun pixel-slot (cell x y cell-w cell-h blink-off)
+  "The swatch slot that pixel X, Y of CELL, decoded by DECODE-CELL, takes, by
+   the procedure of Drawing a Pixel for the plain format (LEXTER-0016), in a
+   cell CELL-W by CELL-H pixels: the topmost layer covering it after its
+   masks, or the background slot. BLINK-OFF is the blink phase (LEXTER-D94).
+   The second value is true when a layer covers the pixel."
+  (declare (type cell cell) (type fixnum x y cell-w cell-h))
+  (let ((background (cell-background cell))
+        (n (cell-count cell)))
+    (when (zerop n)
+      (return-from pixel-slot (values background nil)))
+    ;; LEXTER-D114: a cell with a line size reads its glyphs magnified two
+    ;; times across, and down for double height
+    (let* ((line-size (cell-line-size cell))
+           (gx (if (zerop line-size) x (floor (+ (* (cell-magnified cell) cell-w) x) 2)))
+           (gy (if (< line-size 2) y (floor (+ (* (- line-size 2) cell-h) y) 2)))
+           (coverage 0)
+           (layers 0))
+      (declare (type fixnum gx gy coverage layers))
+      (dotimes (i n)
+        (let ((p (logxor (lexter/atlas:glyph-ink (aref (cell-pixels cell) i)
+                                                 (aref (cell-stride cell) i)
+                                                 (aref (cell-offset cell) i) gx gy)
+                         (aref (cell-selector cell) i))))
+          (if (zerop (aref (cell-mask cell) i))
+              (setf coverage (logior coverage (ash p layers))
+                    layers (1+ layers))
+              (let* ((r (min (1+ (aref (cell-reach cell) i)) layers))
+                     (reached (ash (1- (ash 1 r)) (- layers r)))
+                     (m (if (= p 1) reached 0))
+                     (result (ecase (aref (cell-operation cell) i)
+                               (0 (logior coverage m))
+                               (1 (logand coverage m))
+                               (2 (logxor coverage m))
+                               (3 (logandc2 m coverage)))))
+                (setf coverage (logior (logandc2 coverage reached) (logand result reached)))))))
+      (when (and (= 1 (cell-blink cell)) blink-off (plusp layers))
+        (setf coverage (logandc2 coverage (ash 1 (1- layers)))))
+      (let ((slot background) (covered nil) (l 0))
+        (declare (type fixnum l))
+        (dotimes (i n)
+          (when (zerop (aref (cell-mask cell) i))
+            (when (logbitp l coverage)
+              (setf slot (aref (cell-ink cell) i) covered t))
+            (incf l)))
+        (values slot covered)))))
+
+;;; --------------------------------------------------------------------------
+;;; Drawing a grid
+;;; --------------------------------------------------------------------------
+
+(defun %draw-cell (image cell left top cell-w cell-h scale palettes blink-off
+                   draws-background clip-top clip-bottom)
+  "Draw CELL, decoded, into IMAGE with its top left at LEFT, TOP, CELL-W by
+   CELL-H pixels each SCALE image pixels square, within the image's rows
+   CLIP-TOP to CLIP-BOTTOM. A pixel no layer covers is left as it is unless
+   DRAWS-BACKGROUND."
+  (declare (type image image) (type cell cell)
+           (type fixnum left top cell-w cell-h scale clip-top clip-bottom)
+           (type (simple-array (unsigned-byte 8) (*)) palettes))
+  (let* ((height (array-dimension image 0))
+         (width (array-dimension image 1))
+         (slots (palette-store-slots palettes))
+         (palette-slot (if (< (cell-palette-slot cell) slots) (cell-palette-slot cell) 0))
+         (swatch (cell-swatch cell)))
+    (dotimes (y cell-h)
+      (dotimes (x cell-w)
+        (multiple-value-bind (slot covered) (pixel-slot cell x y cell-w cell-h blink-off)
+          (when (or covered draws-background)
+            (let ((base (* (+ (* palette-slot lexter/swatches:+palette-entries+)
+                              (aref swatch slot))
+                           lexter/manifests:+texel-bytes+)))
+              (loop :for sy :from (+ top (* y scale)) :below (+ top (* (1+ y) scale))
+                    :when (and (<= 0 sy) (< sy height) (<= clip-top sy) (< sy clip-bottom))
+                      :do (loop :for sx :from (+ left (* x scale)) :below (+ left (* (1+ x) scale))
+                                :when (and (<= 0 sx) (< sx width))
+                                  :do (setf (aref image sy sx 0) (aref palettes base)
+                                            (aref image sy sx 1) (aref palettes (+ base 1))
+                                            (aref image sy sx 2) (aref palettes (+ base 2))))))))))))
+
+(defun render-grid (image grid atlas store palettes
+                    &key overlays (x 0) (y 0) (scale 1) blink-off rows)
+  "Draw GRID, its records naming positions of ATLAS, into IMAGE with its first
+   cell's top left at X, Y, each atlas pixel SCALE image pixels square, and
+   then the instances of OVERLAYS over it, in list order (LEXTER-D93).
+   Swatches are read from STORE, a swatch store, and colours from PALETTES, a
+   palette store's bytes (LEXTER-D195); a palette slot beyond it draws in
+   slot 0. BLINK-OFF is the blink phase (LEXTER-D94). ROWS, spans of rows as
+   (first-row count), draws those rows alone, and the overlays over them;
+   without it every row is drawn (LEXTER-D190). What lies outside IMAGE is
+   not drawn. Returns IMAGE."
+  (let* ((cell-w (lexter/atlas:atlas-cell-width atlas))
+         (cell-h (lexter/atlas:atlas-cell-height atlas))
+         (step-w (* cell-w scale))
+         (step-h (* cell-h scale))
+         (records (lexter/grid:display-grid-records grid))
+         (cols (lexter/grid:display-grid-cols grid))
+         (spans (or rows (list (list 0 (lexter/grid:display-grid-rows grid)))))
+         (cell (make-cell)))
+    (dolist (span spans)
+      (destructuring-bind (first count) span
+        ;; The grid's rows of the span
+        (loop :for row :from first :below (+ first count)
+              :do (dotimes (col cols)
+                    (decode-cell cell records (lexter/grid:cell-index grid col row) atlas store)
+                    (%draw-cell image cell (+ x (* col step-w)) (+ y (* row step-h))
+                                cell-w cell-h scale palettes blink-off t
+                                most-negative-fixnum most-positive-fixnum)))
+        ;; The overlays over them, clipped to them
+        (when overlays
+          (let ((instances (lexter/overlays:overlay-list-instances overlays))
+                (copy (lexter/manifests:make-record-array 1))
+                (clip-top (+ y (* first step-h)))
+                (clip-bottom (+ y (* (+ first count) step-h))))
+            (dotimes (i (lexter/overlays:overlay-list-count overlays))
+              (destructuring-bind (&key ((:x px) 0) ((:y py) 0) (unit :cells) (draws-background 0))
+                  (lexter/manifests:read-overlay-placement instances i)
+                (let ((left (if (eq unit :cells) (* px step-w) (* px scale)))
+                      (top (if (eq unit :cells) (* py step-h) (* py scale))))
+                  (decode-cell cell (lexter/manifests:overlay-record instances i copy) 0 atlas store)
+                  (%draw-cell image cell (+ x left) (+ y top)
+                              cell-w cell-h scale palettes blink-off (= draws-background 1)
+                              clip-top clip-bottom))))))))
+    image))

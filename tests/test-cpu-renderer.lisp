@@ -1,0 +1,234 @@
+;;;; tests/test-cpu-renderer.lisp — The renderer on the CPU.
+;;;;
+;;;; Pure: grids, atlases, swatch stores, and palette stores in memory, drawn
+;;;; into images with no GL (LEXTER-D111, LEXTER-0030). Each test writes
+;;;; records whose pixels it can state, with the in-memory font's cells of 4
+;;;; by 6 pixels and the generated glyphs: the full block at position 1, the
+;;;; bar, its two left columns, at 3, and the underline cursor, its two
+;;;; bottom rows, at 2.
+
+(in-package #:lexter-tests)
+(in-suite cpu-renderer)
+
+(defvar *palettes* nil "The palette store WITH-CLEAN-CPU-RENDER makes.")
+(defvar *swatch* 0 "A swatch of four distinct colours WITH-CLEAN-CPU-RENDER interns.")
+
+(defmacro with-clean-cpu-render ((&key (cols 4) (rows 2)) &body body)
+  "Run BODY with *ATLAS* bound to a fresh packed atlas, *GRID* to a display
+grid of COLS by ROWS in it, *STORE* to a fresh swatch store, *SWATCH* to a
+swatch of palette colours 1, 2, 3, and 4 in its display table, and
+*PALETTES* to a palette store of two slots, slot 0 the default palette."
+  `(let* ((*atlas* (make-test-atlas))
+          (*grid* (lexter/grid:make-display-grid :cols ,cols :rows ,rows :atlas *atlas*))
+          (*store* (lexter/swatches:make-swatch-store))
+          (*swatch* (lexter/swatches:intern-swatch
+                     (lexter/swatches:swatch-store-display-table *store*) 1 2 3 4))
+          (*palettes* (lexter/cpu-renderer:make-palette-store :slots 2)))
+     ,@body))
+
+(defun render (&rest keys &key (width (* (lexter/grid:display-grid-cols *grid*) *test-cell-width*))
+                               (height (* (lexter/grid:display-grid-rows *grid*) *test-cell-height*))
+                               (image (lexter/cpu-renderer:make-image width height))
+               &allow-other-keys)
+  "Draw *GRID* into IMAGE, a fresh black one by default, with KEYS, and return
+the image."
+  (let ((keys (loop :for (k v) :on keys :by #'cddr
+                    :unless (member k '(:width :height :image)) :append (list k v))))
+    (apply #'lexter/cpu-renderer:render-grid image *grid* *atlas* *store* *palettes* keys)))
+
+(defun pixel (image x y)
+  "The colour of pixel X, Y of IMAGE, as a list of red, green, and blue."
+  (list (aref image y x 0) (aref image y x 1) (aref image y x 2)))
+
+(defun palette-colour (index &optional (palette (lexter/swatches:make-default-palette)))
+  "Palette entry INDEX of PALETTE, the default one by default, as a list of red,
+green, and blue."
+  (subseq (multiple-value-list (lexter/manifests:read-palette-texel palette index)) 0 3))
+
+(defun slot-colour (slot)
+  "The colour slot SLOT of *SWATCH* draws, palette colours 1 to 4."
+  (palette-colour (1+ slot)))
+
+(defun cell-columns (image col row y)
+  "The slot each pixel of row Y of the cell at COL, ROW of IMAGE draws, as a
+list, or :OTHER for a colour no slot of *SWATCH* gives."
+  (loop :for x :below *test-cell-width*
+        :collect (let ((colour (pixel image (+ (* col *test-cell-width*) x)
+                                      (+ (* row *test-cell-height*) y))))
+                   (or (position colour (mapcar #'slot-colour '(0 1 2 3)) :test #'equal)
+                       :other))))
+
+(defun write-cell (col row glyphs &rest keys)
+  "Write the cell at COL, ROW of *GRID* through the API's PUT-CELL in *SWATCH*."
+  (apply #'lexter/surface:put-cell *grid* col row glyphs :swatch *swatch* keys))
+
+(def-test a-record-of-zeros-draws-the-default-background ()
+  "A record of zeros draws every pixel of its cell in slot 0 of swatch 0 in
+palette slot 0, the default background, and an image is black where nothing
+is drawn (LEXTER-D83, LEXTER-D194)."
+  (with-clean-cpu-render (:cols 1 :rows 1)
+    (let* ((image (render :width 6))
+           (background (palette-colour (lexter/swatches:store-swatch *store* 0))))
+      (is (equal background (pixel image 0 0)))
+      (is (equal background (pixel image 3 5)))
+      (is (equal '(0 0 0) (pixel image 5 0))))))
+
+(def-test a-glyph-is-drawn-in-its-ink-slot-over-the-background ()
+  "A cell of one layer draws the pixels its glyph inks in the layer's ink
+slot and the rest in its background slot, through its swatch and palette
+slot (LEXTER-0016, Drawing a Pixel)."
+  (with-clean-cpu-render (:cols 1 :rows 1)
+    (write-cell 0 0 '((:layer :glyph 3 :ink-slot 2)) :background-slot 1)
+    (let ((image (render)))
+      (dotimes (y *test-cell-height*)
+        (is (equal '(2 2 1 1) (cell-columns image 0 0 y)))))))
+
+(def-test each-mask-operation-cuts-its-layer ()
+  "A mask cuts the layer before it by its operation: the intersection keeps
+what both cover, the exclusion what one covers, the union adds the mask's
+pixels, and the mask less the coverage keeps the mask's pixels the layer
+leaves; a selector of 1 takes the glyph's uninked pixels (LEXTER-D84)."
+  (with-clean-cpu-render (:cols 5 :rows 1)
+    (write-cell 0 0 '((:layer :glyph 1 :ink-slot 1) (:mask :glyph 3 :operation :intersection)))
+    (write-cell 1 0 '((:layer :glyph 1 :ink-slot 1) (:mask :glyph 3 :operation :exclusion)))
+    (write-cell 2 0 '((:layer :glyph 2 :ink-slot 1) (:mask :glyph 3 :operation :union)))
+    (write-cell 3 0 '((:layer :glyph 3 :ink-slot 1) (:mask :glyph 1 :operation :mask-less-coverage)))
+    (write-cell 4 0 '((:layer :glyph 1 :ink-slot 1)
+                      (:mask :glyph 3 :selector 1 :operation :intersection)))
+    (let ((image (render)))
+      (is (equal '(1 1 0 0) (cell-columns image 0 0 0)))
+      (is (equal '(0 0 1 1) (cell-columns image 1 0 0)))
+      (is (equal '(1 1 0 0) (cell-columns image 2 0 0)))
+      (is (equal '(1 1 1 1) (cell-columns image 2 0 5)))
+      (is (equal '(0 0 1 1) (cell-columns image 3 0 0)))
+      (is (equal '(0 0 1 1) (cell-columns image 4 0 0))))))
+
+(def-test a-mask-s-reach-cuts-as-many-layers-as-it-reaches ()
+  "A mask reaching two layers cuts both, so outside it the background shows;
+one reaching only the last layer leaves the layer beneath (LEXTER-D85)."
+  (with-clean-cpu-render (:cols 2 :rows 1)
+    (write-cell 0 0 '((:layer :glyph 1 :ink-slot 2) (:layer :glyph 2 :ink-slot 1)
+                      (:mask :glyph 3 :operation :intersection :reach 1)))
+    (write-cell 1 0 '((:layer :glyph 1 :ink-slot 2) (:layer :glyph 2 :ink-slot 1)
+                      (:mask :glyph 3 :operation :intersection)))
+    (let ((image (render)))
+      (is (equal '(2 2 0 0) (cell-columns image 0 0 0)))
+      (is (equal '(1 1 0 0) (cell-columns image 0 0 5)))
+      (is (equal '(2 2 2 2) (cell-columns image 1 0 0)))
+      (is (equal '(1 1 2 2) (cell-columns image 1 0 5))))))
+
+(def-test a-blinking-cell-hides-its-topmost-layer-in-the-off-phase ()
+  "In the off phase of the blink, a blinking cell is drawn without its
+topmost layer, the layers beneath and the background staying (LEXTER-D94)."
+  (with-clean-cpu-render (:cols 1 :rows 1)
+    (write-cell 0 0 '((:layer :glyph 3 :ink-slot 2) (:layer :glyph 2 :ink-slot 1)) :blink t)
+    (is (equal '(1 1 1 1) (cell-columns (render) 0 0 5)))
+    (let ((off (render :blink-off t)))
+      (is (equal '(2 2 0 0) (cell-columns off 0 0 5)))
+      (is (equal '(2 2 0 0) (cell-columns off 0 0 0))))))
+
+(def-test a-line-size-magnifies-the-glyphs-two-times ()
+  "A cell with a line size reads its glyphs magnified two times across: the
+left half of a double-width line draws the bar's two columns as four, and
+the right half, the magnified half 1, draws the bar's columns beyond them,
+none (LEXTER-D114)."
+  (with-clean-cpu-render (:cols 2 :rows 1)
+    (let ((records (lexter/grid:display-grid-records *grid*)))
+      (lexter/manifests:write-plain-record records 0 :glyph-count 1 :line-size 1 :swatch *swatch*
+                                           :g0 (:glyph 3 :ink-slot 1))
+      (lexter/manifests:write-plain-record records 1 :glyph-count 1 :line-size 1 :magnified-half 1
+                                           :swatch *swatch* :g0 (:glyph 3 :ink-slot 1)))
+    (let ((image (render)))
+      (is (equal '(1 1 1 1) (cell-columns image 0 0 0)))
+      (is (equal '(0 0 0 0) (cell-columns image 1 0 0))))))
+
+(def-test a-cell-draws-in-its-palette-slot-or-slot-0-beyond-the-store ()
+  "A cell's colours come from the palette store at its palette slot, and a
+slot beyond the store draws in slot 0 (LEXTER-D92, LEXTER-D195)."
+  (with-clean-cpu-render (:cols 2 :rows 1)
+    (let ((custom (lexter/swatches:make-default-palette))
+          (records (lexter/grid:display-grid-records *grid*)))
+      (lexter/manifests:write-palette-texel custom 1 10 20 30)
+      (lexter/cpu-renderer:set-palette-store-slot *palettes* 1 custom)
+      (dolist (col '(0 1))
+        (write-cell col 0 '((:layer :glyph 1 :ink-slot 0)))
+        (lexter/manifests:patch-record-common records col :palette-slot (if (= col 0) 1 5)))
+      (let ((image (render)))
+        (is (equal '(10 20 30) (pixel image 0 0)))
+        (is (equal (slot-colour 0) (pixel image 4 0)))))))
+
+(def-test a-format-not-drawn-takes-its-background-slot ()
+  "A record of a format the renderer does not draw is drawn in its
+background slot (LEXTER-D82)."
+  (with-clean-cpu-render (:cols 1 :rows 1)
+    (let ((records (lexter/grid:display-grid-records *grid*)))
+      (lexter/manifests:write-plain-record records 0 :glyph-count 1 :swatch *swatch*
+                                           :background-slot 3 :g0 (:glyph 1 :ink-slot 1))
+      (lexter/manifests:patch-record-common records 0 :format :tiles))
+    (is (equal '(3 3 3 3) (cell-columns (render) 0 0 0)))))
+
+(def-test a-wide-glyph-s-halves-draw-its-two-columns ()
+  "The two halves of a double-width character draw its glyph's two columns,
+the right half reading the wide glyph one cell along (LEXTER-D126,
+LEXTER-D189)."
+  (with-clean-cpu-render (:cols 2 :rows 1)
+    (lexter/surface:put-char *grid* 0 0 (code-char #x4E00) :swatch *swatch*)
+    (let ((image (render))
+          (position (glyph *atlas* #x4E00)))
+      (multiple-value-bind (pixels stride) (lexter/atlas:glyph-pixels *atlas* position)
+        (dotimes (y *test-cell-height*)
+          (dotimes (x (* 2 *test-cell-width*))
+            (is (equal (slot-colour (lexter/atlas:glyph-ink pixels stride 0 x y))
+                       (pixel image x y))
+                "pixel ~d,~d" x y)))))))
+
+(def-test a-grid-is-drawn-at-its-origin-and-scale-clipped-to-the-image ()
+  "A grid is drawn with its first cell at the origin it is given, each atlas
+pixel a square of its scale, and what lies beyond the image is not drawn;
+the rest of the image stays black (LEXTER-D190, LEXTER-D194)."
+  (with-clean-cpu-render (:cols 2 :rows 1)
+    (write-cell 0 0 '((:layer :glyph 3 :ink-slot 1)))
+    (let ((image (render :width 12 :height 10 :x 3 :y 2 :scale 2)))
+      (is (equal '(0 0 0) (pixel image 2 2)))
+      (is (equal (slot-colour 1) (pixel image 3 2)))
+      (is (equal (slot-colour 1) (pixel image 6 9)))
+      (is (equal (slot-colour 0) (pixel image 7 2)))
+      (is (equal (slot-colour 0) (pixel image 10 9)))
+      (is (equal '(0 0 0) (pixel image 3 0))))
+    (finishes (render :width 4 :height 4 :x -3 :y -5 :scale 3))))
+
+(def-test overlays-are-drawn-over-the-grid ()
+  "An overlay list is drawn over the grid in list order: a block cursor's
+copy with its slots exchanged, and a glyph cursor that draws no background,
+so that the grid's pixels show beneath it (LEXTER-D93)."
+  (with-clean-cpu-render (:cols 2 :rows 1)
+    (write-cell 0 0 '((:layer :glyph 3 :ink-slot 1)))
+    (write-cell 1 0 '((:layer :glyph 3 :ink-slot 1)))
+    (let ((overlays (lexter/overlays:make-overlay-list)))
+      (lexter/overlays:add-block-cursor overlays *grid* 0 0)
+      (lexter/overlays:add-glyph-cursor overlays *grid* 1 0 2 :swatch *swatch* :ink-slot 3)
+      (let ((image (render :overlays overlays)))
+        (is (equal '(0 0 1 1) (cell-columns image 0 0 0)))
+        (is (equal '(1 1 0 0) (cell-columns image 1 0 0)))
+        (is (equal '(3 3 3 3) (cell-columns image 1 0 5)))))))
+
+(def-test spans-of-rows-redraw-those-rows-alone ()
+  "Drawn by spans of rows into an image drawn before, a grid redraws the rows
+of the spans and the overlays over them, and leaves the rest of the image as
+it was (LEXTER-D190)."
+  (with-clean-cpu-render (:cols 1 :rows 3)
+    (let* ((image (render))
+           (before (copy-seq (make-array (array-total-size image) :element-type '(unsigned-byte 8)
+                                                                  :displaced-to image)))
+           (row-0 (* *test-cell-height* 4 3)))
+      (write-cell 0 0 '((:layer :glyph 1 :ink-slot 1)))
+      (write-cell 0 2 '((:layer :glyph 1 :ink-slot 1)))
+      (let ((overlays (lexter/overlays:make-overlay-list)))
+        (lexter/overlays:add-block-cursor overlays *grid* 0 0)
+        (lexter/overlays:add-block-cursor overlays *grid* 0 2)
+        (render :image image :rows '((2 1)) :overlays overlays))
+      (is (equalp (subseq before 0 row-0)
+                  (subseq (make-array (array-total-size image) :element-type '(unsigned-byte 8)
+                                                               :displaced-to image)
+                          0 row-0)))
+      (is (equal '(0 0 0 0) (cell-columns image 0 2 0))))))

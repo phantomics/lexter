@@ -16,6 +16,7 @@
                (:file "src/surface")
                (:file "src/overlays")
                (:file "src/swatches")
+               (:file "src/cpu-renderer")
                (:file "src/shaders")
                (:file "src/renderer")
                (:file "src/gui")
@@ -96,7 +97,8 @@
                              (:file "test-manifests")
                              (:file "test-surfaces")
                              (:file "test-checksums")
-                             (:file "test-overlays"))))
+                             (:file "test-overlays")
+                             (:file "test-cpu-renderer"))))
   :perform (asdf:test-op (o s)
              (uiop:symbol-call '#:lexter-tests '#:run-all-tests)))
 

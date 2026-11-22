@@ -207,6 +207,16 @@
    RECORDS, whatever its format, leaving the rest of the record as it is."
   `(marshal record-common ,records (:at (%record-start ,index) :patch t) ,@fields))
 
+(defmacro read-plain-record* (records index &rest keys)
+  "As READ-PLAIN-RECORD, but unchecked: the constants and reserved bits of
+   what is read are not checked, as the paths that draw read a record
+   (LEXTER-D130)."
+  `(unmarshal plain-record ,records (:at (%record-start ,index) :check nil) ,@keys))
+
+(defmacro read-record-common* (records index &rest keys)
+  "As READ-RECORD-COMMON, but unchecked, for the paths that draw (LEXTER-D130)."
+  `(unmarshal record-common ,records (:at (%record-start ,index) :check nil) ,@keys))
+
 (defun record-format (records index)
   "The format of record INDEX of RECORDS: a keyword of RECORD-FORMAT, or the
    integer of a format byte that names none (LEXTER-D82)."
@@ -275,6 +285,18 @@
    plain record; glyph I must be a mask, as glyph 0 never is."
   (%case-glyph-word i (word :from 1)
     (read-plain-record records index (word :operation) (word :reach))))
+
+(defun read-glyph-word* (records index i mask-p)
+  "The fields of glyph word I of record INDEX of RECORDS, a plain record, read
+   unchecked, for the paths that draw (LEXTER-D130): for a layer, MASK-P
+   false, its atlas position, selector, and ink slot; for a mask, its atlas
+   position, selector, operation, and reach field."
+  (if mask-p
+      (%case-glyph-word i (word :from 1)
+        (read-plain-record* records index (word :glyph) (word :selector)
+                            (word :operation) (word :reach)))
+      (%case-glyph-word i (word)
+        (read-plain-record* records index (word :glyph) (word :selector) (word :ink-slot)))))
 
 (defun record-type-bits (records index)
   "The glyph count of record INDEX of RECORDS, a plain record, and its type

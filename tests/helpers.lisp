@@ -87,6 +87,10 @@
   :description "The overlay list: instances, their placements, and the cursors made from the cells beneath them, without GL"
   :in lexter)
 
+(def-suite cpu-renderer
+  :description "The renderer on the CPU: grids of records and their overlays drawn into images without GL"
+  :in lexter)
+
 (def-suite pty-slow
   :description "The PTY's descriptor and child after the child exits; spawns a process (excluded by :skip-slow)"
   :in lexter)
@@ -97,7 +101,8 @@
 
 (defparameter *fast-suites*
   '(atlas handler model grid swatches structure tn3270 telnet pty
-    width profiles scrollback workspaces manifests surfaces checksums overlays)
+    width profiles scrollback workspaces manifests surfaces checksums overlays
+    cpu-renderer)
   "The child suites run when slow tests are skipped.")
 
 (defun run-all-tests (&key skip-slow)

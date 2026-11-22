@@ -84,6 +84,9 @@
            #:patch-plain-record
            #:read-plain-record
            #:read-record-common
+           #:read-plain-record*
+           #:read-record-common*
+           #:read-glyph-word*
            #:patch-record-common
            #:record-format
            #:copy-records
@@ -236,6 +239,19 @@
            #:overlay-damage-state
            #:make-overlay-damage-state
            #:plan-overlay-damage))
+
+(defpackage #:lexter/cpu-renderer
+  (:use #:cl)
+  (:export #:image
+           #:make-image
+           #:make-palette-store
+           #:palette-store-slots
+           #:set-palette-store-slot
+           #:cell
+           #:make-cell
+           #:decode-cell
+           #:pixel-slot
+           #:render-grid))
 
 (defpackage #:lexter/swatches
   (:use #:cl)

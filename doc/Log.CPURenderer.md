@@ -8,7 +8,7 @@ language:      en
 status:        Draft
 provenance:
   assistant:   opencode
-  session:     "Phase 5, step 1: glyph pixels without GL (2026-11-21); step 2: one grid into an image (2026-11-21)"
+  session:     "Phase 5, step 1: glyph pixels without GL (2026-11-21); step 2: one grid into an image (2026-11-21); step 3: entries and images (2026-11-21)"
 relates-to:
   - LEXTER-0030
   - LEXTER-0017
@@ -18,6 +18,7 @@ relates-to:
 decisions:
   - LEXTER-DRAFT-cpu-renderer-log-D1
   - LEXTER-DRAFT-cpu-renderer-log-D2
+  - LEXTER-DRAFT-cpu-renderer-log-D3
 ---
 
 # The CPU Renderer (Phase 5): Development Log
@@ -234,10 +235,13 @@ makes this comparison the rig's check.
 ### Implementation
 
 - **`src/manifests.lisp`:** `read-plain-record*`, `read-record-common*`, and
-  `read-glyph-word*`.
-- **`src/cpu-renderer.lisp`**, new: `make-image`, `make-palette-store`,
-  `set-palette-store-slot`, the decoded `cell` and `decode-cell`,
-  `pixel-slot`, `%draw-cell`, and `render-grid`.
+  `src/manifests.lisp:read-glyph-word*@ef11133`.
+- **`src/cpu-renderer.lisp`**, new: `make-image`,
+  `src/cpu-renderer.lisp:make-palette-store@ef11133`,
+  `set-palette-store-slot`, the decoded `cell` and
+  `src/cpu-renderer.lisp:decode-cell@ef11133`,
+  `src/cpu-renderer.lisp:pixel-slot@ef11133`, `%draw-cell`, and
+  `src/cpu-renderer.lisp:render-grid@ef11133`.
 - **`src/packages.lisp`** and **`lexter.asd`:** the new package and file.
 
 ### Tests
@@ -290,7 +294,167 @@ Table: Files changed by step 2.
 
 ### Outstanding Work
 
-- **Entries and images,** step 3.
+- **Entries and images.** Done in step 3 (the update below).
 - **The rig's check** made the comparison with the GPU, step 4.
+- **Code references.** Done: the update's references are pinned to
+  `ef11133`, the commit that holds it.
+
+## Update 2026-11-21 — Step 3: entries and images
+
+Step 3 builds the list of entries on `render-grid`, and a compositor's frame
+drawn with no GL.
+- **Entries.** `render-entries` draws a list of entries into one image, each
+  with its own grid, overlays, atlas, origin, scale, and spans
+  (LEXTER-D190).
+- **A compositor's frame.** `compositor-render-cpu` composes a compositor's
+  workspace and draws it, as `compositor-capture` does on the GPU, with a
+  palette store built from its panes, afresh by default, or kept from frame
+  to frame when the caller asks.
+
+Drawn by both renderers, every fixture, in both fonts, gives the same image,
+and the CPU renderer's checksums are the literals authored on llvmpipe.
+
+### Problem
+
+`render-grid` drew one grid at an origin and scale into an image it was
+given. Nothing drew several grids, each with its own atlas, as the font
+selector will, and nothing drew a compositor's composed frame on the CPU,
+which the fixtures need, without a palette store, which only the GPU held.
+
+### Design Decisions
+
+The decisions are the plan's: LEXTER-D190, LEXTER-D193, LEXTER-D194, and
+LEXTER-D195. The steward settled one more before this step was built.
+
+### LEXTER-DRAFT-cpu-renderer-log-D3 — A compositor's palette store is built afresh, or kept when the caller asks
+
+**Status:** Proposed
+
+**Context:** The CPU renderer takes a palette store's bytes (LEXTER-D195).
+The plan's Tensions and Risks assumed the compositor would keep such bytes
+as it uploads palettes to the GPU. The palettes themselves already live in
+Lisp: slot 0 is the default palette, and each pane reports its palette and
+the slot it draws in, as `compositor-palettes` gives them for the cell
+checksum.
+
+**Decision:** `compositor-palette-store` gives a palette store's bytes: slot
+0 the default palette, and each pane's palette in its slot, in a store as
+large as the compositor's allocator hands out. A flag decides how:
+- **By default** the store is built afresh from `compositor-palettes` for
+  each frame drawn on the CPU, as the tests draw them, so nothing is kept.
+- **With the flag,** `:cache-palettes` to `compositor-render-cpu`, the
+  compositor keeps one store, and copies a pane's palette into it only when
+  its slot holds another owner's palette or an older generation. The rule is
+  the one that decides the GPU's uploads, now one function,
+  `record-palette-slot`, which both use. A caller drawing many frames, as
+  the font selector will, then builds nothing and makes no garbage when
+  nothing changes.
+
+A caller of `render-entries` passes a palette store of its own, which it
+keeps as long as it likes. The plan assumed a copy kept beside the GPU's,
+written at its uploads; the kept store is instead brought up to date when a
+frame is drawn, by the panes' generations.
+
+**Alternatives:**
+- A store built afresh for every frame, always, as the first version of this
+  step built it. Not chosen: a selector redrawing as it scrolls would build
+  about 128 KB of store, and its garbage, for every frame.
+- A copy kept as palettes are uploaded to the GPU, as the plan assumed. Not
+  chosen: the copy would be written in the GPU's path, which a compositor
+  without a window never runs.
+
+Choices made while building:
+
+- **An entry** is a structure made by `make-entry`, from a grid and its
+  atlas, with the overlays, origin, scale, and spans as keywords; its spans
+  may be set again between frames.
+- **The image's size.** `render-entries` draws into the image it is given,
+  or into a fresh black one of a width and height, by default just large
+  enough for every entry.
+- **The kept store's records** are two vectors in the compositor, each
+  slot's owner and generation as last copied, made with the store, and made
+  again if the allocator's slot count changes.
+- **The compositor's frame** is one entry: the display grid and its overlay
+  list, the compositor's atlas, at its pixel scale, in an image of the
+  window's size. It composes first, with the cursor at rest, as capture
+  does, and draws in the blink's on phase unless told otherwise.
+- **A terminal's frame.** `terminal-render-cpu` draws a standalone
+  terminal's, with or without a window.
+
+### Compared with the GPU
+
+Each of the nine fixtures, in Terminus and in Unifont, was replayed in a
+hidden window, captured by the GPU, and drawn by `terminal-render-cpu`. All
+eighteen pairs of images were equal, on the NVIDIA driver and on llvmpipe,
+and the CPU renderer's checksums equal the literals in
+`tools/check-fixtures.lisp`, which were authored on llvmpipe, so they carry
+over as LEXTER-D112 expects. Step 5 makes this the fixtures' check.
+
+### Implementation
+
+- **`src/cpu-renderer.lisp`:** `entry`, `make-entry`, `entry-right`,
+  `entry-bottom`, and `render-entries`.
+- **`src/panes/compositor.lisp`:** `compositor-palette-store`, built afresh
+  or kept, the kept store and its records, and `compositor-render-cpu`.
+- **`src/swatches.lisp`:** `record-palette-slot`, the rule by which a
+  palette is copied into a slot, and **`src/renderer.lisp`:**
+  `upload-palette` made to use it.
+- **`src/unix-term.lisp`:** `terminal-render-cpu`.
+- **`src/packages.lisp`**, **`src/panes/packages.lisp`**, and
+  **`src/packages-unix-term.lisp`:** the new exports.
+
+### Tests
+
+New in `cpu-renderer`, 7 tests:
+- entries drawn in list order, the later over the earlier;
+- two entries of different cell sizes, each with its own atlas, origin, and
+  scale, in an image just large enough for them;
+- an entry's spans redrawing its rows alone;
+- a terminal without a window drawn on the CPU, its text in a colour the
+  host changed by OSC 4, and its cursor over it;
+- a compositor's palette store holding its panes' palettes;
+- the store built afresh by default;
+- a kept store, drawing the same frame, copying an unchanged palette no
+  more, and copying one the host changed by OSC 4.
+
+Entries drawn in reverse order fail the first; a palette store left without
+the panes' palettes fails the tests of a terminal's frame and of the store;
+and a rule that always copies, or never does, fails the test of the kept
+store, so they are not vacuous.
+
+### Verification
+
+- **The suite.** `(asdf:test-system :lexter)` runs 281 tests and 927 checks:
+  919 pass and the same 8 fail.
+- **The fixtures, by both renderers,** as above, on both drivers.
+- **The fixtures' tool.** Nothing is drawn differently:
+  `tools/check-fixtures.lisp` matches everything on the pinned llvmpipe and
+  on the NVIDIA driver, the GPU's palette store, now uploaded through
+  `record-palette-slot`, among its checks, and every cell checksum and glyph
+  pixel with no display.
+- **The other test systems.** `lexter/mouse-tests` passes, 32 checks;
+  `lexter/origin-tests` gives its same 23 passes and 28 failures.
+- **Loading.** Every system loads with the same style warnings as before.
+
+### Files
+
+Table: Files changed by step 3.
+
+| File | Action | Description |
+|---|---|---|
+| `src/cpu-renderer.lisp` | Modified | Entries, and drawing a list of them |
+| `src/panes/compositor.lisp` | Modified | The palette store built afresh or kept, and a frame drawn on the CPU |
+| `src/swatches.lisp` | Modified | The rule by which a palette is copied into a slot |
+| `src/renderer.lisp` | Modified | The GPU's uploads decided by that rule |
+| `src/unix-term.lisp` | Modified | A terminal's frame drawn on the CPU |
+| `src/packages.lisp` | Modified | The entries' exports |
+| `src/panes/packages.lisp` | Modified | The compositor's new exports |
+| `src/packages-unix-term.lisp` | Modified | The terminal's new export |
+| `tests/test-cpu-renderer.lisp` | Modified | Entries, and a compositor's frame |
+
+### Outstanding Work
+
+- **The rig,** step 4, and **the fixtures' tool,** step 5, drawing with both
+  renderers.
 - **Code references.** The update's references name files and functions
   without a revision; they are pinned once it is committed.

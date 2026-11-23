@@ -366,3 +366,63 @@ drawn with it is the frame drawn without (LEXTER-DRAFT-cpu-renderer-log-D3)."
          handler (octets (format nil "~c]4;1;rgb:00/ff/00~c" #\Esc (code-char 7))))
         (lexter/panes:compositor-palette-store comp :cache t)
         (is (equal '(0 255 0) (coerce (subseq store byte (+ byte 3)) 'list)))))))
+
+(def-test a-terminal-s-cpu-frame-may-be-drawn-into-an-image-it-is-given ()
+  "Given an image of its window's size, a terminal's CPU frame is drawn into
+that image, every pixel of it, and is the frame drawn into a fresh one, so
+that a caller drawing frame after frame need allocate no image for each; an
+image of another size is refused (LEXTER-D196)."
+  (with-clean-windowless-terminal (:cols 3 :rows 1)
+    (lexter/vt-handler:process-output (lexter/unix-term:unix-terminal-vt-handler *terminal*)
+                                      (octets (csi "31m") "A"))
+    (let ((fresh (lexter/unix-term:terminal-render-cpu *terminal*))
+          (given (lexter/cpu-renderer:make-image (* 3 *test-cell-width*) *test-cell-height*)))
+      (fill (make-array (array-total-size given) :element-type '(unsigned-byte 8)
+                                                 :displaced-to given)
+            200)
+      (is (eq given (lexter/unix-term:terminal-render-cpu *terminal* :image given)))
+      (is (equalp fresh given))
+      (signals error (lexter/unix-term:terminal-render-cpu
+                      *terminal* :image (lexter/cpu-renderer:make-image 1 1))))))
+
+;;; ------------------------------------------------------------
+;;; Speed  (LEXTER-D196)
+;;; ------------------------------------------------------------
+
+(defun bytes-per-frame (frames overlays image)
+  "The bytes allocated, on average, by drawing *GRID* with OVERLAYS into IMAGE
+FRAMES times."
+  (render :image image :overlays overlays)
+  (sb-ext:gc :full t)
+  (let ((before (sb-ext:get-bytes-consed)))
+    (dotimes (i frames)
+      (render :image image :overlays overlays))
+    (/ (- (sb-ext:get-bytes-consed) before) frames)))
+
+(defun bench-scene (cols rows cursors)
+  "Bytes per frame of drawing a grid of COLS by ROWS cells, each with a layer
+and a mask, with CURSORS overlay instances over it, in a fresh WITH-CLEAN-CPU-
+RENDER."
+  (with-clean-cpu-render (:cols cols :rows rows)
+    (dotimes (row rows)
+      (dotimes (col cols)
+        (write-cell col row '((:layer :glyph 3 :ink-slot 1)
+                              (:mask :glyph 2 :operation :exclusion)))))
+    (let ((overlays (lexter/overlays:make-overlay-list)))
+      (dotimes (i cursors)
+        (if (evenp i)
+            (lexter/overlays:add-block-cursor overlays *grid* (mod i cols) (mod i rows))
+            (lexter/overlays:add-glyph-cursor overlays *grid* (mod i cols) (mod i rows) 2
+                                              :swatch *swatch* :ink-slot 3)))
+      (bytes-per-frame 300 overlays (render)))))
+
+(def-test drawing-allocates-nothing-for-each-cell-pixel-or-overlay ()
+  "LEXTER-D196: the renderer's inner loops do not allocate. A grid of 100
+cells under 20 overlay instances, each cell a layer and a mask, allocates no
+more per frame than a grid of one cell under one, beyond what the region-wise
+count of allocation can blur, so that nothing is allocated for each cell,
+pixel, or overlay instance drawn."
+  (let ((small (bench-scene 1 1 1))
+        (large (bench-scene 20 5 20)))
+    (is (< (- large small) 512) "~,1f bytes a frame for 100 cells and 20 overlays, ~
+                                  ~,1f for 1 and 1" large small)))

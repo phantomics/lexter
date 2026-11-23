@@ -452,13 +452,14 @@
            (values (gethash (1- position) table) (* 2 cell-w) cell-w))
           (t (values nil cell-w 0)))))
 
+(declaim (inline glyph-ink))
 (defun glyph-ink (pixels stride offset x y)
   "1 where pixel X, Y of a cell's worth of glyph, as GLYPH-PIXELS gives it,
    is inked, and 0 elsewhere: a value above 127, as the shader takes one above
    one half (LEXTER-D110). A pixel beyond the array, as the texture's blit
    leaves it, is not inked."
   (declare (type (or null (simple-array (unsigned-byte 8) (*))) pixels)
-           (type fixnum stride offset x y))
+           (type (unsigned-byte 16) stride offset x y))
   (if pixels
       (let ((index (+ (* y stride) offset x)))
         (if (and (< index (length pixels)) (> (aref pixels index) 127)) 1 0))

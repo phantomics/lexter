@@ -244,13 +244,15 @@ ask for it here rather than keeping a screen of their own (LEXTER-D70)."
    return the grid. Needs no GL."
   (lexter/panes:compositor-compose (unix-terminal-compositor term)))
 
-(defun terminal-render-cpu (term &key blink-off cache-palettes)
+(defun terminal-render-cpu (term &key blink-off cache-palettes image)
   "Compose TERM's screen and draw it with the CPU renderer into an image laid
-   out as TERMINAL-CAPTURE's is (COMPOSITOR-RENDER-CPU). Needs no GL, so TERM
-   may have no window. CACHE-PALETTES keeps the palette store from frame to
+   out as TERMINAL-CAPTURE's is (COMPOSITOR-RENDER-CPU): IMAGE, of the
+   window's size, every pixel of which is drawn, or a fresh image. Needs no GL, so TERM may
+   have no window. CACHE-PALETTES keeps the palette store from frame to
    frame; by default it is built afresh."
   (lexter/panes:compositor-render-cpu (unix-terminal-compositor term)
-                                      :blink-off blink-off :cache-palettes cache-palettes))
+                                      :blink-off blink-off :cache-palettes cache-palettes
+                                      :image image))
 
 (defun terminal-capture (term)
   "Render TERM's current screen into the offscreen buffer and return it as an

@@ -853,27 +853,32 @@ new context current, so the atlas/renderer GL objects belong to it."
                   (lexter/cpu-renderer:set-palette-store-slot store slot palette)))))
           store))))
 
-(defun compositor-render-cpu (comp &key blink-off cache-palettes)
+(defun compositor-render-cpu (comp &key blink-off cache-palettes image)
   "Compose COMP's active workspace, as COMPOSITOR-COMPOSE does, and draw its
-   display grid and overlay list with the CPU renderer into a fresh image of
-   the window's size, at COMP's pixel scale, laid out as COMPOSITOR-CAPTURE's
-   is (LEXTER-D111, LEXTER-D193). Needs no GL, so it serves a compositor
-   without a window. BLINK-OFF is the blink phase, on by default, as capture
-   draws it. CACHE-PALETTES keeps the palette store from frame to frame,
-   copying only the palettes that changed (COMPOSITOR-PALETTE-STORE); by
-   default it is built afresh."
+   display grid and overlay list with the CPU renderer into an image of the
+   window's size, at COMP's pixel scale, laid out as COMPOSITOR-CAPTURE's is
+   (LEXTER-D111, LEXTER-D193): IMAGE, every pixel of which the grid draws,
+   or a fresh image. Needs no GL, so it serves a compositor without a
+   window. BLINK-OFF is the blink phase, on by default, as capture draws it.
+   CACHE-PALETTES keeps the palette store from frame to frame, copying only
+   the palettes that changed (COMPOSITOR-PALETTE-STORE); by default it is
+   built afresh. Signals an error if IMAGE is not of the window's size."
   (compositor-compose comp)
   (let* ((scale (compositor-pixel-scale comp))
          (atlas (compositor-atlas comp))
+         (width (* (compositor-cols comp) (lexter/atlas:atlas-cell-width atlas) scale))
+         (height (* (compositor-rows comp) (lexter/atlas:atlas-cell-height atlas) scale))
          (entry (lexter/cpu-renderer:make-entry (compositor-display comp) atlas
                                                 :overlays (compositor-overlays comp)
                                                 :scale scale)))
+    (when image
+      (unless (equal (array-dimensions image) (list height width 3))
+        (error "An image of ~d by ~d pixels, for a window of ~d by ~d."
+               (array-dimension image 1) (array-dimension image 0) width height)))
     (lexter/cpu-renderer:render-entries
      (list entry) (compositor-swatch-store comp)
      (compositor-palette-store comp :cache cache-palettes)
-     :width (* (compositor-cols comp) (lexter/atlas:atlas-cell-width atlas) scale)
-     :height (* (compositor-rows comp) (lexter/atlas:atlas-cell-height atlas) scale)
-     :blink-off blink-off)))
+     :image image :width width :height height :blink-off blink-off)))
 
 (defun compositor-capture (comp)
   "Render COMP's active workspace into the offscreen buffer and return it as an

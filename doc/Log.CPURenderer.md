@@ -8,7 +8,7 @@ language:      en
 status:        Draft
 provenance:
   assistant:   opencode
-  session:     "Phase 5, step 1: glyph pixels without GL (2026-11-21); step 2: one grid into an image (2026-11-21); step 3: entries and images (2026-11-21); step 4: the rig (2026-11-21)"
+  session:     "Phase 5, step 1: glyph pixels without GL (2026-11-21); step 2: one grid into an image (2026-11-21); step 3: entries and images (2026-11-21); step 4: the rig (2026-11-21); step 5: the fixtures (2026-11-21)"
 relates-to:
   - LEXTER-0030
   - LEXTER-0017
@@ -19,6 +19,9 @@ decisions:
   - LEXTER-DRAFT-cpu-renderer-log-D1
   - LEXTER-DRAFT-cpu-renderer-log-D2
   - LEXTER-DRAFT-cpu-renderer-log-D3
+  - LEXTER-DRAFT-cpu-renderer-log-D4
+  - LEXTER-DRAFT-cpu-renderer-log-D5
+  - LEXTER-DRAFT-cpu-renderer-log-D6
 ---
 
 # The CPU Renderer (Phase 5): Development Log
@@ -458,7 +461,7 @@ Table: Files changed by step 3.
 ### Outstanding Work
 
 - **The rig,** step 4, and **the fixtures' tool,** step 5, drawing with both
-  renderers. The rig: done in step 4 (the update below).
+  renderers. Done in steps 4 and 5 (the updates below).
 - **Code references.** Done: the update's references are pinned to
   `11babdc`, the commit that holds it.
 
@@ -501,9 +504,10 @@ Choices made while building:
 
 ### Implementation
 
-- **`src/test-rig.lisp`:** `check-record-drawing` compares the two images,
-  through `%first-difference`; `reference-pixel-slot` and its export are
-  removed.
+- **`src/test-rig.lisp`:** `src/test-rig.lisp:check-record-drawing@2d3b7fe`
+  compares the two images, through
+  `src/test-rig.lisp:%first-difference@2d3b7fe`; `reference-pixel-slot`
+  and its export are removed.
 - **`tests/test-structure.lisp`:** one Lisp implementation of Drawing a
   Pixel.
 
@@ -539,6 +543,162 @@ Table: Files changed by step 4.
 
 ### Outstanding Work
 
-- **The fixtures** drawn by both renderers, step 5.
+- **The fixtures** drawn by both renderers. Done in step 5 (the update
+  below).
+- **Code references.** Done: the update's references are pinned to
+  `2d3b7fe`, the commit that holds it.
+
+## Update 2026-11-21 — Step 5: the fixtures
+
+Step 5 checks every fixture's pixels against the CPU renderer, in every
+setting, and against both renderers where there is a display (LEXTER-D112).
+- **With no display,** the fixtures' tool replays each fixture in a
+  terminal with no window, and checks its cell checksum and now the CPU
+  renderer's pixel checksum, so a machine with no GPU checks pixels.
+- **With a display,** it replays each again in a hidden window, draws it on
+  the GPU and with the CPU renderer, and requires the two images to be equal
+  and to match the literal.
+- **When they do not,** the images and the first cell in which they differ
+  go to a function (LEXTER-D197). The tool provides one, which writes them
+  as PNG files.
+
+Every literal authored on llvmpipe is reproduced by the CPU renderer, so
+none is re-authored.
+
+### Problem
+
+The tool checked pixel checksums only where there was a display, on the GPU
+alone, and reported a mismatch as two checksums. LEXTER-D112 has every
+fixture drawn by both renderers, and the images compared, with the first
+cell in which they differ reported; LEXTER-D197 hands a disagreement to a
+function.
+
+### Design Decisions
+
+The decisions are the plan's: LEXTER-D112 and LEXTER-D197. The steward
+settled three more before this step was built.
+
+### LEXTER-DRAFT-cpu-renderer-log-D4 — The disagreement function is bound to a variable, or chosen by a flag
+
+**Status:** Proposed
+
+**Context:** The tool is run as a script, `sbcl --load
+tools/check-fixtures.lisp`, and LEXTER-D197 lets its caller give a function
+that receives a disagreement.
+
+**Decision:** The function is the one bound to
+`cl-user::*fixture-disagreement-function*` before the tool is loaded, or
+the provided writer when the tool is run with `--write-pngs DIR`; the flag
+wins. Without either, the tool reports the difference in its error alone.
+
+**Alternatives:**
+- The variable only, the writer named by a value such as `:png`. Not
+  chosen: the common case would need a form evaluated before loading.
+- A flag only. Not chosen: a function of the caller's own would mean
+  editing the tool.
+
+### LEXTER-DRAFT-cpu-renderer-log-D5 — The provided writer uses zpng
+
+**Status:** Proposed
+
+**Context:** The provided function writes images as PNG files. Lexter
+depends on no image library; `zpng`, `opticl`, and `pngload` are all in the
+local Quicklisp.
+
+**Decision:** The writer uses `zpng`, a small pure-Lisp PNG writer, which
+the tool loads only when it writes a PNG, never Lexter.
+
+**Alternatives:**
+- `opticl`, which reads and writes many formats. Not chosen: far larger
+  than writing RGB images needs.
+
+### LEXTER-DRAFT-cpu-renderer-log-D6 — A missed literal hands over the images there are
+
+**Status:** Proposed
+
+**Context:** LEXTER-D197 speaks of renderers that disagree. When they agree
+with each other but not with a literal, or there is no display and the CPU
+renderer misses its literal, there is no second image to compare.
+
+**Decision:** The tool calls the same function with the images it has, the
+other as NIL, and no cell, so that the image can be saved and looked at,
+and then signals its error. The provided writer writes whichever images it
+is given.
+
+**Alternatives:**
+- Call the function only when two renderers disagree. Not chosen: a missed
+  literal is the case in which an image is most wanted.
+
+Choices made while building:
+
+- **The order of the checks.** The pass with no window, which checks the
+  cell checksums and the CPU renderer's pixels, runs first in every setting;
+  a fault of the CPU renderer is found there, before any window opens, with
+  its image alone. The windowed pass then finds a disagreement of the GPU,
+  with both images.
+- **The windowed pass** draws each fixture on the GPU, takes its cell
+  checksum, then draws it with the CPU renderer from the same composed
+  state, and compares the images whole, with the rig's `first-difference`,
+  now exported; the cell is the difference's pixel over the cell's size at
+  the configuration's scale.
+- **A disagreement's label** names the font and the fixture, as
+  `terminus-18n-colours`, and the writer's files are that label with
+  `-gpu.png` or `-cpu.png`.
+- **The tool's package** uses `lexter/unix-term` as well as `lexter/test`,
+  for `terminal-render-cpu`.
+
+### Faults injected
+
+- **A CPU renderer that draws no glyphs** fails the first fixture in the
+  pass with no window, in either setting. With `--write-pngs`, the CPU
+  renderer's image is written, and the tool says it has no second image to
+  compare. A function bound to the variable is given the label, no GPU
+  image, the CPU renderer's image, and no cell.
+- **A GPU capture with one pixel changed,** at column 25 and row 20, passes
+  the pass with no window and fails the windowed pass. Both images are
+  written as valid RGB PNG files of 400 by 144 pixels. The tool names cell
+  2,1, the cell of that pixel in Terminus's cells of 10 by 18, and that the
+  driver is not the pinned one.
+
+### Implementation
+
+- **`tools/check-fixtures.lisp`:** `check-cells` checks the CPU renderer's
+  pixel checksums; `check-pixels` draws with both renderers and compares
+  them; `disagree`, `disagreement-function`, `png-writer`, and `write-png`;
+  the header describes the checks and the option.
+- **`src/test-rig.lisp`:** `first-difference` exported.
+
+### Tests
+
+The suite is unchanged; the tool is checked by the faults above. In every
+setting it replays the nine fixtures in two fonts and two orders, 36
+replays, each checked by its cell checksum and the CPU renderer's pixel
+checksum; with a display it replays the 36 again, each drawn by both
+renderers.
+
+### Verification
+
+- **The fixtures.** `tools/check-fixtures.lisp` matches every checksum, on
+  both renderers, and the GPU's stores, under Xvfb on the pinned llvmpipe
+  and on the NVIDIA driver; with no display, every cell checksum and every
+  pixel checksum drawn by the CPU renderer.
+- **The suite.** `(asdf:test-system :lexter)` runs 282 tests and 929 checks:
+  921 pass and the same 8 fail.
+- **The other test systems.** `lexter/mouse-tests` passes, 32 checks;
+  `lexter/origin-tests` gives its same 23 passes and 28 failures.
+- **Loading.** Every system loads with the same style warnings as before.
+
+### Files
+
+Table: Files changed by step 5.
+
+| File | Action | Description |
+|---|---|---|
+| `tools/check-fixtures.lisp` | Modified | Every fixture drawn by both renderers; disagreements handed to a function |
+| `src/test-rig.lisp` | Modified | `first-difference` exported |
+
+### Outstanding Work
+
+- **Speed,** step 6.
 - **Code references.** The update's references name files and functions
   without a revision; they are pinned once it is committed.

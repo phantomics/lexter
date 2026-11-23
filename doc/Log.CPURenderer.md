@@ -8,7 +8,7 @@ language:      en
 status:        Draft
 provenance:
   assistant:   opencode
-  session:     "Phase 5, step 1: glyph pixels without GL (2026-11-21); step 2: one grid into an image (2026-11-21); step 3: entries and images (2026-11-21); step 4: the rig (2026-11-21); step 5: the fixtures (2026-11-21); step 6: speed (2026-11-23)"
+  session:     "Phase 5, step 1: glyph pixels without GL (2026-11-21); step 2: one grid into an image (2026-11-21); step 3: entries and images (2026-11-21); step 4: the rig (2026-11-21); step 5: the fixtures (2026-11-21); step 6: speed (2026-11-23); step 7: the multi-font demo (2026-11-23)"
 relates-to:
   - LEXTER-0030
   - LEXTER-0017
@@ -25,6 +25,10 @@ decisions:
   - LEXTER-DRAFT-cpu-renderer-log-D7
   - LEXTER-DRAFT-cpu-renderer-log-D8
   - LEXTER-DRAFT-cpu-renderer-log-D9
+  - LEXTER-DRAFT-cpu-renderer-log-D10
+  - LEXTER-DRAFT-cpu-renderer-log-D11
+  - LEXTER-DRAFT-cpu-renderer-log-D12
+  - LEXTER-DRAFT-cpu-renderer-log-D13
 ---
 
 # The CPU Renderer (Phase 5): Development Log
@@ -873,15 +877,21 @@ the image on, and when it does not check the image's size.
 
 ### Implementation
 
-- **`src/cpu-renderer.lisp`:** `pixel-slot` inline, with narrowed types;
-  `%cell-colours`, the swatch's colours once a cell; `%draw-cell` drawing
-  only the cell's pixels in view, through an inlined `fill-rect`, and a
-  cell with no layers as one rectangle; `render-grid` reading placements as
-  values; the cell's `colours` slot.
-- **`src/atlas.lisp`:** `glyph-ink` inline, its arguments 16 bits.
-- **`src/panes/compositor.lisp`:** `compositor-render-cpu` takes `:image`.
-- **`src/unix-term.lisp`:** `terminal-render-cpu` takes `:image`.
-- **`tools/bench-cpu-renderer.lisp`:** the measurements.
+- **`src/cpu-renderer.lisp`:** `src/cpu-renderer.lisp:pixel-slot@3dd773e`
+  inline, with narrowed types; `src/cpu-renderer.lisp:%cell-colours@3dd773e`,
+  the swatch's colours once a cell; `src/cpu-renderer.lisp:%draw-cell@3dd773e`
+  drawing only the cell's pixels in view, through an inlined `fill-rect`,
+  and a cell with no layers as one rectangle;
+  `src/cpu-renderer.lisp:render-grid@3dd773e` reading placements as values;
+  the cell's `colours` slot.
+- **`src/atlas.lisp`:** `src/atlas.lisp:glyph-ink@3dd773e` inline, its
+  arguments 16 bits.
+- **`src/panes/compositor.lisp`:**
+  `src/panes/compositor.lisp:compositor-render-cpu@3dd773e` takes `:image`.
+- **`src/unix-term.lisp`:** `src/unix-term.lisp:terminal-render-cpu@3dd773e`
+  takes `:image`.
+- **`tools/bench-cpu-renderer.lisp`:**
+  `tools/bench-cpu-renderer.lisp:bench@3dd773e`, the measurements.
 
 ### Tests
 
@@ -920,8 +930,242 @@ Table: Files changed by step 6.
 
 ### Outstanding Work
 
-- **The multi-font demo,** step 7.
+- **The multi-font demo.** Done in step 7 (the update below).
 - **Speed enough to stand in for the GPU,** LEXTER-O91, left for later by
   LEXTER-D196, likely through generated kernels.
+- **Code references.** Done: the update's references are pinned to
+  `3dd773e`, the commit that holds it.
+
+## Update 2026-11-23 — Step 7: the multi-font demo
+
+Step 7 shows the font selector's path in a window (LEXTER-D192).
+`run-font-demo` loads ten fonts and packs an atlas for each, with no GL. It
+writes a sample of each through the API into a grid in that font's atlas,
+beside a label in the main font. The CPU renderer draws them all as entries
+of one image, each at its own origin and scale, and a presenter shows the
+image. The list scrolls beneath a title bar and above a footer, and that is
+how LEXTER-O92 is examined.
+
+### Problem
+
+Steps 1 to 6 gave every part the selector needs, and showed each with
+tests: atlases packed with no GL (LEXTER-D189), entries at their own
+origins and scales (LEXTER-D190), and images that equal the GPU's
+(LEXTER-D191). Nothing had yet put them together, or taken an image to the
+screen (`src/demo.lisp:run-demo@3dd773e` draws on the GPU). LEXTER-O92
+asks whether an entry needs a clip of its own when a list scrolls beneath
+fixed labels.
+
+### Design Decisions
+
+The decision is the plan's: LEXTER-D192. The steward settled four more
+before this step was built.
+
+### LEXTER-DRAFT-cpu-renderer-log-D10 — The presenter blits a texture, with no shader
+
+**Status:** Proposed
+
+**Context:** LEXTER-D192 has the presenter upload the image as a texture
+and draw it as one quad, and the plan keeps the presenter small, so that it
+does not become a second renderer.
+
+**Decision:** The presenter uploads the image to a texture attached to a
+framebuffer and blits that framebuffer to the window's. The blit reverses
+the rows, as the image's row 0 is its top and GL's its bottom, and enlarges
+it nearest-neighbour by an integer scale; the rest of the target is
+cleared to black. It needs no shader, and it can present into any
+framebuffer, an offscreen one included, as the rig's check does. This
+departs from LEXTER-D192's quad, not from its purpose.
+
+**Alternatives:**
+- A textured quad, as LEXTER-D192 has it, with a vertex and a fragment
+  shader of its own. Not chosen: about twice the code, for the same
+  pixels; it remains the way should a popup need to draw the image among
+  other GL drawing.
+
+### LEXTER-DRAFT-cpu-renderer-log-D11 — Each label is beside its sample, and small fonts are enlarged
+
+**Status:** Proposed
+
+**Context:** The selector shows fonts of many cell sizes, small ones best
+enlarged, beside labels in the main font (LEXTER-D190).
+
+**Decision:** Each font is a row of the list: its label, two lines in the
+main font giving its name, cell size, and scale, in a column at the left,
+and its sample in its own font to the right. The sample is four lines of
+text, digits and symbols, box drawing and accented letters, and CJK,
+Greek, and Cyrillic, each line in its own colour. A font whose cells are
+fewer than `*enlarge-below*` pixels tall is drawn at scale 2.
+
+**Alternatives:**
+- The label above its sample. Not chosen by the steward.
+- A scale given for each font in the demo's list of fonts. Not chosen: a
+  rule shows the selector's likely behaviour.
+
+### LEXTER-DRAFT-cpu-renderer-log-D12 — The list scrolls beneath bars drawn after it
+
+**Status:** Proposed
+
+**Context:** LEXTER-O92 asks whether an entry should clip to a rectangle
+of its own, so that a sample scrolled beneath fixed labels is not drawn
+over them, or whether origins and spans are enough.
+
+**Decision:** The demo's list scrolls, by the arrow keys, the page keys,
+Home and End, and the mouse wheel, beneath a title bar and above a footer.
+These are entries drawn after the list's rows, so they cover any row
+scrolled beneath them. No entry has a clip of its own, and a row wholly out
+of the list's area is given no entry. The findings are recorded below,
+under An Entry's Clip Examined.
+
+**Alternatives:**
+- A static demo, with LEXTER-O92 argued in this Log. Not chosen: the
+  question would be answered from the entries' rules, not from a list that
+  scrolls.
+- A clip rectangle for each entry, added now. Not chosen: whether one is
+  needed is the question.
+
+### LEXTER-DRAFT-cpu-renderer-log-D13 — The font list is tested headless, and the presenter by the rig
+
+**Status:** Proposed
+
+**Context:** A demo is run by hand, and its window cannot be opened by the
+headless suite.
+
+**Decision:** The font list is built and drawn by functions that need no
+GL, which the suite tests with fonts built in memory. The rig's
+`check-presenter` presents an image into an offscreen framebuffer, reads
+it back, and requires it to be the image, on both drivers.
+
+**Alternatives:**
+- The font list tested, and the presenter only run by hand. Not chosen: a
+  flipped, skewed, or shifted image might pass unseen.
+- No tests. Not chosen: the list's layout and scrolling are what the
+  selector will build on.
+
+Choices made while building:
+
+- **The threshold for enlarging** is 14 pixels. The steward's choice spoke
+  of cells under 12 pixels tall, but of the fonts the demo shows only zpix,
+  at its cell of 7 by 12, would have been enlarged, so the threshold was
+  raised to 14, which also enlarges Cozette, Cherry, and the Toshiba font,
+  of cells 13 tall; it is a parameter.
+- **The fonts** are ten of those beside the repository, PCF and BDF, from 7
+  by 12 to 10 by 20, Unifont's 58,317 glyphs among them; a font that will
+  not load is passed over with a message. The main font, for the labels and
+  the bars, is Terminus.
+- **The pieces.** `make-font-list` builds the atlases, the grids, and the
+  layout; `font-list-entries` gives the entries for a scroll, and rewrites
+  the footer to say which fonts are in view; `font-list-scrolled` applies a
+  request, within the list's ends; `render-font-list` draws into an image,
+  made black first, as the gaps between rows show what an earlier frame
+  left. None needs GL.
+- **The window** is drawn into only when the scroll changes: the image is
+  drawn and uploaded again, and presented every tick. Input arrives through
+  GLFW's key and scroll callbacks, which queue requests in a special
+  variable that the loop applies.
+- **The presenter's upload** passes the image's storage to GL directly, with
+  rows packed to the byte, as the image's widths are seldom a multiple of
+  four bytes.
+
+### An Entry's Clip Examined (LEXTER-O92)
+
+The demo answers LEXTER-O92 for a list that scrolls vertically between bars
+that are redrawn with it: origins and the entries' order are enough.
+
+- **What the demo shows.** A row scrolled beneath the title bar or the
+  footer is drawn whole, and the bar, drawn after it, covers it; the bars'
+  pixels are the same at every scroll, which a test holds.
+- **What it costs.** The pixels of rows covered again by the bars are 2 to
+  13 percent of those drawn, by scroll: at most a row's height at each end.
+  Rows wholly out of the list's area are given no entry. A frame of the
+  demo's 1,006 by 600 pixels takes 3 to 4 ms.
+- **Where it would not be enough.** A clip of an entry's own would be
+  needed where what lies beyond the list is not drawn after it:
+  - with partial redraw (Phase 6), when only the list's rows are redrawn;
+    the bars would have to be redrawn with them;
+  - where the list lies over something that is not an entry, such as a
+    terminal's window beneath a popup;
+  - where samples are wider than their column, or scroll sideways, and
+    nothing drawn after them covers their spill.
+- **Left open.** The question remains the steward's, with the selector's
+  survey to say which of these it meets.
+
+### Faults injected
+
+In the font list, each fails the suite:
+- **The bars drawn before the rows:** the title bar's pixels differ when
+  the list is scrolled, at the bar's first pixels.
+- **Every row given an entry,** in view or not.
+- **A drawn-into image not made black first.**
+- **Fonts of cells 14 tall enlarged** as well.
+- **Scrolling without its end.**
+- **Rows placed half a row apart,** over one another.
+
+In the presenter, each fails `check-presenter`:
+- **The rows not reversed:** pixel 0,0 is shown with the colour of the
+  image's last row.
+- **Rows uploaded with GL's default alignment** of four bytes: from the
+  second row the image is skewed.
+
+### Implementation
+
+- **`src/demo.lisp`:** the font list, `make-font-list`,
+  `font-list-entries`, `font-list-scrolled`, `font-list-max-scroll`, and
+  `render-font-list`; the presenter, `make-presenter`,
+  `presenter-upload`, `present`, and `destroy-presenter`; the window,
+  `run-font-demo`, with its fonts and callbacks.
+- **`src/test-rig.lisp`:** `check-presenter`.
+- **`src/packages.lisp`:** the demo's new exports.
+- **`tests/test-font-demo.lisp`:** the suite `font-demo`, with the fixture
+  `with-clean-font-list`; **`tests/helpers.lisp`:** the suite, among the
+  fast ones; **`lexter.asd`:** the test file.
+
+### Tests
+
+New, the suite `font-demo`, 7 tests:
+- each font in its own atlas, beside a label in the main font;
+- a font of small cells enlarged;
+- the rows not over one another;
+- the list scrolling beneath bars drawn over it (LEXTER-O92);
+- a row wholly out of view not drawn;
+- scrolling stopping at the list's ends;
+- a list drawn again into its image being the image drawn afresh.
+
+### Verification
+
+- **The presenter.** `check-presenter` finds every one of 173,399 pixels
+  shown as the image has it, or black beyond it, at scales 1 and 2, on the
+  NVIDIA driver and on llvmpipe.
+- **The demo.** Run under Xvfb on llvmpipe, sent keys and the wheel by
+  `xdotool`, and photographed: the window shows the image as it was drawn,
+  and the footer reads 0, 54, 90, 359, 0, and 359 pixels scrolled after the
+  wheel's one step, two lines down, a page, Home, and End.
+- **The suite.** `(asdf:test-system :lexter)` runs 291 tests and 1,006
+  checks: 998 pass and the same 8 fail.
+- **The fixtures.** `tools/check-fixtures.lisp` matches everything under
+  Xvfb on the pinned llvmpipe and on the NVIDIA driver, and every cell and
+  CPU pixel checksum with no display.
+- **The other test systems.** `lexter/mouse-tests` passes, 32 checks;
+  `lexter/origin-tests` gives its same 23 passes and 28 failures.
+- **Loading.** Every system loads with the same style warnings as before.
+
+### Files
+
+Table: Files changed by step 7.
+
+| File | Action | Description |
+|---|---|---|
+| `src/demo.lisp` | Modified | The font list, the presenter, and the demo's window |
+| `src/test-rig.lisp` | Modified | `check-presenter` |
+| `src/packages.lisp` | Modified | The demo's exports |
+| `tests/test-font-demo.lisp` | Added | The suite `font-demo` |
+| `tests/helpers.lisp` | Modified | The suite `font-demo` |
+| `lexter.asd` | Modified | The test file |
+
+### Outstanding Work
+
+- **This Log completed** for review, step 8.
+- **LEXTER-O92,** examined above, left open for the steward.
+- **The font selector** itself, which waits for its survey (LEXTER-D111).
 - **Code references.** The update's references name files and functions
   without a revision; they are pinned once it is committed.

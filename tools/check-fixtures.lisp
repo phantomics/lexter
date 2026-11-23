@@ -1,6 +1,7 @@
 ;;;; tools/check-fixtures.lisp — Replay the fixtures in tests/fixtures/ and
-;;;; check their cell checksums, on any machine, and their pixel checksums and
-;;;; the GPU's swatch and palette stores, where there is a display.
+;;;; check their cell checksums and, drawn by the CPU renderer, their pixel
+;;;; checksums, on any machine; and, where there is a display, their pixels
+;;;; drawn by the GPU as well, and the GPU's swatch and palette stores.
 ;;;;
 ;;;; Run from the repository's root. On the pinned driver, Mesa's llvmpipe
 ;;;; under a virtual X server:
@@ -8,10 +9,24 @@
 ;;;;   xvfb-run -a -s "-screen 0 1024x768x24" \
 ;;;;     sbcl --non-interactive --load tools/check-fixtures.lisp
 ;;;;
-;;;; With no display, only the cell checksums are checked; on another driver,
-;;;; the pixel checksums are compared as a check of that driver (LEXTER-D112).
-;;;; First, in any setting, each font's atlas is checked to give the CPU
-;;;; renderer the same glyph pixels as the GPU's texture (LEXTER-D189).
+;;;; In any setting, each font's atlas is first checked to give the CPU
+;;;; renderer the same glyph pixels as the GPU's texture (LEXTER-D189), and
+;;;; every fixture is replayed in a terminal with no window, its cell checksum
+;;;; and the CPU renderer's pixel checksum each checked. Where there is a
+;;;; display, every fixture is replayed again in a hidden window and drawn by
+;;;; both renderers, whose images must be equal and match the literal
+;;;; (LEXTER-D112); on a driver other than the pinned one, a difference is
+;;;; reported as that driver's.
+;;;;
+;;;; When the renderers disagree, or an image misses its literal, the images
+;;;; and the first cell in which they differ go to a function (LEXTER-D197):
+;;;;
+;;;;   sbcl --non-interactive --load tools/check-fixtures.lisp --write-pngs DIR
+;;;;
+;;;; writes the images to DIR as PNG files and prints the cell; or bind
+;;;; CL-USER::*FIXTURE-DISAGREEMENT-FUNCTION*, before loading the tool, to a
+;;;; function of (gpu cpu col row label). An image the tool has not got, and
+;;;; the cell when the images do not differ, are NIL.
 ;;;;
 ;;;; The fixtures are .ptyb blobs (LEXTER-0010); the checksums are literals
 ;;;; here, kept apart from the blobs, two for each fixture in each font:
@@ -21,10 +36,11 @@
 ;;;;   no window. A change in it points to the parser, the handler, the model,
 ;;;;   the palettes, or composition.
 ;;;;
-;;;;   The pixel checksum, of the frame the renderer draws in a hidden window,
-;;;;   taken on the pinned llvmpipe. A change in it alone points to the atlas's
-;;;;   texture, the renderer, the shaders, or the uploads. The windowed replay
-;;;;   also checks that the grid it drew has the fixture's cell checksum.
+;;;;   The pixel checksum, of the frame drawn, taken on the pinned llvmpipe,
+;;;;   which the CPU renderer reproduces. A change in it alone points to the
+;;;;   atlas, the renderers, the shaders, or the uploads; renderers that
+;;;;   disagree point to one of them. The windowed replay also checks that the
+;;;;   grid it drew has the fixture's cell checksum.
 ;;;;
 ;;;; Step 7 of Phase 3 of the cell-model revision authored both on llvmpipe,
 ;;;; Mesa 20.3.5 with LLVM 11.0.1, under Xvfb (LEXTER-DRAFT-dense-cell-model).
@@ -34,7 +50,9 @@
 ;;;; checksums (LEXTER-DRAFT-overlay-list-log): the cursor left the grid for
 ;;;; the overlay list, which the cell checksum now hashes after the records.
 ;;;; Every pixel checksum held, as the overlay's block cursor draws what the
-;;;; interim cursor drew (LEXTER-D93). Each font replays the fixtures in
+;;;; interim cursor drew (LEXTER-D93). Phase 5 added the CPU renderer, which
+;;;; reproduces every pixel checksum without re-authoring
+;;;; (LEXTER-DRAFT-cpu-renderer-log). Each font replays the fixtures in
 ;;;; order and then in reverse, so that a checksum that depends on the fixture
 ;;;; before it is found, and after each windowed replay compares the GPU's
 ;;;; stores with their sources (LEXTER/TEST:CHECK-GPU-STORES).
@@ -64,7 +82,7 @@
 (ql:quickload :lexter/test :silent t)
 
 (defpackage #:lexter/fixtures
-  (:use #:cl #:lexter/test))
+  (:use #:cl #:lexter/test #:lexter/unix-term))
 
 (in-package #:lexter/fixtures)
 
@@ -109,44 +127,140 @@ cell checksum, and its pixel checksum, in the configuration *CONFIG*.")
 (defun orders (fixtures)
   (list fixtures (reverse fixtures)))
 
+(defun config-terminal ()
+  "The cell's width and height in image pixels, at the configuration's scale,
+of the terminal being replayed."
+  (let ((cfg (terminal-config-plist *test-terminal*)))
+    (values (* (getf cfg :cell-width) (getf cfg :pixel-scale))
+            (* (getf cfg :cell-height) (getf cfg :pixel-scale)))))
+
+;;; --------------------------------------------------------------------------
+;;; Disagreements (LEXTER-D197)
+;;; --------------------------------------------------------------------------
+;;;
+;;; When the two renderers draw a fixture differently, or an image misses its
+;;; literal, a function is given the GPU's image, the CPU renderer's image,
+;;; the column and row of the first cell in which they differ, and a label
+;;; naming the font and the fixture. An image the tool has not got is NIL, as
+;;; is the cell when the images do not differ. The function is the one bound
+;;; to CL-USER::*FIXTURE-DISAGREEMENT-FUNCTION* before the tool is loaded, or
+;;; the provided PNG-WRITER when the tool is run with --write-pngs DIR; the
+;;; flag wins. Without either the tool only reports.
+
+(defvar cl-user::*fixture-disagreement-function* nil
+  "A function of (gpu cpu col row label) that the fixtures' tool calls when the
+renderers disagree, or an image misses its literal (LEXTER-D197).")
+
+(defun write-png (image path)
+  "Write IMAGE, (height width 3) bytes, to PATH as a PNG file."
+  (ql:quickload :zpng :silent t)
+  (let* ((height (array-dimension image 0))
+         (width (array-dimension image 1))
+         (png (make-instance (find-symbol "PNG" "ZPNG") :width width :height height
+                                                        :color-type :truecolor))
+         (data (funcall (find-symbol "DATA-ARRAY" "ZPNG") png)))
+    (dotimes (y height)
+      (dotimes (x width)
+        (dotimes (k 3)
+          (setf (aref data y x k) (aref image y x k)))))
+    (funcall (find-symbol "WRITE-PNG" "ZPNG") png path)
+    path))
+
+(defun png-writer (directory)
+  "A function for disagreements that writes the images it is given to
+DIRECTORY as LABEL-gpu.png and LABEL-cpu.png, and prints their paths and the
+first cell in which they differ."
+  (let ((directory (uiop:ensure-directory-pathname directory)))
+    (ensure-directories-exist directory)
+    (lambda (gpu cpu col row label)
+      (loop :for (image which) :in (list (list gpu "gpu") (list cpu "cpu"))
+            :when image
+              :do (format t "~&Wrote ~a~%"
+                          (write-png image (merge-pathnames (format nil "~a-~a.png" label which)
+                                                            directory))))
+      (if col
+          (format t "~&~a: the images first differ in cell ~d,~d~%" label col row)
+          (format t "~&~a: no second image to compare~%" label)))))
+
+(defun disagreement-function ()
+  (let ((flag (member "--write-pngs" sb-ext:*posix-argv* :test #'string=)))
+    (cond ((second flag) (png-writer (second flag)))
+          (t cl-user::*fixture-disagreement-function*))))
+
+(defun disagree (format-control &rest arguments)
+  "Hand the images to the disagreement function, if there is one, and signal
+the error FORMAT-CONTROL and ARGUMENTS describe. ARGUMENTS begin with the GPU's
+image, the CPU renderer's, the cell's column and row, and the label."
+  (destructuring-bind (gpu cpu col row label &rest more) arguments
+    (let ((function (disagreement-function)))
+      (when function
+        (funcall function gpu cpu col row label)))
+    (apply #'error format-control label col row more)))
+
+;;; --------------------------------------------------------------------------
+;;; The checks
+;;; --------------------------------------------------------------------------
+
 (defun check-cells (font fixtures)
   "Replay FIXTURES with FONT in a terminal with no window, in order and then in
-reverse, checking each cell checksum."
+reverse, checking each cell checksum and, drawn by the CPU renderer, each
+pixel checksum (LEXTER-D112)."
   (with-terminal-test-config (:font-path font :window nil
                               :cols (getf *config* :cols) :rows (getf *config* :rows)
                               :pixel-scale (getf *config* :pixel-scale)
                               :atlas-cols (getf *config* :atlas-cols))
     (dolist (order (orders fixtures))
-      (loop :for (name cells) :in order
+      (loop :for (name cells pixels) :in order
+            :for label := (format nil "~a-~a" (pathname-name font) name)
             :do (test-cells (fixture-path name) cells)
-                (format t "~&~a ~8a cells  #x~16,'0X~%" (pathname-name font) name cells)))))
+                (let ((cpu (terminal-render-cpu *test-terminal*)))
+                  (unless (= pixels (fnv1a-64 cpu))
+                    (disagree "~a: the CPU renderer's pixel checksum is #x~*~*~16,'0X, ~
+                               not #x~16,'0X."
+                              nil cpu nil nil label (fnv1a-64 cpu) pixels)))
+                (format t "~&~a ~8a cells  #x~16,'0X  pixels #x~16,'0X (CPU)~%"
+                        (pathname-name font) name cells pixels)))))
 
 (defun pinned-p (renderer version)
   (and (string= renderer *pinned-renderer*) (search *pinned-version* version)))
 
 (defun check-pixels (font fixtures)
   "Replay FIXTURES with FONT in a hidden window, in order and then in reverse,
-checking each pixel checksum, the cell checksum of the grid drawn, and the
-GPU's stores. On a driver other than the pinned one, a pixel checksum that
-differs is reported as that driver's disagreement."
+drawing each on the GPU and with the CPU renderer: the two images must be
+equal, and equal to the fixture's pixel checksum, and the grid drawn must have
+its cell checksum (LEXTER-D112); the GPU's stores are checked too. On a driver
+other than the pinned one, a difference is reported as that driver's."
   (with-terminal-test-config (:font-path font
                               :cols (getf *config* :cols) :rows (getf *config* :rows)
                               :pixel-scale (getf *config* :pixel-scale)
                               :atlas-cols (getf *config* :atlas-cols))
     (multiple-value-bind (renderer version) (renderer-description)
-      (let ((pinned (pinned-p renderer version)))
-        (format t "~&Renderer: ~a, ~a~:[ (not the pinned driver)~;~]~%"
-                renderer version pinned)
-        (dolist (order (orders fixtures))
-          (loop :for (name cells pixels) :in order
-                :do (handler-bind ((error (lambda (e)
-                                            (unless pinned
-                                              (error "~a disagrees with the pinned ~a, ~a:~%~a"
-                                                     renderer *pinned-renderer*
-                                                     *pinned-version* e)))))
-                      (test-pixels (fixture-path name) pixels :cells cells))
-                    (format t "~&~a ~8a pixels #x~16,'0X  ~d swatches match the GPU~%"
-                            (pathname-name font) name pixels (check-gpu-stores))))))))
+      (let ((pinned (pinned-p renderer version))
+            (driver (format nil "~a, ~a" renderer version)))
+        (format t "~&Renderer: ~a~:[ (not the pinned driver)~;~]~%" driver pinned)
+        (multiple-value-bind (cell-w cell-h) (config-terminal)
+          (dolist (order (orders fixtures))
+            (loop :for (name cells pixels) :in order
+                  :for label := (format nil "~a-~a" (pathname-name font) name)
+                  :do (let* ((gpu (replay-blob *test-terminal* (read-blob (fixture-path name))))
+                             (drawn-cells (terminal-cell-checksum *test-terminal*))
+                             (cpu (terminal-render-cpu *test-terminal*)))
+                        (unless (= cells drawn-cells)
+                          (error "~a: the grid drawn has the cell checksum #x~16,'0X, not ~
+                                  #x~16,'0X." label drawn-cells cells))
+                        (multiple-value-bind (x y) (first-difference gpu cpu)
+                          (when x
+                            (disagree "~a: in cell ~d,~d the GPU (~a~:[, not the pinned ~
+                                       driver~;~]) and the CPU renderer first differ."
+                                      gpu cpu (floor x cell-w) (floor y cell-h) label
+                                      driver pinned)))
+                        (unless (= pixels (fnv1a-64 gpu))
+                          (disagree "~a: both renderers draw the pixel checksum ~
+                                     #x~*~*~16,'0X, not #x~16,'0X."
+                                    gpu cpu nil nil label (fnv1a-64 gpu) pixels)))
+                      (format t "~&~a ~8a pixels #x~16,'0X (GPU and CPU)  ~d swatches match ~
+                                 the GPU~%"
+                              (pathname-name font) name pixels (check-gpu-stores)))))))))
 
 (defun check-glyphs (font)
   "Check that the packing of FONT's atlas, in the fixtures' column count, gives
@@ -162,13 +276,13 @@ the CPU renderer the ink the GPU's texture holds at every pixel
 
 (dolist (entry *fonts*)
   (check-cells (first entry) (rest entry)))
-(format t "~&All cell checksums match.~%")
+(format t "~&All cell checksums, and the CPU renderer's pixel checksums, match.~%")
 
 (let ((display (uiop:getenv "DISPLAY")))
   (if (and display (plusp (length display)))
       (progn
         (dolist (entry *fonts*)
           (check-pixels (first entry) (rest entry)))
-        (format t "~&All pixel fixtures match.~%"))
-      (format t "~&No display: pixel checksums not checked. Run under ~
+        (format t "~&All pixel fixtures match, on the GPU and the CPU renderer.~%"))
+      (format t "~&No display: the GPU's pixels not checked. Run under ~
                  xvfb-run for the pinned llvmpipe.~%")))

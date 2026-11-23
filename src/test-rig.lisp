@@ -51,6 +51,7 @@
            ;; Glyph pixels without GL (LEXTER-0030)
            #:check-glyph-pixels
            ;; The GPU against the CPU renderer (LEXTER-D130, LEXTER-D191)
+           #:first-difference
            #:check-record-drawing))
 
 (in-package #:lexter/test)
@@ -731,7 +732,7 @@ void main() {
                                           :unit :pixels :draws-background t)
       overlays)))
 
-(defun %first-difference (gpu cpu)
+(defun first-difference (gpu cpu)
   "The first pixel, as its column and row, at which the images GPU and CPU
    differ, or NIL when they are equal."
   (let ((width (array-dimension gpu 1)))
@@ -794,7 +795,7 @@ void main() {
                      (cpu (lexter/cpu-renderer:render-grid
                            (lexter/cpu-renderer:make-image w h) grid atlas store palettes
                            :overlays overlays :scale pixel-scale :blink-off blink-off)))
-                 (multiple-value-bind (x y) (%first-difference gpu cpu)
+                 (multiple-value-bind (x y) (first-difference gpu cpu)
                    (when x
                      (error "Pixel ~d,~d, in cell ~d,~d (blink ~:[on~;off~]): the GPU draws ~s, ~
                              the CPU renderer ~s."

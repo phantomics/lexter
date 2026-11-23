@@ -486,19 +486,19 @@
 ;;; The window
 ;;; --------------------------------------------------------------------------
 
-(defparameter *demo-fonts*
-  '(("Terminus 18" "../terminus-18n.pcf")
-    ("Terminus 18 bold" "../terminus-18b.pcf")
-    ("Unifont 17" "../unifont-17.0.04.pcf.gz")
-    ("Misc Fixed 10x20" "../10x20.pcf")
-    ("Cozette" "../cozette.pcf")
-    ("Dina 10 bold" "../dina-10-bold.pcf")
-    ("Haxor Narrow 15" "../haxor-narrow-15.pcf")
-    ("Toshiba Satellite 8x14" "../oldschool_toshibasat8x14-13.pcf")
-    ("Cherry 13 bold" "../cherry-13-bold.bdf")
-    ("zpix" "../zpix.bdf" :cell-width 7 :cell-height 12))
+(defun get-demo-fonts (&key main-path)
   "The fonts RUN-FONT-DEMO shows by default: a name, a path, and the cell
-   size to load a BDF font at, when its bounding box is not its cell.")
+   size to load a BDF font at, when its bounding box is not its cell."
+  (list (list "Terminus 18" (format nil "~a/terminus-18n.pcf" main-path))
+        (list "Terminus 18 bold" (format nil "~a/terminus-18b.pcf" main-path))
+        (list "Unifont 17" (format nil "~a/unifont-17.0.04.pcf.gz" main-path))
+        (list "Misc Fixed 10x20" (format nil "~a/10x20.pcf" main-path))
+        (list "Cozette" (format nil "~a/cozette.pcf" main-path))
+        (list "Dina 10 bold" (format nil "~a/dina-10-bold.pcf" main-path))
+        (list "Haxor Narrow 15" (format nil "~a/haxor-narrow-15.pcf" main-path))
+        (list "Toshiba Satellite 8x14" (format nil "~a/oldschool_toshibasat8x14-13.pcf" main-path))
+        (list "Cherry 13 bold" (format nil "~a/cherry-13-bold.bdf" main-path))
+        (list "zpix" (format nil "~a/zpix.bdf" main-path) :cell-width 7 :cell-height 12)))
 
 (defun %load-font (path &rest keys)
   (if (string-equal "bdf" (pathname-type path))
@@ -523,8 +523,8 @@
   (declare (ignore window x))
   (push (list :lines (* -3 (round y))) *font-demo-requests*))
 
-(defun run-font-demo (&key (main-font "../terminus-18n.pcf") (fonts *demo-fonts*)
-                           (height 600) pixel-scale stop-flag)
+(defun run-font-demo (&key (main-path "../") (fonts *demo-fonts*) (height 600)
+                        main-font pixel-scale stop-flag)
   "Open a window showing FONTS, each a list of a name, a path, and the keys
    to load it with, as a list of samples labelled in MAIN-FONT, drawn on the
    CPU into an image HEIGHT pixels tall and shown by the presenter, each of
@@ -533,7 +533,8 @@
    list scrolls with the arrow, page, Home, and End keys and the mouse
    wheel; Escape or closing the window quits. STOP-FLAG: a list whose CAR is
    checked each tick; NIL CAR ends the loop."
-  (let* ((main (%load-font main-font))
+  (let* ((main-font (or main-font (format nil "~a/terminus-18n.pcf" main-path)))
+         (main (%load-font main-font))
          (loaded (loop :for (name path . keys) :in fonts
                        :for font := (handler-case (progn (format t "~&Loading ~a ...~%" path)
                                                          (apply #'%load-font path keys))

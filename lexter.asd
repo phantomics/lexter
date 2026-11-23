@@ -98,7 +98,8 @@
                              (:file "test-surfaces")
                              (:file "test-checksums")
                              (:file "test-overlays")
-                             (:file "test-cpu-renderer"))))
+                             (:file "test-cpu-renderer")
+                             (:file "test-font-demo"))))
   :perform (asdf:test-op (o s)
              (uiop:symbol-call '#:lexter-tests '#:run-all-tests)))
 

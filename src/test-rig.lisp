@@ -52,7 +52,9 @@
            #:check-glyph-pixels
            ;; The GPU against the CPU renderer (LEXTER-D130, LEXTER-D191)
            #:first-difference
-           #:check-record-drawing))
+           #:check-record-drawing
+           ;; The demo's presenter (LEXTER-D192)
+           #:check-presenter))
 
 (in-package #:lexter/test)
 
@@ -805,4 +807,83 @@ void main() {
                  (incf compared (* w h))))
              (lexter/renderer:destroy-renderer rs)
              compared))
+      (glfw:terminate))))
+
+;;; The demo's presenter (LEXTER-D192)
+;;; --------------------------------------------------------------------------
+;;;
+;;; The presenter shows an image drawn on the CPU in a window. CHECK-PRESENTER
+;;; presents one into an offscreen framebuffer larger than it, reads that
+;;; back, and requires every pixel to be the image's, or black beyond it, so
+;;; that the image reaches the screen as it was drawn: unflipped, unshifted,
+;;; and each pixel a square of the scale.
+
+(defun %read-framebuffer (framebuffer width height)
+  "The pixels of FRAMEBUFFER, WIDTH by HEIGHT, as an (H W 3) array, row 0 at
+   the top."
+  (gl:bind-framebuffer :read-framebuffer framebuffer)
+  (gl:read-buffer :color-attachment0)
+  (gl:pixel-store :pack-alignment 1)
+  (let ((flat (gl:read-pixels 0 0 width height :rgb :unsigned-byte))
+        (out (make-array (list height width 3) :element-type '(unsigned-byte 8))))
+    (gl:bind-framebuffer :read-framebuffer 0)
+    (dotimes (row height out)
+      (dotimes (col width)
+        (dotimes (k 3)
+          (setf (aref out row col k) (aref flat (+ (* (- height 1 row) width 3) (* col 3) k))))))))
+
+(defun check-presenter (&key (width 257) (height 131) (scales '(1 2)))
+  "Present an image of WIDTH by HEIGHT, each byte of which differs from its
+   neighbours', through the demo's presenter, into an offscreen framebuffer
+   larger than it, at each of SCALES, in a hidden window, and require each
+   pixel read back to be the image's pixel beneath it, or black beyond the
+   image (LEXTER-D192). Floating-point traps are masked, as llvmpipe needs.
+   Owns the GLFW lifecycle. Returns the number of pixels compared, or signals
+   an error naming the first that differs."
+  (sb-int:with-float-traps-masked (:invalid :divide-by-zero :overflow :inexact)
+    (glfw:initialize)
+    (unwind-protect
+         (let ((win (glfw:create-window :title "presenter check" :width 64 :height 64
+                                        :visible nil
+                                        :context-version-major 3 :context-version-minor 3
+                                        :opengl-profile :opengl-core-profile
+                                        :opengl-forward-compat t))
+               (image (lexter/cpu-renderer:make-image width height))
+               (compared 0))
+           (declare (ignore win))
+           (dotimes (y height)
+             (dotimes (x width)
+               (dotimes (k 3)
+                 (setf (aref image y x k) (mod (+ (* 3 x) (* 7 y) (* 85 k) (* x y)) 256)))))
+           (let ((presenter (lexter/demo:make-presenter width height)))
+             (lexter/demo:presenter-upload presenter image)
+             (dolist (scale scales)
+               (let* ((tw (+ (* scale width) 3))
+                      (th (+ (* scale height) 5))
+                      (texture (first (gl:gen-textures 1)))
+                      (framebuffer (first (gl:gen-framebuffers 1))))
+                 (gl:bind-texture :texture-2d texture)
+                 (gl:tex-image-2d :texture-2d 0 :rgba8 tw th 0 :rgba :unsigned-byte
+                                  (cffi:null-pointer))
+                 (gl:bind-texture :texture-2d 0)
+                 (gl:bind-framebuffer :framebuffer framebuffer)
+                 (gl:framebuffer-texture-2d :framebuffer :color-attachment0 :texture-2d texture 0)
+                 (gl:bind-framebuffer :framebuffer 0)
+                 (lexter/demo:present presenter th :framebuffer framebuffer :scale scale)
+                 (let ((shown (%read-framebuffer framebuffer tw th)))
+                   (dotimes (y th)
+                     (dotimes (x tw)
+                       (let ((want (if (and (< x (* scale width)) (< y (* scale height)))
+                                       (loop :for k :below 3
+                                             :collect (aref image (floor y scale) (floor x scale) k))
+                                       '(0 0 0)))
+                             (got (loop :for k :below 3 :collect (aref shown y x k))))
+                         (unless (equal want got)
+                           (error "At scale ~d, pixel ~d,~d is shown as ~s, not ~s."
+                                  scale x y got want))
+                         (incf compared)))))
+                 (gl:delete-framebuffers (list framebuffer))
+                 (gl:delete-textures (list texture))))
+             (lexter/demo:destroy-presenter presenter))
+           compared)
       (glfw:terminate))))

@@ -503,4 +503,34 @@
   (:import-from #:lexter/swatches
                 #:make-swatch-store #:swatch-store-display-table #:intern-swatch)
   (:export #:run-demo
-           #:run-cjk-demo))
+           #:run-cjk-demo
+           ;; Fonts drawn on the CPU (LEXTER-D192)
+           #:*sample-lines*
+           #:*enlarge-below*
+           #:font-row
+           #:font-row-name
+           #:font-row-atlas
+           #:font-row-scale
+           #:font-row-label
+           #:font-row-sample
+           #:font-list
+           #:make-font-list
+           #:font-list-main-atlas
+           #:font-list-rows
+           #:font-list-title
+           #:font-list-footer
+           #:font-list-width
+           #:font-list-height
+           #:font-list-list-top
+           #:font-list-list-bottom
+           #:font-list-max-scroll
+           #:font-list-scrolled
+           #:font-list-entries
+           #:render-font-list
+           #:presenter
+           #:make-presenter
+           #:presenter-upload
+           #:present
+           #:destroy-presenter
+           #:*demo-fonts*
+           #:run-font-demo))

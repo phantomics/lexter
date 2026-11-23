@@ -91,6 +91,10 @@
   :description "The renderer on the CPU: grids of records and their overlays drawn into images without GL"
   :in lexter)
 
+(def-suite font-demo
+  :description "The font list the demo draws on the CPU: fonts in atlases of their own, labels, scrolling, without GL"
+  :in lexter)
+
 (def-suite pty-slow
   :description "The PTY's descriptor and child after the child exits; spawns a process (excluded by :skip-slow)"
   :in lexter)
@@ -102,7 +106,7 @@
 (defparameter *fast-suites*
   '(atlas handler model grid swatches structure tn3270 telnet pty
     width profiles scrollback workspaces manifests surfaces checksums overlays
-    cpu-renderer)
+    cpu-renderer font-demo)
   "The child suites run when slow tests are skipped.")
 
 (defun run-all-tests (&key skip-slow)

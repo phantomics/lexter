@@ -8,7 +8,7 @@ language:      en
 status:        Draft
 provenance:
   assistant:   opencode
-  session:     "Phase 5, step 1: glyph pixels without GL (2026-11-21); step 2: one grid into an image (2026-11-21); step 3: entries and images (2026-11-21); step 4: the rig (2026-11-21); step 5: the fixtures (2026-11-21)"
+  session:     "Phase 5, step 1: glyph pixels without GL (2026-11-21); step 2: one grid into an image (2026-11-21); step 3: entries and images (2026-11-21); step 4: the rig (2026-11-21); step 5: the fixtures (2026-11-21); step 6: speed (2026-11-23)"
 relates-to:
   - LEXTER-0030
   - LEXTER-0017
@@ -22,6 +22,9 @@ decisions:
   - LEXTER-DRAFT-cpu-renderer-log-D4
   - LEXTER-DRAFT-cpu-renderer-log-D5
   - LEXTER-DRAFT-cpu-renderer-log-D6
+  - LEXTER-DRAFT-cpu-renderer-log-D7
+  - LEXTER-DRAFT-cpu-renderer-log-D8
+  - LEXTER-DRAFT-cpu-renderer-log-D9
 ---
 
 # The CPU Renderer (Phase 5): Development Log
@@ -662,11 +665,16 @@ Choices made while building:
 
 ### Implementation
 
-- **`tools/check-fixtures.lisp`:** `check-cells` checks the CPU renderer's
-  pixel checksums; `check-pixels` draws with both renderers and compares
-  them; `disagree`, `disagreement-function`, `png-writer`, and `write-png`;
-  the header describes the checks and the option.
-- **`src/test-rig.lisp`:** `first-difference` exported.
+- **`tools/check-fixtures.lisp`:**
+  `tools/check-fixtures.lisp:check-cells@ced3b60` checks the CPU renderer's
+  pixel checksums; `tools/check-fixtures.lisp:check-pixels@ced3b60` draws with
+  both renderers and compares them;
+  `tools/check-fixtures.lisp:disagree@ced3b60`, `disagreement-function`,
+  `tools/check-fixtures.lisp:png-writer@ced3b60`, and
+  `tools/check-fixtures.lisp:write-png@ced3b60`; the header describes the
+  checks and the option.
+- **`src/test-rig.lisp`:** `src/test-rig.lisp:first-difference@ced3b60`
+  exported.
 
 ### Tests
 
@@ -699,6 +707,221 @@ Table: Files changed by step 5.
 
 ### Outstanding Work
 
-- **Speed,** step 6.
+- **Speed.** Done in step 6 (the update below).
+- **Code references.** Done: the update's references are pinned to
+  `ced3b60`, the commit that holds it.
+
+## Update 2026-11-23 — Step 6: speed
+
+Step 6 measures the CPU renderer and takes it through one pass of
+reasonable care (LEXTER-D196). The drawing of a grid is about three times
+as fast, and the images are unchanged: equal to the GPU's in the rig on
+both drivers, and to every fixture's literal. Drawing allocates nothing for
+each cell, pixel, or overlay instance, and a compositor's frame may now be
+drawn into an image the caller keeps, so that frame after frame allocates
+nothing. A tool prints the measurements, and a test holds the allocation.
+
+### Problem
+
+As step 2 wrote it, the renderer called `pixel-slot` once for each pixel of
+the font, and `glyph-ink` within it once for each layer, as full calls, on
+arithmetic SBCL could not prove to stay within fixnums. Drawing took 54 to
+84 nanoseconds a font pixel
+(`src/cpu-renderer.lisp:%draw-cell@ced3b60`). `render-grid` already
+allocated nothing a frame, but a compositor's frame allocated its image
+every time, up to 26 MB for a grid of 200 by 60 at scale 2
+(`src/panes/compositor.lisp:compositor-render-cpu@ced3b60`). LEXTER-D196
+has the renderer written with typed arrays, records decoded once a cell,
+and inner loops that do not allocate, and its time measured and recorded.
+
+### Design Decisions
+
+The decision is the plan's: LEXTER-D196. The steward settled three more
+before this step was built.
+
+### LEXTER-DRAFT-cpu-renderer-log-D7 — One pass of reasonable care, with no target
+
+**Status:** Proposed
+
+**Context:** LEXTER-D196 asks for reasonable care and sets no number;
+`render-grid` already allocated nothing, at about 55 nanoseconds a font
+pixel.
+
+**Decision:** One pass: declarations of speed in the drawing functions;
+`pixel-slot` and `glyph-ink` inlined into `%draw-cell`; the work of a cell
+done once a cell rather than once a pixel; a cell with no layers filled as
+one rectangle. It is measured before and after, and stops there, with no
+target; the images must stay the same.
+
+**Alternatives:**
+- Measure and record only. Not chosen: the per-pixel calls were cheap to
+  remove.
+- A target, such as 80 by 24 at scale 1 in under 5 ms. Not chosen: it
+  would set the work by a number no use of the renderer yet asks for.
+
+### LEXTER-DRAFT-cpu-renderer-log-D8 — A compositor's frame may be drawn into a given image
+
+**Status:** Proposed
+
+**Context:** `compositor-render-cpu` and `terminal-render-cpu` made a fresh
+image for every frame, 1 to 26 MB, which a caller drawing frame after
+frame, as the font selector will, allocates again each time.
+
+**Decision:** Both take `:image`, an image of the window's size, and draw
+the frame into it; without it, they make a fresh image as before. An image
+of another size is refused with an error.
+
+**Alternatives:**
+- Leave them as they are, and have such callers use `render-entries`. Not
+  chosen: the compositor's frame is the one callers want, and building its
+  entry is the compositor's business.
+
+### LEXTER-DRAFT-cpu-renderer-log-D9 — The measurements are a tool's, and the allocation a test's
+
+**Status:** Proposed
+
+**Context:** Times depend on the machine and are no test's business, but
+the plan has the numbers recorded, and "inner loops that do not allocate"
+is a property a test can hold.
+
+**Decision:** `tools/bench-cpu-renderer.lisp` prints the time and
+allocation a frame for the plan's grids, at both scales, in the fixtures'
+two fonts, and the numbers below are its. A test in `cpu-renderer` holds
+that drawing allocates no more for a large grid with many overlay
+instances than for one cell under one: a comparison of allocations, not a
+timing.
+
+**Alternatives:**
+- The tool only, with no test. Not chosen: an allocation that crept into
+  the loop would go unseen until someone measured.
+- The numbers in this Log alone, the script kept out of the repository.
+  Not chosen: they could not be taken again on another machine, or after a
+  change.
+
+Choices made while building:
+
+- **Declarations.** `(optimize speed)` is declared in `pixel-slot`,
+  `%draw-cell`, and their helpers alone, with SBCL's compiler notes muffled
+  there; safety stays at its default, so the arrays' bounds are still
+  checked. They are the first such declarations in the code base.
+- **Inlining.** `pixel-slot` and `glyph-ink` are declared inline, and stay
+  exported functions, as the tests call them. A fault injected into either
+  by redefining it at run time no longer reaches `%draw-cell`; one must be
+  compiled into the renderer.
+- **Types.** `glyph-ink`'s arguments, and the cell's strides, offsets,
+  count, and coverage, are given their narrow ranges, and the image's width
+  24 bits, so that the index arithmetic of each pixel stays in fixnums;
+  this took a quarter off the time the inlining left.
+- **Once a cell.** `%draw-cell` finds the image's rows and columns in which
+  the cell lies, within the clip and the image, once; finds the slot only
+  for the font pixels whose squares lie there; and takes the colours of the
+  swatch's four slots from the palette store once, into the cell's
+  structure, which the renderer reuses from cell to cell.
+- **A cell with no layers** is filled as one rectangle of its background,
+  or skipped when it draws no background, as an overlay instance may.
+- **The overlays' placements** are read as values rather than as a
+  property list, and the record each instance is copied into is made once
+  a call, not once a span.
+- **A given image is not cleared.** It must be the window's size, and the
+  grid draws every pixel of it, its background included. A clearing first
+  written was removed, as nothing could observe it.
+- **Where the pass stopped.** After it, the profile puts nearly all the time
+  in `%draw-cell`'s own code, with generic arithmetic left only in the
+  decoding of each cell.
+
+### Measurements
+
+`tools/bench-cpu-renderer.lisp`, on an AMD Ryzen 9 3900X with SBCL 2.3.4,
+before the pass (the same tool run at `ced3b60`) and after it: the least
+time of three runs of 20 frames of `render-grid`, and that time over the
+font's pixels drawn. A font pixel is the procedure's unit, whatever the
+scale; at scale 2 each is four image pixels.
+
+Table: Time a frame of `render-grid`, before and after the pass.
+
+| Font | Grid | Scale | Before | After | Before, a font pixel | After, a font pixel |
+|---|---|---|---|---|---|---|
+| Terminus, 10 × 18 | 80 × 24 | 1 | 18.8 ms | 5.4 ms | 54.4 ns | 15.6 ns |
+| Terminus, 10 × 18 | 80 × 24 | 2 | 26.4 ms | 9.4 ms | 76.4 ns | 27.2 ns |
+| Terminus, 10 × 18 | 200 × 60 | 1 | 119.4 ms | 35.4 ms | 55.3 ns | 16.4 ns |
+| Terminus, 10 × 18 | 200 × 60 | 2 | 172.6 ms | 65.6 ms | 79.9 ns | 30.4 ns |
+| Unifont, 8 × 16 | 80 × 24 | 1 | 13.6 ms | 4.0 ms | 55.3 ns | 16.3 ns |
+| Unifont, 8 × 16 | 80 × 24 | 2 | 19.2 ms | 6.8 ms | 78.1 ns | 27.7 ns |
+| Unifont, 8 × 16 | 200 × 60 | 1 | 85.2 ms | 27.2 ms | 55.5 ns | 17.7 ns |
+| Unifont, 8 × 16 | 200 × 60 | 2 | 129.6 ms | 46.0 ms | 84.4 ns | 29.9 ns |
+
+- **The compositor's frame,** composing included, takes up to about 4 ms
+  more than `render-grid`, before and after, within the clock's noise for
+  the small grids.
+- **Allocation.** `render-grid` allocated nothing measurable a frame before
+  and after. Drawn into a given image, with its palette store kept, a
+  compositor's frame allocates nothing measurable either. Drawn as by
+  default, it allocates its image and palette store: 0.87 to 26 MB a frame,
+  as before.
+- **For the font selector,** a sample of 40 by 4 cells of Unifont, about
+  20,000 font pixels, takes about a third of a millisecond.
+
+### Faults injected
+
+The test of allocation fails for each of these:
+- **The placements read as a property list,** as before the pass: 3,033
+  bytes a frame for the large scene, against 653 for the small.
+- **A fresh cell structure for each cell:** 50,216 bytes a frame.
+
+The test of a given image fails when `compositor-render-cpu` does not pass
+the image on, and when it does not check the image's size.
+
+### Implementation
+
+- **`src/cpu-renderer.lisp`:** `pixel-slot` inline, with narrowed types;
+  `%cell-colours`, the swatch's colours once a cell; `%draw-cell` drawing
+  only the cell's pixels in view, through an inlined `fill-rect`, and a
+  cell with no layers as one rectangle; `render-grid` reading placements as
+  values; the cell's `colours` slot.
+- **`src/atlas.lisp`:** `glyph-ink` inline, its arguments 16 bits.
+- **`src/panes/compositor.lisp`:** `compositor-render-cpu` takes `:image`.
+- **`src/unix-term.lisp`:** `terminal-render-cpu` takes `:image`.
+- **`tools/bench-cpu-renderer.lisp`:** the measurements.
+
+### Tests
+
+New in `cpu-renderer`, 2 tests:
+- a terminal's frame drawn into an image it is given, the frame a fresh
+  image has, and an image of another size refused;
+- drawing allocating nothing for each cell, pixel, or overlay instance.
+
+### Verification
+
+- **The rig.** `check-record-drawing` finds the images equal at all 12,288
+  pixels at pixel scale 1 and 49,152 at scale 2, in both blink phases, on
+  the NVIDIA driver and on llvmpipe.
+- **The fixtures.** `tools/check-fixtures.lisp` matches every checksum, on
+  both renderers, and the GPU's stores, under Xvfb on the pinned llvmpipe
+  and on the NVIDIA driver; with no display, every cell checksum and every
+  pixel checksum drawn by the CPU renderer.
+- **The suite.** `(asdf:test-system :lexter)` runs 284 tests and 933 checks:
+  925 pass and the same 8 fail.
+- **The other test systems.** `lexter/mouse-tests` passes, 32 checks;
+  `lexter/origin-tests` gives its same 23 passes and 28 failures.
+- **Loading.** Every system loads with the same style warnings as before.
+
+### Files
+
+Table: Files changed by step 6.
+
+| File | Action | Description |
+|---|---|---|
+| `src/cpu-renderer.lisp` | Modified | The per-pixel path inlined and typed; the work of a cell done once |
+| `src/atlas.lisp` | Modified | `glyph-ink` inline, its arguments typed |
+| `src/panes/compositor.lisp` | Modified | `compositor-render-cpu` takes `:image` |
+| `src/unix-term.lisp` | Modified | `terminal-render-cpu` takes `:image` |
+| `tests/test-cpu-renderer.lisp` | Modified | A given image; allocation |
+| `tools/bench-cpu-renderer.lisp` | Added | Time and allocation a frame |
+
+### Outstanding Work
+
+- **The multi-font demo,** step 7.
+- **Speed enough to stand in for the GPU,** LEXTER-O91, left for later by
+  LEXTER-D196, likely through generated kernels.
 - **Code references.** The update's references name files and functions
   without a revision; they are pinned once it is committed.

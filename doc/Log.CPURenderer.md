@@ -5,7 +5,11 @@ genre:         Log
 scope:         project
 project:       Lexter
 language:      en
-status:        Draft
+status:        Implemented
+authors:
+  - Andrew Sengul
+approved-by:   Andrew Sengul
+reviewed:      2026-11-24
 provenance:
   assistant:   opencode
   session:     "Phase 5, step 1: glyph pixels without GL (2026-11-21); step 2: one grid into an image (2026-11-21); step 3: entries and images (2026-11-21); step 4: the rig (2026-11-21); step 5: the fixtures (2026-11-21); step 6: speed (2026-11-23); step 7: the multi-font demo (2026-11-23); step 8: the Log completed (2026-11-23)"
@@ -76,12 +80,12 @@ would be the ones the GPU samples.
 
 ## Design Decisions
 
-The decisions are the plan's: LEXTER-D189 and LEXTER-D196. The steward
-settled one more before this step was built.
+The decisions are the plan's: LEXTER-D189, with LEXTER-D196 for its cost.
+The steward settled one more before this step was built.
 
 ### LEXTER-DRAFT-cpu-renderer-log-D1 — Glyph pixels are read from the packing, by position
 
-**Status:** Proposed
+**Status:** Implemented
 
 **Context:** The GPU samples the atlas's texture, an image blitted from the
 packing's pixel arrays, one for each atlas position
@@ -200,7 +204,7 @@ before this step was built.
 
 ### LEXTER-DRAFT-cpu-renderer-log-D2 — Records are decoded by unchecked reads through the manifests
 
-**Status:** Proposed
+**Status:** Implemented
 
 **Context:** The record's accessors read checked
 (`src/manifests.lisp:record-glyph@eece202`), and LEXTER-D130 asks the paths
@@ -351,7 +355,7 @@ LEXTER-D195. The steward settled one more before this step was built.
 
 ### LEXTER-DRAFT-cpu-renderer-log-D3 — A compositor's palette store is built afresh, or kept when the caller asks
 
-**Status:** Proposed
+**Status:** Implemented
 
 **Context:** The CPU renderer takes a palette store's bytes (LEXTER-D195).
 The plan's Tensions and Risks assumed the compositor would keep such bytes
@@ -599,7 +603,7 @@ settled three more before this step was built.
 
 ### LEXTER-DRAFT-cpu-renderer-log-D4 — The disagreement function is bound to a variable, or chosen by a flag
 
-**Status:** Proposed
+**Status:** Implemented
 
 **Context:** The tool is run as a script, `sbcl --load
 tools/check-fixtures.lisp`, and LEXTER-D197 lets its caller give a function
@@ -618,7 +622,7 @@ wins. Without either, the tool reports the difference in its error alone.
 
 ### LEXTER-DRAFT-cpu-renderer-log-D5 — The provided writer uses zpng
 
-**Status:** Proposed
+**Status:** Implemented
 
 **Context:** The provided function writes images as PNG files. Lexter
 depends on no image library; `zpng`, `opticl`, and `pngload` are all in the
@@ -633,7 +637,7 @@ the tool loads only when it writes a PNG, never Lexter.
 
 ### LEXTER-DRAFT-cpu-renderer-log-D6 — A missed literal hands over the images there are
 
-**Status:** Proposed
+**Status:** Implemented
 
 **Context:** LEXTER-D197 speaks of renderers that disagree. When they agree
 with each other but not with a literal, or there is no display and the CPU
@@ -757,7 +761,7 @@ before this step was built.
 
 ### LEXTER-DRAFT-cpu-renderer-log-D7 — One pass of reasonable care, with no target
 
-**Status:** Proposed
+**Status:** Implemented
 
 **Context:** LEXTER-D196 asks for reasonable care and sets no number;
 `render-grid` already allocated nothing, at about 55 nanoseconds a font
@@ -777,7 +781,7 @@ target; the images must stay the same.
 
 ### LEXTER-DRAFT-cpu-renderer-log-D8 — A compositor's frame may be drawn into a given image
 
-**Status:** Proposed
+**Status:** Implemented
 
 **Context:** `compositor-render-cpu` and `terminal-render-cpu` made a fresh
 image for every frame, 1 to 26 MB, which a caller drawing frame after
@@ -794,7 +798,7 @@ of another size is refused with an error.
 
 ### LEXTER-DRAFT-cpu-renderer-log-D9 — The measurements are a tool's, and the allocation a test's
 
-**Status:** Proposed
+**Status:** Implemented
 
 **Context:** Times depend on the machine and are no test's business, but
 the plan has the numbers recorded, and "inner loops that do not allocate"
@@ -975,7 +979,7 @@ before this step was built.
 
 ### LEXTER-DRAFT-cpu-renderer-log-D10 — The presenter blits a texture, with no shader
 
-**Status:** Proposed
+**Status:** Implemented
 
 **Context:** LEXTER-D192 has the presenter upload the image as a texture
 and draw it as one quad, and the plan keeps the presenter small, so that it
@@ -997,7 +1001,7 @@ departs from LEXTER-D192's quad, not from its purpose.
 
 ### LEXTER-DRAFT-cpu-renderer-log-D11 — Each label is beside its sample, and small fonts are enlarged
 
-**Status:** Proposed
+**Status:** Implemented
 
 **Context:** The selector shows fonts of many cell sizes, small ones best
 enlarged, beside labels in the main font (LEXTER-D190).
@@ -1016,7 +1020,7 @@ fewer than `*enlarge-below*` pixels tall is drawn at scale 2.
 
 ### LEXTER-DRAFT-cpu-renderer-log-D12 — The list scrolls beneath bars drawn after it
 
-**Status:** Proposed
+**Status:** Implemented
 
 **Context:** LEXTER-O92 asks whether an entry should clip to a rectangle
 of its own, so that a sample scrolled beneath fixed labels is not drawn
@@ -1038,7 +1042,7 @@ under An Entry's Clip Examined.
 
 ### LEXTER-DRAFT-cpu-renderer-log-D13 — The font list is tested headless, and the presenter by the rig
 
-**Status:** Proposed
+**Status:** Implemented
 
 **Context:** A demo is run by hand, and its window cannot be opened by the
 headless suite.
@@ -1246,14 +1250,19 @@ defers a part:
 - **The presenter blits** a texture to the window, where LEXTER-D192 spoke
   of a quad (LEXTER-DRAFT-cpu-renderer-log-D10).
 - **The demo's list scrolls** beneath bars drawn after it, to examine
-  LEXTER-O92 (LEXTER-DRAFT-cpu-renderer-log-D12), and a font is enlarged
-  when its cells are under 14 pixels tall, not 12, so that the fonts shown
-  include enlarged ones.
+  LEXTER-O92 (LEXTER-DRAFT-cpu-renderer-log-D12).
+- **Beyond the plan, a threshold for enlarging:** a font is enlarged when
+  its cells are under 14 pixels tall, a threshold raised from the
+  steward's 12 while building, so that the fonts shown include enlarged
+  ones (LEXTER-DRAFT-cpu-renderer-log-D11).
 - **The demo's fonts** are found relative to a directory, by default the
   one that holds the repository, since a relative `../` resolved against
   whatever directory Lisp was started in. The steward made the change
-  after step 7 (`src/demo.lisp:get-demo-fonts@65b5372`, with
-  `src/demo.lisp:%font-path@65b5372`). Its successor, a search of font
+  after step 7, in `10f1554` and `cd7b69f`, and the assistant completed it
+  at his direction in `65b5372`: `src/demo.lisp:%font-path@65b5372` joins a
+  directory and a file's name, and the default of `run-font-demo` calls
+  `src/demo.lisp:get-demo-fonts@65b5372` with its keyword. Its successor, a
+  search of font
   directories and chains of fonts, is planned in
   [LEXTER-DRAFT-font-discovery](Plan.FontDiscovery.md).
 - **Deferred, as the plan has it:** standing in for the GPU (LEXTER-O91),
@@ -1275,8 +1284,10 @@ defers a part:
 ### Decision records
 
 The steward settled 13 decisions as the steps were built, each before its
-step, and each is a record in its step's update, with status Proposed for
-the steward to accept in review. Step 4 needed none.
+step but one: LEXTER-DRAFT-cpu-renderer-log-D3 was revised during step 3,
+after a first version had been built. Each is a record in its step's
+update, with status Proposed for the steward to accept in review. Step 4
+needed none.
 
 Table: The phase's decision records, by step.
 
@@ -1297,8 +1308,12 @@ Table: The phase's decision records, by step.
 | LEXTER-DRAFT-cpu-renderer-log-D13 | 7 | The font list is tested headless, and the presenter by the rig |
 
 The alternatives of each record are those the steward was offered, with
-one exception: LEXTER-DRAFT-cpu-renderer-log-D11's threshold for enlarging
-was raised while building, as its step records.
+two exceptions. LEXTER-DRAFT-cpu-renderer-log-D3's first alternative is the
+version first built, not an option offered; and
+LEXTER-DRAFT-cpu-renderer-log-D11's threshold for enlarging was raised
+while building, as its step records. The steward chose among the options
+without giving reasons, so the reasons given for those not chosen are
+written from this Log's account.
 
 ### Verification
 

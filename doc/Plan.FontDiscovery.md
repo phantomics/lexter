@@ -43,6 +43,15 @@ cites:
   - title:    "Dwarf Fortress and libtcod tilesets"
     locator:  "Dwarf Fortress wiki, Tileset; libtcod documentation: CP437 glyphs in an image of 16 by 16 tiles"
     external: true
+  - title:    "cl-netpbm"
+    locator:  "Quicklisp cl-netpbm-20201016-hg, src/main.lisp: each PBM bit read as (- 1 bit), so that black is 0, as its test 1x1-black.ascii.pbm holds"
+    external: true
+  - title:    "mkfontdir(1) and fonts.dir"
+    locator:  "X.Org: mkfontdir writes each font directory's fonts.dir, an index of its files and their XLFD names, which xset fp adds to the font path"
+    external: true
+  - title:    "PC Screen Font (PSF)"
+    locator:  "Linux kbd project, the psf and psf2 formats of the console's fonts, setfont(8): 256 or 512 glyphs with an optional table of Unicode values"
+    external: true
   - title:    "Netpbm PBM format"
     locator:  "netpbm.sourceforge.net/doc/pbm.html: the P4 header, comments, and rows padded to whole bytes"
     external: true
@@ -74,7 +83,7 @@ The font selector itself waits for its own survey (LEXTER-D111).
 - **Fonts are named by hand.** Every entry point takes a font by its path:
   `run-demo`, `run-cjk-demo`, the compositor's `:font-path`, the rig's
   `check-record-drawing`, and the multi-font demo's list
-  (`src/demo.lisp:get-demo-fonts@cd7b69f`). Nothing finds the fonts a
+  (`src/demo.lisp:get-demo-fonts@65b5372`). Nothing finds the fonts a
   machine has.
 - **Relative paths depend on the REPL.** A default of `../` resolves against
   `*default-pathname-defaults*`, which each way of starting Lisp sets
@@ -90,11 +99,13 @@ The font selector itself waits for its own survey (LEXTER-D111).
   build the list, and a member supplies every codepoint it covers. A font
   chosen for its Latin letters would also take Unifont's place for its box
   drawing.
-- **PBM sheets load wrongly.** `load-pbm-font`, in the optional system
-  `lexter/pbm`, takes the PBM's black as ink
-  (`src/pbm.lisp:load-pbm-font@cd7b69f`). The steward's CP437 sheets are
-  white on black, so their glyphs would load as negatives. It depends on
-  `cl-netpbm`, and nothing calls it.
+- **PBM sheets load by a fixed rule.** `load-pbm-font`, in the optional
+  system `lexter/pbm`, takes the image's white as ink, as `cl-netpbm`
+  inverts PBM's bits (*cl-netpbm*), though its comment says black
+  (`src/pbm.lisp:load-pbm-font@65b5372`). The steward's CP437 sheets, white
+  on black, load the right way round; a sheet black on white would load
+  inverted. It depends on `cl-netpbm`, an optional system, and nothing
+  calls it.
 
 ## Goals
 
@@ -139,16 +150,28 @@ by cell size, since only fonts of one cell size can share a chain.
 **Context:** Loading a font reads all of its bitmaps: 0.6 seconds for
 Unifont's 58,317 glyphs. A search of a thousand files cannot load each.
 
-**Decision:** The search reads only what a descriptor needs:
+**Decision:** The search reads what a descriptor needs, and no glyph's
+bitmap. The cell size and the wide glyphs are found as the full loads find
+them, by the same functions, as
+[LEXTER-0007](Log.EnhancedDualWidth.md) settled them for dual-width fonts:
 - **PCF:** the table of contents; the properties table, for the family,
-  weight, pixel size, spacing, and charset; the metrics or accelerators,
-  for the cell size; and the encodings table, for the glyph count. The
-  table of contents and the properties table are declared as SpecOps
+  weight, pixel size, spacing, and charset; the metrics table, every
+  glyph's metrics, whose number is the glyph count; the accelerators,
+  `BDF_ACCELERATORS` or else `ACCELERATORS`, whose ascent and descent give
+  the cell's height; and the encodings table. The cell's width is detected
+  from the metrics and the encodings, the advance of the reference ASCII
+  glyphs (`src/pcf.lisp:%detect-cell-width@65b5372`), and a glyph whose
+  advance exceeds it is wide. The bitmaps table is not read. The table of
+  contents, the properties table, and the metrics are declared as SpecOps
   manifests, as the PBM header is (LEXTER-DRAFT-font-discovery-D8). Each
-  PCF table states its own byte order, so such a table has a manifest for
-  each order.
-- **BDF:** the header, up to the first `STARTCHAR`, and a count of the
-  `STARTCHAR` lines.
+  PCF table states its own byte order, and the metrics table whether its
+  metrics are compressed, so such a table has a manifest for each form.
+- **BDF:** the header's `FONTBOUNDINGBOX`, `FONT_ASCENT`, and `CHARS`, the
+  glyph count, and the properties between `STARTPROPERTIES` and
+  `ENDPROPERTIES`; then, for each glyph, its `ENCODING` and `DWIDTH` lines,
+  a `DWIDTH` beyond the cell's width marking a wide glyph, skipping the
+  lines from `BITMAP` to `ENDCHAR`. BDF is text, read line by line as
+  `load-bdf` reads it.
 - **PBM:** the header, and the glyph size in the file's name.
 
 A gzipped file is still decompressed whole. The cell size a descriptor
@@ -307,11 +330,20 @@ sheets without loading an optional system. Lexter already declares its
 binary formats as SpecOps manifests (`src/manifests.lisp`).
 
 **Decision:** The core font module reads P4, the binary PBM, itself:
-- **The header** is a SpecOps manifest: the constant magic `P4`, then the
-  width and height, each an ASCII token ended by a stop rule that passes
-  over whitespace and `#` comments, as GIMP writes them, and ends at
-  whitespace (*Netpbm PBM format*). `unmarshal`'s `(:end t)` gives where
-  the bits begin.
+- **The header** is a SpecOps manifest of the header as it stands: the
+  constant magic `P4`, then the width and height, each an ASCII token read
+  by a stop rule (*Netpbm PBM format*). The header may hold any whitespace
+  between its tokens, and `#` comments, as GIMP writes them, which a stop
+  rule cannot now leave out of a field's value: its `feed` can only go on,
+  keep, or drop the element that ends the field, and its `trailer` can drop
+  only the elements at the end. SpecOps is first extended (the Roadmap's
+  first step) with a fourth result of `feed`, `:skip`, by which an element
+  is passed over, neither data nor delimiter, in the protocol's generic
+  functions and in its inlined effectors alike. The token's rule then skips
+  whitespace and comments before the digits, keeps the digits, and drops
+  the one whitespace byte that ends them, so that `unmarshal`'s
+  `(:end t)` gives where the bits begin. Writing through the same manifest
+  gives a header with one space after each token.
 - **The bits** are read by position after the header, each row padded to
   whole bytes. A manifest cannot take their count, ⌈W÷8⌉×H, from a
   computation, as a `:count` is a constant or an earlier field; this is
@@ -331,6 +363,15 @@ P1, the ASCII PBM, is left for later.
   only when an optional system is loaded.
 - Lexter's Telnet table for CP437. Not chosen: SpecOps's codecs give other
   code pages as well, once its table is fixed.
+- A pass before the manifest that drops the header's comments and
+  whitespace, and a manifest of the canonical header it leaves. Not chosen:
+  the pass would find the tokens itself, leaving the manifest little to do,
+  and would stay a workaround in Lexter for what SpecOps can be made to do.
+- A stop rule as SpecOps has it, the token's digits taken from a value that
+  holds the comments too. Not chosen: the field's value would be neither
+  the file's text nor the number.
+- A header reader written by hand, with no manifest. Not chosen: the format
+  would not be declared, and headers could not be written through it.
 
 ### LEXTER-DRAFT-font-discovery-D9 — Font directories do not depend on how Lisp was started
 
@@ -429,7 +470,10 @@ fitted as LEXTER-0017 describes.
   - a relative path found in the font directories, in order.
 - **A tool** compares every descriptor's cell size with its font's full
   load, over the font directories.
-- **SpecOps's own suite** gains a test of the CP437 codec at 0x22 and 0x5C.
+- **SpecOps's own suite** gains a test of the CP437 codec at 0x22 and 0x5C,
+  and tests of `:skip`: elements passed over before, between, and after
+  data, by the generic functions and by the inlined effectors, with limits
+  counting only the elements kept.
 
 ## Scope and Non-Goals
 
@@ -450,8 +494,10 @@ fitted as LEXTER-0017 describes.
 - **A sheet's name can be wrong.** A Latin-1 default for a sheet of another
   code page puts its glyphs at the wrong codepoints; only the name or the
   member's keys say otherwise.
-- **SpecOps changes first.** The CP437 fix lands in another repository
-  before the PBM reader can use it.
+- **SpecOps changes first.** The CP437 fix and the stop rules' `:skip` land
+  in another repository, with records and tests of their own, before the
+  PBM reader can use them. `:skip` changes a protocol other formats use, so
+  it must leave every existing rule as it is.
 
 ## Open Questions
 
@@ -484,11 +530,14 @@ Table: Prior systems and what this plan draws from each.
 | CSS font stacks | A fallback list of fonts, each supplying what the earlier lack, and `unicode-range` to limit a member to some codepoints |
 | XLFD | The properties a PCF or BDF font carries: family, weight, pixel size, spacing, charset |
 | Dwarf Fortress and libtcod tilesets | CP437 glyphs laid out as an image of 16 by 16 tiles |
+| X11's `fonts.dir` and `mkfontdir` | An index of the fonts in a directory, with their names, written once and read by the server: a search done ahead, and a cache of descriptors (LEXTER-DRAFT-font-discovery-O3) |
+| PSF console fonts | A fixed number of glyphs of one cell size, with a table that gives each glyph its Unicode values: the format's own answer to a PBM sheet's code page |
 | Stacks (STACKS-DRAFT-stacks) | The later catalog: font files as referents with facets, and font stacks as compound referents |
 
 ## Roadmap
 
-1. **SpecOps's CP437 table** fixed, with a test, in SpecOps.
+1. **SpecOps:** its CP437 table fixed, and the stop rules' `:skip` added,
+   each with its tests and records, in SpecOps.
 2. **PBM sheets:** the header manifest, the reader, the ink, the codecs,
    and `load-pbm-font`; `lexter/pbm` retired.
 3. **Headers:** the PCF and BDF header readers, and the descriptor.

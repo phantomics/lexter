@@ -486,19 +486,27 @@
 ;;; The window
 ;;; --------------------------------------------------------------------------
 
-(defun get-demo-fonts (&key main-path)
-  "The fonts RUN-FONT-DEMO shows by default: a name, a path, and the cell
+(defun %font-path (directory name)
+  "The namestring of the font file NAME in DIRECTORY, a directory's pathname
+   or namestring, with or without its final slash."
+  (namestring (merge-pathnames name (uiop:ensure-directory-pathname directory))))
+
+(defun get-demo-fonts (&key (main-path (asdf:system-relative-pathname :lexter "../")))
+  "The fonts RUN-FONT-DEMO shows by default, in the directory MAIN-PATH, by
+   default the one that holds the repository: a name, a path, and the cell
    size to load a BDF font at, when its bounding box is not its cell."
-  (list (list "Terminus 18" (format nil "~a/terminus-18n.pcf" main-path))
-        (list "Terminus 18 bold" (format nil "~a/terminus-18b.pcf" main-path))
-        (list "Unifont 17" (format nil "~a/unifont-17.0.04.pcf.gz" main-path))
-        (list "Misc Fixed 10x20" (format nil "~a/10x20.pcf" main-path))
-        (list "Cozette" (format nil "~a/cozette.pcf" main-path))
-        (list "Dina 10 bold" (format nil "~a/dina-10-bold.pcf" main-path))
-        (list "Haxor Narrow 15" (format nil "~a/haxor-narrow-15.pcf" main-path))
-        (list "Toshiba Satellite 8x14" (format nil "~a/oldschool_toshibasat8x14-13.pcf" main-path))
-        (list "Cherry 13 bold" (format nil "~a/cherry-13-bold.bdf" main-path))
-        (list "zpix" (format nil "~a/zpix.bdf" main-path) :cell-width 7 :cell-height 12)))
+  (flet ((font (name file &rest keys)
+           (list* name (%font-path main-path file) keys)))
+    (list (font "Terminus 18" "terminus-18n.pcf")
+          (font "Terminus 18 bold" "terminus-18b.pcf")
+          (font "Unifont 17" "unifont-17.0.04.pcf.gz")
+          (font "Misc Fixed 10x20" "10x20.pcf")
+          (font "Cozette" "cozette.pcf")
+          (font "Dina 10 bold" "dina-10-bold.pcf")
+          (font "Haxor Narrow 15" "haxor-narrow-15.pcf")
+          (font "Toshiba Satellite 8x14" "oldschool_toshibasat8x14-13.pcf")
+          (font "Cherry 13 bold" "cherry-13-bold.bdf")
+          (font "zpix" "zpix.bdf" :cell-width 7 :cell-height 12))))
 
 (defun %load-font (path &rest keys)
   (if (string-equal "bdf" (pathname-type path))
@@ -526,8 +534,8 @@
 (defun run-font-demo (&key (main-path (asdf:system-relative-pathname :lexter "../"))
                            ;; fonts are sought just outside the repo's directory by default
                         (height 600)
-                        (main-font (format nil "~a/terminus-18n.pcf" main-path))
-                        (fonts (get-demo-fonts main-path))
+                        (main-font (%font-path main-path "terminus-18n.pcf"))
+                        (fonts (get-demo-fonts :main-path main-path))
                         pixel-scale stop-flag)
   "Open a window showing FONTS, each a list of a name, a path, and the keys
    to load it with, as a list of samples labelled in MAIN-FONT, drawn on the

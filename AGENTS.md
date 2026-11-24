@@ -33,7 +33,8 @@ Project-specific facts the skills cannot infer:
   `~/src/lisp/compass`; otherwise `~/src/lisp/compass/bin/compass`
 - Federated repositories: COMPASS (`../../lisp/compass`), CLASSIC
   (`../../lisp/classic`), ORIGIN (`../../lisp/origin`), CLVT
-  (`../../lisp/cl-vt`, the VT parser), as listed in `compass.sexp`.
+  (`../../lisp/cl-vt`, the VT parser), STACKS (`../../lisp/stacks`, the
+  catalog that may later model Lexter's fonts), as listed in `compass.sexp`.
   `compass check --federation` checks references into them;
   `compass show ID --root ../../lisp/cl-vt` prints a CLVT record
 - Migration: complete, following `doc/Plan.CompassMigration.md`

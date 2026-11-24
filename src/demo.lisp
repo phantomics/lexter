@@ -523,8 +523,12 @@
   (declare (ignore window x))
   (push (list :lines (* -3 (round y))) *font-demo-requests*))
 
-(defun run-font-demo (&key (main-path "../") (fonts *demo-fonts*) (height 600)
-                        main-font pixel-scale stop-flag)
+(defun run-font-demo (&key (main-path (asdf:system-relative-pathname :lexter "../"))
+                           ;; fonts are sought just outside the repo's directory by default
+                        (height 600)
+                        (main-font (format nil "~a/terminus-18n.pcf" main-path))
+                        (fonts (get-demo-fonts main-path))
+                        pixel-scale stop-flag)
   "Open a window showing FONTS, each a list of a name, a path, and the keys
    to load it with, as a list of samples labelled in MAIN-FONT, drawn on the
    CPU into an image HEIGHT pixels tall and shown by the presenter, each of
@@ -533,8 +537,7 @@
    list scrolls with the arrow, page, Home, and End keys and the mouse
    wheel; Escape or closing the window quits. STOP-FLAG: a list whose CAR is
    checked each tick; NIL CAR ends the loop."
-  (let* ((main-font (or main-font (format nil "~a/terminus-18n.pcf" main-path)))
-         (main (%load-font main-font))
+  (let* ((main (%load-font main-font))
          (loaded (loop :for (name path . keys) :in fonts
                        :for font := (handler-case (progn (format t "~&Loading ~a ...~%" path)
                                                          (apply #'%load-font path keys))

@@ -532,5 +532,5 @@
            #:presenter-upload
            #:present
            #:destroy-presenter
-           #:*demo-fonts*
+           #:get-demo-fonts
            #:run-font-demo))

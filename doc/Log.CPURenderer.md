@@ -8,13 +8,14 @@ language:      en
 status:        Draft
 provenance:
   assistant:   opencode
-  session:     "Phase 5, step 1: glyph pixels without GL (2026-11-21); step 2: one grid into an image (2026-11-21); step 3: entries and images (2026-11-21); step 4: the rig (2026-11-21); step 5: the fixtures (2026-11-21); step 6: speed (2026-11-23); step 7: the multi-font demo (2026-11-23)"
+  session:     "Phase 5, step 1: glyph pixels without GL (2026-11-21); step 2: one grid into an image (2026-11-21); step 3: entries and images (2026-11-21); step 4: the rig (2026-11-21); step 5: the fixtures (2026-11-21); step 6: speed (2026-11-23); step 7: the multi-font demo (2026-11-23); step 8: the Log completed (2026-11-23)"
 relates-to:
   - LEXTER-0030
   - LEXTER-0017
   - LEXTER-0016
   - LEXTER-0028
   - LEXTER-0029
+  - LEXTER-DRAFT-font-discovery
 decisions:
   - LEXTER-DRAFT-cpu-renderer-log-D1
   - LEXTER-DRAFT-cpu-renderer-log-D2
@@ -38,8 +39,8 @@ This document chronicles Phase 5 of the cell-model revision
 plan ([LEXTER-0030](Plan.CPURenderer.md)) lays it out: grids of records and
 their overlay lists drawn into one image with no GL, exactly as the GPU
 draws them (LEXTER-D111), every fixture checked against both renderers
-(LEXTER-D112), and the font selector's path shown in a demo. The phase is
-built in eight steps, and this document gains a dated update as each lands:
+(LEXTER-D112), and the font selector's path shown in a demo. The phase was
+built in eight steps, each recorded as it landed:
 
 1. **Glyph pixels without GL.**
 2. **One grid into an image.**
@@ -50,7 +51,18 @@ built in eight steps, and this document gains a dated update as each lands:
 7. **The multi-font demo.**
 8. **This Log** completed.
 
-This first part records step 1.
+How to read it:
+- The first part, from Problem to Outstanding Work, records step 1.
+- Steps 2 to 7 each have a dated update of the same shape, with the
+  steward's decisions as records and the code references pinned to the
+  commit that holds the step.
+- The last update, step 8, sums up the phase. It covers what the phase
+  built against the plan, where it departs from the plan, and the open
+  questions it settles. It also gathers the decision records, the final
+  verification, and all the work left.
+
+The earlier updates are left as they were written, except that each
+outstanding item later done is marked done.
 
 ## Problem
 
@@ -1109,12 +1121,15 @@ In the presenter, each fails `check-presenter`:
 
 ### Implementation
 
-- **`src/demo.lisp`:** the font list, `make-font-list`,
-  `font-list-entries`, `font-list-scrolled`, `font-list-max-scroll`, and
-  `render-font-list`; the presenter, `make-presenter`,
-  `presenter-upload`, `present`, and `destroy-presenter`; the window,
-  `run-font-demo`, with its fonts and callbacks.
-- **`src/test-rig.lisp`:** `check-presenter`.
+- **`src/demo.lisp`:** the font list,
+  `src/demo.lisp:make-font-list@3009380`,
+  `src/demo.lisp:font-list-entries@3009380`,
+  `src/demo.lisp:font-list-scrolled@3009380`, `font-list-max-scroll`, and
+  `src/demo.lisp:render-font-list@3009380`; the presenter,
+  `src/demo.lisp:make-presenter@3009380`, `presenter-upload`,
+  `src/demo.lisp:present@3009380`, and `destroy-presenter`; the window,
+  `src/demo.lisp:run-font-demo@3009380`, with its fonts and callbacks.
+- **`src/test-rig.lisp`:** `src/test-rig.lisp:check-presenter@3009380`.
 - **`src/packages.lisp`:** the demo's new exports.
 - **`tests/test-font-demo.lisp`:** the suite `font-demo`, with the fixture
   `with-clean-font-list`; **`tests/helpers.lisp`:** the suite, among the
@@ -1164,8 +1179,192 @@ Table: Files changed by step 7.
 
 ### Outstanding Work
 
-- **This Log completed** for review, step 8.
+- **This Log completed** for review. Done in step 8 (the update below).
 - **LEXTER-O92,** examined above, left open for the steward.
 - **The font selector** itself, which waits for its survey (LEXTER-D111).
-- **Code references.** The update's references name files and functions
-  without a revision; they are pinned once it is committed.
+- **Code references.** Done: the update's references are pinned to
+  `3009380`, the commit that holds it.
+
+## Update 2026-11-23 — Step 8: the phase complete
+
+Phase 5 is built. Lexter has a renderer on the CPU that draws grids of
+records, with their overlay lists, into one image with no GL, pixel for
+pixel as the GPU draws them (LEXTER-D111):
+- it takes its glyphs from any packed atlas, so each entry of an image has
+  its own font, origin, pixel scale, and rows (LEXTER-D189, LEXTER-D190);
+- the test rig checks the GPU against it, and it replaced the rig's
+  reference, so that Drawing a Pixel has one implementation in Lisp
+  (LEXTER-D191);
+- every fixture is checked against it in every setting, and against both
+  renderers where there is a display (LEXTER-D112);
+- a demo draws ten fonts on the CPU in one window that scrolls, shown by a
+  presenter of its own: the font selector's path (LEXTER-D192).
+
+This update sums up the phase for review. It changes no code. The final
+verification below is on `65b5372`, which holds step 7 and the steward's
+later changes to the demo's font paths.
+
+### What the phase built
+
+Table: Phase 5's parts, as its plan gives them, the decisions behind them,
+and the steps that built them.
+
+| Part | Decisions | Step |
+|---|---|---|
+| Glyph pixels read from an atlas's packing by position, and checked against the texture at every pixel | LEXTER-D189, LEXTER-DRAFT-cpu-renderer-log-D1 | 1 |
+| The renderer: each record decoded once a cell, unchecked, and each pixel drawn by the procedure of Drawing a Pixel on integers, into an image laid out as the GPU's capture | LEXTER-D111, LEXTER-D193, LEXTER-D194, LEXTER-D195, LEXTER-DRAFT-cpu-renderer-log-D2 | 2 |
+| Entries, each with its grid, overlays, atlas, origin, scale, and spans; a compositor's frame drawn without GL, with its palette store | LEXTER-D190, LEXTER-D195, LEXTER-DRAFT-cpu-renderer-log-D3 | 3 |
+| The rig checking the GPU against the CPU renderer, and the reference removed | LEXTER-D130, LEXTER-D191 | 4 |
+| Every fixture drawn by both renderers, and a disagreement handed to a function, by default one that writes PNG files | LEXTER-D112, LEXTER-D197, LEXTER-DRAFT-cpu-renderer-log-D4 to LEXTER-DRAFT-cpu-renderer-log-D6 | 5 |
+| Speed: one pass, nothing allocated for each cell, pixel, or overlay; a frame drawn into a given image; the measurements and a tool that takes them | LEXTER-D196, LEXTER-DRAFT-cpu-renderer-log-D7 to LEXTER-DRAFT-cpu-renderer-log-D9 | 6 |
+| The multi-font demo: a font list that scrolls beneath its bars, and the presenter | LEXTER-D192, LEXTER-DRAFT-cpu-renderer-log-D10 to LEXTER-DRAFT-cpu-renderer-log-D13 | 7 |
+
+Each of the plan's goals is met. The images of the two renderers are equal
+in the rig and in every fixture, on both drivers. Every pixel checksum
+authored on llvmpipe is reproduced by the CPU renderer, so none was
+re-authored, and no shader needed amending, which the plan named as a risk.
+
+### Departures from the plan
+
+Where the phase builds more than the plan says, builds it otherwise, or
+defers a part:
+
+- **The palette store's copy.** The plan had the compositor keep the
+  palettes' bytes as it uploads them. A compositor's CPU frame instead
+  builds its palette store afresh from its panes, and keeps one only when
+  the caller asks, updated by the rule the GPU's uploads follow
+  (LEXTER-DRAFT-cpu-renderer-log-D3).
+- **A missed literal** hands its image to the disagreement function too,
+  where LEXTER-D197 spoke only of renderers that disagree
+  (LEXTER-DRAFT-cpu-renderer-log-D6).
+- **Speed** went beyond measuring. One pass made the renderer about three
+  times as fast; a compositor's frame may be drawn into an image its
+  caller keeps; and a tool and a test hold the numbers and the allocation
+  (LEXTER-DRAFT-cpu-renderer-log-D7 to
+  LEXTER-DRAFT-cpu-renderer-log-D9). The pass brought the code base its
+  first declarations of speed.
+- **The presenter blits** a texture to the window, where LEXTER-D192 spoke
+  of a quad (LEXTER-DRAFT-cpu-renderer-log-D10).
+- **The demo's list scrolls** beneath bars drawn after it, to examine
+  LEXTER-O92 (LEXTER-DRAFT-cpu-renderer-log-D12), and a font is enlarged
+  when its cells are under 14 pixels tall, not 12, so that the fonts shown
+  include enlarged ones.
+- **The demo's fonts** are found relative to a directory, by default the
+  one that holds the repository, since a relative `../` resolved against
+  whatever directory Lisp was started in. The steward made the change
+  after step 7 (`src/demo.lisp:get-demo-fonts@65b5372`, with
+  `src/demo.lisp:%font-path@65b5372`). Its successor, a search of font
+  directories and chains of fonts, is planned in
+  [LEXTER-DRAFT-font-discovery](Plan.FontDiscovery.md).
+- **Deferred, as the plan has it:** standing in for the GPU (LEXTER-O91),
+  threads (LEXTER-O67), partial redraw by the entries' spans, and the font
+  selector itself.
+
+### Questions and findings settled
+
+- **LEXTER-D111 and LEXTER-D112** of the cell-model revision are built.
+- **LEXTER-D130's reference** is folded into the renderer, and its check
+  now compares the two renderers.
+- **LEXTER-O92,** whether an entry should clip to a rectangle of its own, is
+  examined in step 7: origins and the entries' order are enough for a list
+  that scrolls between bars redrawn with it. It is left open for the
+  steward, with the cases the demo does not cover.
+- **Left open:** LEXTER-O91, whether the CPU renderer could stand in for the
+  GPU, which LEXTER-D196 leaves for later.
+
+### Decision records
+
+The steward settled 13 decisions as the steps were built, each before its
+step, and each is a record in its step's update, with status Proposed for
+the steward to accept in review. Step 4 needed none.
+
+Table: The phase's decision records, by step.
+
+| Record | Step | Decision |
+|---|---|---|
+| LEXTER-DRAFT-cpu-renderer-log-D1 | 1 | Glyph pixels are read from the packing, by position |
+| LEXTER-DRAFT-cpu-renderer-log-D2 | 2 | Records are decoded by unchecked reads through the manifests |
+| LEXTER-DRAFT-cpu-renderer-log-D3 | 3 | A compositor's palette store is built afresh, or kept when the caller asks |
+| LEXTER-DRAFT-cpu-renderer-log-D4 | 5 | The disagreement function is bound to a variable, or chosen by a flag |
+| LEXTER-DRAFT-cpu-renderer-log-D5 | 5 | The provided writer uses zpng |
+| LEXTER-DRAFT-cpu-renderer-log-D6 | 5 | A missed literal hands over the images there are |
+| LEXTER-DRAFT-cpu-renderer-log-D7 | 6 | One pass of reasonable care, with no target |
+| LEXTER-DRAFT-cpu-renderer-log-D8 | 6 | A compositor's frame may be drawn into a given image |
+| LEXTER-DRAFT-cpu-renderer-log-D9 | 6 | The measurements are a tool's, and the allocation a test's |
+| LEXTER-DRAFT-cpu-renderer-log-D10 | 7 | The presenter blits a texture, with no shader |
+| LEXTER-DRAFT-cpu-renderer-log-D11 | 7 | Each label is beside its sample, and small fonts are enlarged |
+| LEXTER-DRAFT-cpu-renderer-log-D12 | 7 | The list scrolls beneath bars drawn after it |
+| LEXTER-DRAFT-cpu-renderer-log-D13 | 7 | The font list is tested headless, and the presenter by the rig |
+
+The alternatives of each record are those the steward was offered, with
+one exception: LEXTER-DRAFT-cpu-renderer-log-D11's threshold for enlarging
+was raised while building, as its step records.
+
+### Verification
+
+The final verification is on `65b5372`, which step 8 leaves unchanged:
+
+- **The suite.** `(asdf:test-system :lexter)` runs 291 tests and 1,006
+  checks: 998 pass and 8 fail. The failures are the reproduction tests of
+  the terminal-fixes plan's LEXTER-D72, LEXTER-D73, and LEXTER-D74, as
+  before the phase.
+- **The fixtures.** `tools/check-fixtures.lisp` matches all nine fixtures'
+  cell checksums, pixel checksums on both renderers, and GPU stores, in
+  both fonts and both orders, under Xvfb on the pinned llvmpipe and on the
+  NVIDIA driver; with no display, every cell checksum and every pixel
+  checksum drawn by the CPU renderer.
+- **The rig.** `check-record-drawing` finds the two renderers' images equal
+  at all 12,288 pixels at pixel scale 1 and 49,152 at scale 2, and
+  `check-presenter` finds all 173,399 pixels presented as the image has
+  them, on the NVIDIA driver and on llvmpipe.
+- **The demo.** Run from a directory other than the repository's, it finds
+  all ten of its fonts and shows them.
+- **The other test systems.** `lexter/mouse-tests` passes, 32 checks;
+  `lexter/origin-tests` gives its same 23 passes and 28 failures.
+- **Loading.** Every system loads with the same style warnings as before
+  the phase.
+
+Table: The suite's growth through Phase 5.
+
+| After step | Tests | Checks | Passing |
+|---|---|---|---|
+| Phase 4 | 259 | 802 | 794 |
+| 1 | 262 | 810 | 802 |
+| 2 | 274 | 897 | 889 |
+| 3 | 281 | 927 | 919 |
+| 4 | 282 | 929 | 921 |
+| 6 | 284 | 933 | 925 |
+| 7 | 291 | 1,006 | 998 |
+
+### Files
+
+Table: Files changed by step 8.
+
+| File | Action | Description |
+|---|---|---|
+| `doc/Log.CPURenderer.md` | Modified | The abstract; step 7's references pinned; earlier outstanding items brought up to date; this summary |
+
+### Outstanding Work
+
+All that the phase leaves, by where it goes.
+
+**Phase 6, partial redraw:**
+- the entries' spans of rows, and the overlay damage planned in Phase 4,
+  drawn by the CPU renderer as by the GPU.
+
+**Planned elsewhere:**
+- finding fonts, chains of fonts with codepoint ranges, and PBM sheets
+  ([LEXTER-DRAFT-font-discovery](Plan.FontDiscovery.md));
+- the catalog that would later hold fonts, palettes, and font stacks
+  (STACKS-DRAFT-stacks).
+
+**Not yet built:**
+- the font selector, which waits for its survey (LEXTER-D111), with
+  palettes to preview fonts in;
+- the CPU renderer standing in for the GPU (LEXTER-O91), likely through
+  generated kernels and threads (LEXTER-O67).
+
+**The steward's:**
+- accepting or revising LEXTER-DRAFT-cpu-renderer-log-D1 to
+  LEXTER-DRAFT-cpu-renderer-log-D13, and this Log's review and numbering;
+- disposing of LEXTER-O92, examined in step 7.

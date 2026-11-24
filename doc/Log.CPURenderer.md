@@ -1,5 +1,5 @@
 ---
-id:            LEXTER-DRAFT-cpu-renderer-log
+id:            LEXTER-0031
 title:         "The CPU Renderer (Phase 5): Development Log"
 genre:         Log
 scope:         project
@@ -21,19 +21,19 @@ relates-to:
   - LEXTER-0029
   - LEXTER-DRAFT-font-discovery
 decisions:
-  - LEXTER-DRAFT-cpu-renderer-log-D1
-  - LEXTER-DRAFT-cpu-renderer-log-D2
-  - LEXTER-DRAFT-cpu-renderer-log-D3
-  - LEXTER-DRAFT-cpu-renderer-log-D4
-  - LEXTER-DRAFT-cpu-renderer-log-D5
-  - LEXTER-DRAFT-cpu-renderer-log-D6
-  - LEXTER-DRAFT-cpu-renderer-log-D7
-  - LEXTER-DRAFT-cpu-renderer-log-D8
-  - LEXTER-DRAFT-cpu-renderer-log-D9
-  - LEXTER-DRAFT-cpu-renderer-log-D10
-  - LEXTER-DRAFT-cpu-renderer-log-D11
-  - LEXTER-DRAFT-cpu-renderer-log-D12
-  - LEXTER-DRAFT-cpu-renderer-log-D13
+  - LEXTER-D198
+  - LEXTER-D199
+  - LEXTER-D200
+  - LEXTER-D201
+  - LEXTER-D202
+  - LEXTER-D203
+  - LEXTER-D204
+  - LEXTER-D205
+  - LEXTER-D206
+  - LEXTER-D207
+  - LEXTER-D208
+  - LEXTER-D209
+  - LEXTER-D210
 ---
 
 # The CPU Renderer (Phase 5): Development Log
@@ -83,7 +83,7 @@ would be the ones the GPU samples.
 The decisions are the plan's: LEXTER-D189, with LEXTER-D196 for its cost.
 The steward settled one more before this step was built.
 
-### LEXTER-DRAFT-cpu-renderer-log-D1 — Glyph pixels are read from the packing, by position
+### LEXTER-D198 — Glyph pixels are read from the packing, by position
 
 **Status:** Implemented
 
@@ -202,7 +202,7 @@ The decisions are the plan's: LEXTER-D191, LEXTER-D193, LEXTER-D194,
 LEXTER-D195, and LEXTER-D196, with LEXTER-D130. The steward settled one more
 before this step was built.
 
-### LEXTER-DRAFT-cpu-renderer-log-D2 — Records are decoded by unchecked reads through the manifests
+### LEXTER-D199 — Records are decoded by unchecked reads through the manifests
 
 **Status:** Implemented
 
@@ -353,7 +353,7 @@ which the fixtures need, without a palette store, which only the GPU held.
 The decisions are the plan's: LEXTER-D190, LEXTER-D193, LEXTER-D194, and
 LEXTER-D195. The steward settled one more before this step was built.
 
-### LEXTER-DRAFT-cpu-renderer-log-D3 — A compositor's palette store is built afresh, or kept when the caller asks
+### LEXTER-D200 — A compositor's palette store is built afresh, or kept when the caller asks
 
 **Status:** Implemented
 
@@ -601,7 +601,7 @@ function.
 The decisions are the plan's: LEXTER-D112 and LEXTER-D197. The steward
 settled three more before this step was built.
 
-### LEXTER-DRAFT-cpu-renderer-log-D4 — The disagreement function is bound to a variable, or chosen by a flag
+### LEXTER-D201 — The disagreement function is bound to a variable, or chosen by a flag
 
 **Status:** Implemented
 
@@ -620,7 +620,7 @@ wins. Without either, the tool reports the difference in its error alone.
 - A flag only. Not chosen: a function of the caller's own would mean
   editing the tool.
 
-### LEXTER-DRAFT-cpu-renderer-log-D5 — The provided writer uses zpng
+### LEXTER-D202 — The provided writer uses zpng
 
 **Status:** Implemented
 
@@ -635,7 +635,7 @@ the tool loads only when it writes a PNG, never Lexter.
 - `opticl`, which reads and writes many formats. Not chosen: far larger
   than writing RGB images needs.
 
-### LEXTER-DRAFT-cpu-renderer-log-D6 — A missed literal hands over the images there are
+### LEXTER-D203 — A missed literal hands over the images there are
 
 **Status:** Implemented
 
@@ -759,7 +759,7 @@ and inner loops that do not allocate, and its time measured and recorded.
 The decision is the plan's: LEXTER-D196. The steward settled three more
 before this step was built.
 
-### LEXTER-DRAFT-cpu-renderer-log-D7 — One pass of reasonable care, with no target
+### LEXTER-D204 — One pass of reasonable care, with no target
 
 **Status:** Implemented
 
@@ -779,7 +779,7 @@ target; the images must stay the same.
 - A target, such as 80 by 24 at scale 1 in under 5 ms. Not chosen: it
   would set the work by a number no use of the renderer yet asks for.
 
-### LEXTER-DRAFT-cpu-renderer-log-D8 — A compositor's frame may be drawn into a given image
+### LEXTER-D205 — A compositor's frame may be drawn into a given image
 
 **Status:** Implemented
 
@@ -796,7 +796,7 @@ of another size is refused with an error.
   chosen: the compositor's frame is the one callers want, and building its
   entry is the compositor's business.
 
-### LEXTER-DRAFT-cpu-renderer-log-D9 — The measurements are a tool's, and the allocation a test's
+### LEXTER-D206 — The measurements are a tool's, and the allocation a test's
 
 **Status:** Implemented
 
@@ -977,7 +977,7 @@ fixed labels.
 The decision is the plan's: LEXTER-D192. The steward settled four more
 before this step was built.
 
-### LEXTER-DRAFT-cpu-renderer-log-D10 — The presenter blits a texture, with no shader
+### LEXTER-D207 — The presenter blits a texture, with no shader
 
 **Status:** Implemented
 
@@ -999,7 +999,7 @@ departs from LEXTER-D192's quad, not from its purpose.
   pixels; it remains the way should a popup need to draw the image among
   other GL drawing.
 
-### LEXTER-DRAFT-cpu-renderer-log-D11 — Each label is beside its sample, and small fonts are enlarged
+### LEXTER-D208 — Each label is beside its sample, and small fonts are enlarged
 
 **Status:** Implemented
 
@@ -1018,7 +1018,7 @@ fewer than `*enlarge-below*` pixels tall is drawn at scale 2.
 - A scale given for each font in the demo's list of fonts. Not chosen: a
   rule shows the selector's likely behaviour.
 
-### LEXTER-DRAFT-cpu-renderer-log-D12 — The list scrolls beneath bars drawn after it
+### LEXTER-D209 — The list scrolls beneath bars drawn after it
 
 **Status:** Implemented
 
@@ -1040,7 +1040,7 @@ under An Entry's Clip Examined.
 - A clip rectangle for each entry, added now. Not chosen: whether one is
   needed is the question.
 
-### LEXTER-DRAFT-cpu-renderer-log-D13 — The font list is tested headless, and the presenter by the rig
+### LEXTER-D210 — The font list is tested headless, and the presenter by the rig
 
 **Status:** Implemented
 
@@ -1215,13 +1215,13 @@ and the steps that built them.
 
 | Part | Decisions | Step |
 |---|---|---|
-| Glyph pixels read from an atlas's packing by position, and checked against the texture at every pixel | LEXTER-D189, LEXTER-DRAFT-cpu-renderer-log-D1 | 1 |
-| The renderer: each record decoded once a cell, unchecked, and each pixel drawn by the procedure of Drawing a Pixel on integers, into an image laid out as the GPU's capture | LEXTER-D111, LEXTER-D193, LEXTER-D194, LEXTER-D195, LEXTER-DRAFT-cpu-renderer-log-D2 | 2 |
-| Entries, each with its grid, overlays, atlas, origin, scale, and spans; a compositor's frame drawn without GL, with its palette store | LEXTER-D190, LEXTER-D195, LEXTER-DRAFT-cpu-renderer-log-D3 | 3 |
+| Glyph pixels read from an atlas's packing by position, and checked against the texture at every pixel | LEXTER-D189, LEXTER-D198 | 1 |
+| The renderer: each record decoded once a cell, unchecked, and each pixel drawn by the procedure of Drawing a Pixel on integers, into an image laid out as the GPU's capture | LEXTER-D111, LEXTER-D193, LEXTER-D194, LEXTER-D195, LEXTER-D199 | 2 |
+| Entries, each with its grid, overlays, atlas, origin, scale, and spans; a compositor's frame drawn without GL, with its palette store | LEXTER-D190, LEXTER-D195, LEXTER-D200 | 3 |
 | The rig checking the GPU against the CPU renderer, and the reference removed | LEXTER-D130, LEXTER-D191 | 4 |
-| Every fixture drawn by both renderers, and a disagreement handed to a function, by default one that writes PNG files | LEXTER-D112, LEXTER-D197, LEXTER-DRAFT-cpu-renderer-log-D4 to LEXTER-DRAFT-cpu-renderer-log-D6 | 5 |
-| Speed: one pass, nothing allocated for each cell, pixel, or overlay; a frame drawn into a given image; the measurements and a tool that takes them | LEXTER-D196, LEXTER-DRAFT-cpu-renderer-log-D7 to LEXTER-DRAFT-cpu-renderer-log-D9 | 6 |
-| The multi-font demo: a font list that scrolls beneath its bars, and the presenter | LEXTER-D192, LEXTER-DRAFT-cpu-renderer-log-D10 to LEXTER-DRAFT-cpu-renderer-log-D13 | 7 |
+| Every fixture drawn by both renderers, and a disagreement handed to a function, by default one that writes PNG files | LEXTER-D112, LEXTER-D197, LEXTER-D201 to LEXTER-D203 | 5 |
+| Speed: one pass, nothing allocated for each cell, pixel, or overlay; a frame drawn into a given image; the measurements and a tool that takes them | LEXTER-D196, LEXTER-D204 to LEXTER-D206 | 6 |
+| The multi-font demo: a font list that scrolls beneath its bars, and the presenter | LEXTER-D192, LEXTER-D207 to LEXTER-D210 | 7 |
 
 Each of the plan's goals is met. The images of the two renderers are equal
 in the rig and in every fixture, on both drivers. Every pixel checksum
@@ -1237,24 +1237,24 @@ defers a part:
   palettes' bytes as it uploads them. A compositor's CPU frame instead
   builds its palette store afresh from its panes, and keeps one only when
   the caller asks, updated by the rule the GPU's uploads follow
-  (LEXTER-DRAFT-cpu-renderer-log-D3).
+  (LEXTER-D200).
 - **A missed literal** hands its image to the disagreement function too,
   where LEXTER-D197 spoke only of renderers that disagree
-  (LEXTER-DRAFT-cpu-renderer-log-D6).
+  (LEXTER-D203).
 - **Speed** went beyond measuring. One pass made the renderer about three
   times as fast; a compositor's frame may be drawn into an image its
   caller keeps; and a tool and a test hold the numbers and the allocation
-  (LEXTER-DRAFT-cpu-renderer-log-D7 to
-  LEXTER-DRAFT-cpu-renderer-log-D9). The pass brought the code base its
+  (LEXTER-D204 to
+  LEXTER-D206). The pass brought the code base its
   first declarations of speed.
 - **The presenter blits** a texture to the window, where LEXTER-D192 spoke
-  of a quad (LEXTER-DRAFT-cpu-renderer-log-D10).
+  of a quad (LEXTER-D207).
 - **The demo's list scrolls** beneath bars drawn after it, to examine
-  LEXTER-O92 (LEXTER-DRAFT-cpu-renderer-log-D12).
+  LEXTER-O92 (LEXTER-D209).
 - **Beyond the plan, a threshold for enlarging:** a font is enlarged when
   its cells are under 14 pixels tall, a threshold raised from the
   steward's 12 while building, so that the fonts shown include enlarged
-  ones (LEXTER-DRAFT-cpu-renderer-log-D11).
+  ones (LEXTER-D208).
 - **The demo's fonts** are found relative to a directory, by default the
   one that holds the repository, since a relative `../` resolved against
   whatever directory Lisp was started in. The steward made the change
@@ -1284,7 +1284,7 @@ defers a part:
 ### Decision records
 
 The steward settled 13 decisions as the steps were built, each before its
-step but one: LEXTER-DRAFT-cpu-renderer-log-D3 was revised during step 3,
+step but one: LEXTER-D200 was revised during step 3,
 after a first version had been built. Each is a record in its step's
 update, with status Proposed for the steward to accept in review. Step 4
 needed none.
@@ -1293,24 +1293,24 @@ Table: The phase's decision records, by step.
 
 | Record | Step | Decision |
 |---|---|---|
-| LEXTER-DRAFT-cpu-renderer-log-D1 | 1 | Glyph pixels are read from the packing, by position |
-| LEXTER-DRAFT-cpu-renderer-log-D2 | 2 | Records are decoded by unchecked reads through the manifests |
-| LEXTER-DRAFT-cpu-renderer-log-D3 | 3 | A compositor's palette store is built afresh, or kept when the caller asks |
-| LEXTER-DRAFT-cpu-renderer-log-D4 | 5 | The disagreement function is bound to a variable, or chosen by a flag |
-| LEXTER-DRAFT-cpu-renderer-log-D5 | 5 | The provided writer uses zpng |
-| LEXTER-DRAFT-cpu-renderer-log-D6 | 5 | A missed literal hands over the images there are |
-| LEXTER-DRAFT-cpu-renderer-log-D7 | 6 | One pass of reasonable care, with no target |
-| LEXTER-DRAFT-cpu-renderer-log-D8 | 6 | A compositor's frame may be drawn into a given image |
-| LEXTER-DRAFT-cpu-renderer-log-D9 | 6 | The measurements are a tool's, and the allocation a test's |
-| LEXTER-DRAFT-cpu-renderer-log-D10 | 7 | The presenter blits a texture, with no shader |
-| LEXTER-DRAFT-cpu-renderer-log-D11 | 7 | Each label is beside its sample, and small fonts are enlarged |
-| LEXTER-DRAFT-cpu-renderer-log-D12 | 7 | The list scrolls beneath bars drawn after it |
-| LEXTER-DRAFT-cpu-renderer-log-D13 | 7 | The font list is tested headless, and the presenter by the rig |
+| LEXTER-D198 | 1 | Glyph pixels are read from the packing, by position |
+| LEXTER-D199 | 2 | Records are decoded by unchecked reads through the manifests |
+| LEXTER-D200 | 3 | A compositor's palette store is built afresh, or kept when the caller asks |
+| LEXTER-D201 | 5 | The disagreement function is bound to a variable, or chosen by a flag |
+| LEXTER-D202 | 5 | The provided writer uses zpng |
+| LEXTER-D203 | 5 | A missed literal hands over the images there are |
+| LEXTER-D204 | 6 | One pass of reasonable care, with no target |
+| LEXTER-D205 | 6 | A compositor's frame may be drawn into a given image |
+| LEXTER-D206 | 6 | The measurements are a tool's, and the allocation a test's |
+| LEXTER-D207 | 7 | The presenter blits a texture, with no shader |
+| LEXTER-D208 | 7 | Each label is beside its sample, and small fonts are enlarged |
+| LEXTER-D209 | 7 | The list scrolls beneath bars drawn after it |
+| LEXTER-D210 | 7 | The font list is tested headless, and the presenter by the rig |
 
 The alternatives of each record are those the steward was offered, with
-two exceptions. LEXTER-DRAFT-cpu-renderer-log-D3's first alternative is the
+two exceptions. LEXTER-D200's first alternative is the
 version first built, not an option offered; and
-LEXTER-DRAFT-cpu-renderer-log-D11's threshold for enlarging was raised
+LEXTER-D208's threshold for enlarging was raised
 while building, as its step records. The steward chose among the options
 without giving reasons, so the reasons given for those not chosen are
 written from this Log's account.
@@ -1380,6 +1380,6 @@ All that the phase leaves, by where it goes.
   generated kernels and threads (LEXTER-O67).
 
 **The steward's:**
-- accepting or revising LEXTER-DRAFT-cpu-renderer-log-D1 to
-  LEXTER-DRAFT-cpu-renderer-log-D13, and this Log's review and numbering;
+- accepting or revising LEXTER-D198 to
+  LEXTER-D210, and this Log's review and numbering;
 - disposing of LEXTER-O92, examined in step 7.

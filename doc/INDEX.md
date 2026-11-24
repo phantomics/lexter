@@ -41,9 +41,9 @@ Table: Documents in the LEXTER namespace.
 | [LEXTER-0029](Log.DenseCellModel.md) | The Dense Cell Model (Phase 3): Development Log | Log | project | Implemented | — |
 | [LEXTER-0030](Plan.CPURenderer.md) | The CPU Renderer (Phase 5): Development Plan | Plan | project | Accepted | — |
 | [LEXTER-0031](Log.CPURenderer.md) | The CPU Renderer (Phase 5): Development Log | Log | project | Implemented | — |
+| [LEXTER-0032](Plan.FontDiscovery.md) | Font Discovery and Font Chains: Development Plan | Plan | component | Accepted | fonts |
 | [LEXTER-DRAFT-cell-field-format](Survey.CellFieldFormat.md) | Cell Field Format: Survey | Survey | component | Deprecated | renderer |
 | [LEXTER-DRAFT-data-structures-1e](Spec.DataStructures1e.md) | Data Structures, First Edition: Specification | Spec | project | Deprecated | — |
-| [LEXTER-DRAFT-font-discovery](Plan.FontDiscovery.md) | Font Discovery and Font Chains: Development Plan | Plan | component | Draft | fonts |
 | [LEXTER-DRAFT-handler-fixes](Log.HandlerFixes.md) | Host Input, the Scrolling Region, and Terminal Modes: Development Log | Log | project | Draft | — |
 | [LEXTER-DRAFT-mouse-reporting](Log.MouseReporting.md) | Mouse Reporting: Development Log | Log | component | Draft | vt |
 
@@ -261,17 +261,17 @@ Table: Decision, open-question, and memo records in the LEXTER namespace.
 | [LEXTER-D208](Log.CPURenderer.md#lexter-d208--each-label-is-beside-its-sample-and-small-fonts-are-enlarged) | Decision | Each label is beside its sample, and small fonts are enlarged | Implemented | LEXTER-0031 |
 | [LEXTER-D209](Log.CPURenderer.md#lexter-d209--the-list-scrolls-beneath-bars-drawn-after-it) | Decision | The list scrolls beneath bars drawn after it | Implemented | LEXTER-0031 |
 | [LEXTER-D210](Log.CPURenderer.md#lexter-d210--the-font-list-is-tested-headless-and-the-presenter-by-the-rig) | Decision | The font list is tested headless, and the presenter by the rig | Implemented | LEXTER-0031 |
+| [LEXTER-D211](Plan.FontDiscovery.md#lexter-d211--fonts-are-found-by-searching-directories-for-descriptors) | Decision | Fonts are found by searching directories for descriptors | Accepted | LEXTER-0032 |
+| [LEXTER-D212](Plan.FontDiscovery.md#lexter-d212--the-search-reads-headers-not-bitmaps) | Decision | The search reads headers, not bitmaps | Accepted | LEXTER-0032 |
+| [LEXTER-D213](Plan.FontDiscovery.md#lexter-d213--a-descriptor-holds-the-facts-a-catalog-would) | Decision | A descriptor holds the facts a catalog would | Accepted | LEXTER-0032 |
+| [LEXTER-D214](Plan.FontDiscovery.md#lexter-d214--a-chain-is-written-as-plain-data-and-loaded-into-the-atlass-font-list) | Decision | A chain is written as plain data and loaded into the atlas's font list | Accepted | LEXTER-0032 |
+| [LEXTER-D215](Plan.FontDiscovery.md#lexter-d215--a-member-may-supply-only-some-codepoints) | Decision | A member may supply only some codepoints | Accepted | LEXTER-0032 |
+| [LEXTER-D216](Plan.FontDiscovery.md#lexter-d216--a-chains-cell-sizes-are-checked-when-it-is-loaded) | Decision | A chain's cell sizes are checked when it is loaded | Accepted | LEXTER-0032 |
+| [LEXTER-D217](Plan.FontDiscovery.md#lexter-d217--a-pbm-sheet-is-16-by-16-glyphs-its-glyph-size-in-its-name) | Decision | A PBM sheet is 16 by 16 glyphs, its glyph size in its name | Accepted | LEXTER-0032 |
+| [LEXTER-D218](Plan.FontDiscovery.md#lexter-d218--pbm-is-read-in-the-core-its-header-a-specops-manifest) | Decision | PBM is read in the core, its header a SpecOps manifest | Accepted | LEXTER-0032 |
+| [LEXTER-D219](Plan.FontDiscovery.md#lexter-d219--font-directories-do-not-depend-on-how-lisp-was-started) | Decision | Font directories do not depend on how Lisp was started | Accepted | LEXTER-0032 |
+| [LEXTER-D220](Plan.FontDiscovery.md#lexter-d220--stacks-is-the-later-model-and-lexter-does-not-depend-on-it-now) | Decision | Stacks is the later model, and Lexter does not depend on it now | Accepted | LEXTER-0032 |
 | [LEXTER-DRAFT-cell-model-D20](Arch.CellModel.md#lexter-draft-cell-model-d20--the-outlined-block-has-halves-at-positions-7-and-8-for-a-double-width-character) | Decision | The outlined block has halves at positions 7 and 8, for a double-width character | Proposed | LEXTER-0016 |
-| [LEXTER-DRAFT-font-discovery-D1](Plan.FontDiscovery.md#lexter-draft-font-discovery-d1--fonts-are-found-by-searching-directories-for-descriptors) | Decision | Fonts are found by searching directories for descriptors | Proposed | LEXTER-DRAFT-font-discovery |
-| [LEXTER-DRAFT-font-discovery-D2](Plan.FontDiscovery.md#lexter-draft-font-discovery-d2--the-search-reads-headers-not-bitmaps) | Decision | The search reads headers, not bitmaps | Proposed | LEXTER-DRAFT-font-discovery |
-| [LEXTER-DRAFT-font-discovery-D3](Plan.FontDiscovery.md#lexter-draft-font-discovery-d3--a-descriptor-holds-the-facts-a-catalog-would) | Decision | A descriptor holds the facts a catalog would | Proposed | LEXTER-DRAFT-font-discovery |
-| [LEXTER-DRAFT-font-discovery-D4](Plan.FontDiscovery.md#lexter-draft-font-discovery-d4--a-chain-is-written-as-plain-data-and-loaded-into-the-atlass-font-list) | Decision | A chain is written as plain data and loaded into the atlas's font list | Proposed | LEXTER-DRAFT-font-discovery |
-| [LEXTER-DRAFT-font-discovery-D5](Plan.FontDiscovery.md#lexter-draft-font-discovery-d5--a-member-may-supply-only-some-codepoints) | Decision | A member may supply only some codepoints | Proposed | LEXTER-DRAFT-font-discovery |
-| [LEXTER-DRAFT-font-discovery-D6](Plan.FontDiscovery.md#lexter-draft-font-discovery-d6--a-chains-cell-sizes-are-checked-when-it-is-loaded) | Decision | A chain's cell sizes are checked when it is loaded | Proposed | LEXTER-DRAFT-font-discovery |
-| [LEXTER-DRAFT-font-discovery-D7](Plan.FontDiscovery.md#lexter-draft-font-discovery-d7--a-pbm-sheet-is-16-by-16-glyphs-its-glyph-size-in-its-name) | Decision | A PBM sheet is 16 by 16 glyphs, its glyph size in its name | Proposed | LEXTER-DRAFT-font-discovery |
-| [LEXTER-DRAFT-font-discovery-D8](Plan.FontDiscovery.md#lexter-draft-font-discovery-d8--pbm-is-read-in-the-core-its-header-a-specops-manifest) | Decision | PBM is read in the core, its header a SpecOps manifest | Proposed | LEXTER-DRAFT-font-discovery |
-| [LEXTER-DRAFT-font-discovery-D9](Plan.FontDiscovery.md#lexter-draft-font-discovery-d9--font-directories-do-not-depend-on-how-lisp-was-started) | Decision | Font directories do not depend on how Lisp was started | Proposed | LEXTER-DRAFT-font-discovery |
-| [LEXTER-DRAFT-font-discovery-D10](Plan.FontDiscovery.md#lexter-draft-font-discovery-d10--stacks-is-the-later-model-and-lexter-does-not-depend-on-it-now) | Decision | Stacks is the later model, and Lexter does not depend on it now | Proposed | LEXTER-DRAFT-font-discovery |
 | [LEXTER-DRAFT-mouse-reporting-D1](Log.MouseReporting.md#lexter-draft-mouse-reporting-d1--coordinates-are-pane-content-relative) | Decision | Coordinates are pane-content-relative | Proposed | LEXTER-DRAFT-mouse-reporting |
 | [LEXTER-DRAFT-mouse-reporting-D2](Log.MouseReporting.md#lexter-draft-mouse-reporting-d2--drag-capture) | Decision | Drag capture | Proposed | LEXTER-DRAFT-mouse-reporting |
 | [LEXTER-DRAFT-mouse-reporting-D3](Log.MouseReporting.md#lexter-draft-mouse-reporting-d3--cell-granularity-motion) | Decision | Cell-granularity motion | Proposed | LEXTER-DRAFT-mouse-reporting |
@@ -371,6 +371,9 @@ Table: Decision, open-question, and memo records in the LEXTER namespace.
 | [LEXTER-O90](Plan.OverlayList.md#lexter-o90--does-blinking-text-stop-when-the-cursor-rests) | Open question | Does blinking text stop when the cursor rests? | — | LEXTER-0027 |
 | [LEXTER-O91](Plan.CPURenderer.md#lexter-o91--could-the-cpu-renderer-stand-in-for-the-gpu) | Open question | Could the CPU renderer stand in for the GPU? | — | LEXTER-0030 |
 | [LEXTER-O92](Plan.CPURenderer.md#lexter-o92--should-an-entry-clip-to-a-rectangle-of-its-own) | Open question | Should an entry clip to a rectangle of its own? | — | LEXTER-0030 |
+| [LEXTER-O93](Plan.FontDiscovery.md#lexter-o93--how-does-a-running-terminal-change-its-font) | Open question | How does a running terminal change its font? | — | LEXTER-0032 |
+| [LEXTER-O94](Plan.FontDiscovery.md#lexter-o94--are-palettes-found-the-same-way) | Open question | Are palettes found the same way? | — | LEXTER-0032 |
+| [LEXTER-O95](Plan.FontDiscovery.md#lexter-o95--are-descriptors-kept-between-searches) | Open question | Are descriptors kept between searches? | — | LEXTER-0032 |
 | [LEXTER-DRAFT-cell-field-format-O1](Survey.CellFieldFormat.md#lexter-draft-cell-field-format-o1--is-index-0-transparent-in-tile-mode) | Open question | Is index 0 transparent in tile mode? | — | LEXTER-DRAFT-cell-field-format |
 | [LEXTER-DRAFT-cell-field-format-O2](Survey.CellFieldFormat.md#lexter-draft-cell-field-format-o2--which-scales-and-cell-sizes-does-tile-mode-support) | Open question | Which scales and cell sizes does tile mode support? | — | LEXTER-DRAFT-cell-field-format |
 | [LEXTER-DRAFT-cell-field-format-O3](Survey.CellFieldFormat.md#lexter-draft-cell-field-format-o3--should-the-wide-bits-become-a-tile-position) | Open question | Should the wide bits become a tile position? | — | LEXTER-DRAFT-cell-field-format |
@@ -383,6 +386,3 @@ Table: Decision, open-question, and memo records in the LEXTER namespace.
 | [LEXTER-DRAFT-cell-field-format-O10](Survey.CellFieldFormat.md#lexter-draft-cell-field-format-o10--how-is-a-surfaces-geometry-kept-consistent-with-its-cells) | Open question | How is a surface's geometry kept consistent with its cells? | — | LEXTER-DRAFT-cell-field-format |
 | [LEXTER-DRAFT-cell-field-format-O11](Survey.CellFieldFormat.md#lexter-draft-cell-field-format-o11--should-masks-have-targets-and-in-which-encoding) | Open question | Should masks have targets, and in which encoding? | — | LEXTER-DRAFT-cell-field-format |
 | [LEXTER-DRAFT-cell-field-format-O12](Survey.CellFieldFormat.md#lexter-draft-cell-field-format-o12--how-does-a-mask-apply-to-a-wide-display-glyph) | Open question | How does a mask apply to a wide display glyph? | — | LEXTER-DRAFT-cell-field-format |
-| [LEXTER-DRAFT-font-discovery-O1](Plan.FontDiscovery.md#lexter-draft-font-discovery-o1--how-does-a-running-terminal-change-its-font) | Open question | How does a running terminal change its font? | — | LEXTER-DRAFT-font-discovery |
-| [LEXTER-DRAFT-font-discovery-O2](Plan.FontDiscovery.md#lexter-draft-font-discovery-o2--are-palettes-found-the-same-way) | Open question | Are palettes found the same way? | — | LEXTER-DRAFT-font-discovery |
-| [LEXTER-DRAFT-font-discovery-O3](Plan.FontDiscovery.md#lexter-draft-font-discovery-o3--are-descriptors-kept-between-searches) | Open question | Are descriptors kept between searches? | — | LEXTER-DRAFT-font-discovery |

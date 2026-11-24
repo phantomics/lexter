@@ -1,5 +1,5 @@
 ---
-id:            LEXTER-DRAFT-font-discovery
+id:            LEXTER-0032
 title:         "Font Discovery and Font Chains: Development Plan"
 genre:         Plan
 scope:         component
@@ -20,20 +20,20 @@ relates-to:
   - LEXTER-0007
   - STACKS-DRAFT-stacks
 decisions:
-  - LEXTER-DRAFT-font-discovery-D1
-  - LEXTER-DRAFT-font-discovery-D2
-  - LEXTER-DRAFT-font-discovery-D3
-  - LEXTER-DRAFT-font-discovery-D4
-  - LEXTER-DRAFT-font-discovery-D5
-  - LEXTER-DRAFT-font-discovery-D6
-  - LEXTER-DRAFT-font-discovery-D7
-  - LEXTER-DRAFT-font-discovery-D8
-  - LEXTER-DRAFT-font-discovery-D9
-  - LEXTER-DRAFT-font-discovery-D10
+  - LEXTER-D211
+  - LEXTER-D212
+  - LEXTER-D213
+  - LEXTER-D214
+  - LEXTER-D215
+  - LEXTER-D216
+  - LEXTER-D217
+  - LEXTER-D218
+  - LEXTER-D219
+  - LEXTER-D220
 open-questions:
-  - LEXTER-DRAFT-font-discovery-O1
-  - LEXTER-DRAFT-font-discovery-O2
-  - LEXTER-DRAFT-font-discovery-O3
+  - LEXTER-O93
+  - LEXTER-O94
+  - LEXTER-O95
 cites:
   - title:    "fontconfig"
     locator:  "freedesktop.org/wiki/Software/fontconfig: fc-list patterns, the font cache, and conf.d/70-no-bitmaps.conf"
@@ -125,19 +125,19 @@ The font selector itself waits for its own survey (LEXTER-D111).
 
 ## Settled Decisions
 
-### LEXTER-DRAFT-font-discovery-D1 — Fonts are found by searching directories for descriptors
+### LEXTER-D211 — Fonts are found by searching directories for descriptors
 
 **Status:** Accepted
 
 **Context:** Lexter reads PCF, gzipped PCF, and BDF fonts, and will read
-PBM sheets (LEXTER-DRAFT-font-discovery-D7). A user choosing a font needs
+PBM sheets (LEXTER-D217). A user choosing a font needs
 to see which fonts there are, and which can share a chain.
 
 **Decision:** `find-fonts` takes a directory, or by default the font
-directories (LEXTER-DRAFT-font-discovery-D9), and an option to search
+directories (LEXTER-D219), and an option to search
 beneath it. It finds the files whose names end in `.pcf`, `.pcf.gz`,
 `.bdf`, `.bdf.gz`, or `.pbm`, and returns a list of descriptors
-(LEXTER-DRAFT-font-discovery-D3) of the fonts it can use. Proportional
+(LEXTER-D213) of the fonts it can use. Proportional
 fonts, and files it cannot read as fonts, are left out unless asked for,
 each with its reason. `print-fonts` lists descriptors at the REPL, grouped
 by cell size, since only fonts of one cell size can share a chain.
@@ -147,7 +147,7 @@ by cell size, since only fonts of one cell size can share a chain.
   common configurations, does not read PBM, and is a program outside Lisp.
 - Keep naming fonts by path. Not chosen: it is the problem.
 
-### LEXTER-DRAFT-font-discovery-D2 — The search reads headers, not bitmaps
+### LEXTER-D212 — The search reads headers, not bitmaps
 
 **Status:** Accepted
 
@@ -167,7 +167,7 @@ them, by the same functions, as
   glyphs (`src/pcf.lisp:%detect-cell-width@65b5372`), and a glyph whose
   advance exceeds it is wide. The bitmaps table is not read. The table of
   contents, the properties table, and the metrics are declared as SpecOps
-  manifests, as the PBM header is (LEXTER-DRAFT-font-discovery-D8). Each
+  manifests, as the PBM header is (LEXTER-D218). Each
   PCF table states its own byte order, and the metrics table whether its
   metrics are compressed, so such a table has a manifest for each form.
 - **BDF:** the header's `FONTBOUNDINGBOX`, `FONT_ASCENT`, and `CHARS`, the
@@ -185,9 +185,9 @@ font in the font directories.
 **Alternatives:**
 - Load each font fully. Not chosen: seconds for a hundred fonts.
 - Keep a cache of descriptors. Not chosen yet: it is
-  LEXTER-DRAFT-font-discovery-O3.
+  LEXTER-O95.
 
-### LEXTER-DRAFT-font-discovery-D3 — A descriptor holds the facts a catalog would
+### LEXTER-D213 — A descriptor holds the facts a catalog would
 
 **Status:** Accepted
 
@@ -211,7 +211,7 @@ catalogued font maps onto a descriptor and back.
 - A property list. Not chosen: a structure documents its fields and
   catches misspelt ones.
 
-### LEXTER-DRAFT-font-discovery-D4 — A chain is written as plain data and loaded into the atlas's font list
+### LEXTER-D214 — A chain is written as plain data and loaded into the atlas's font list
 
 **Status:** Accepted
 
@@ -229,7 +229,7 @@ first. A member is:
 - a descriptor;
 - a list of a path or a descriptor and load keys: `:cell-width` and
   `:cell-height`, as `load-bdf` takes them; `:encoding` and `:ink`, for a
-  PBM sheet; and `:ranges` (LEXTER-DRAFT-font-discovery-D5).
+  PBM sheet; and `:ranges` (LEXTER-D215).
 
 A list whose second element is a keyword is one member; any other list is a
 list of members. A spec of paths holds only strings, keywords, integers,
@@ -240,7 +240,7 @@ It is also what a Stacks font stack would resolve to.
 - A chain object with its own class. Not chosen: plain data is what a
   configuration and a later catalog can both hold.
 
-### LEXTER-DRAFT-font-discovery-D5 — A member may supply only some codepoints
+### LEXTER-D215 — A member may supply only some codepoints
 
 **Status:** Accepted
 
@@ -263,7 +263,7 @@ atlas is unchanged.
 - Named blocks, such as `:latin`. Not chosen yet: pairs are exact, and
   names can be added over them.
 
-### LEXTER-DRAFT-font-discovery-D6 — A chain's cell sizes are checked when it is loaded
+### LEXTER-D216 — A chain's cell sizes are checked when it is loaded
 
 **Status:** Accepted
 
@@ -279,7 +279,7 @@ from the first member's, and both sizes.
 - Leave the check to the atlas. Not chosen: the error comes too late to name
   the member as the user wrote it.
 
-### LEXTER-DRAFT-font-discovery-D7 — A PBM sheet is 16 by 16 glyphs, its glyph size in its name
+### LEXTER-D217 — A PBM sheet is 16 by 16 glyphs, its glyph size in its name
 
 **Status:** Accepted
 
@@ -324,7 +324,7 @@ by 16 glyphs in 32 columns and 8 rows, white on black.
   sheets exist.
 - PBM's black as ink always. Not chosen: it inverts the steward's sheets.
 
-### LEXTER-DRAFT-font-discovery-D8 — PBM is read in the core, its header a SpecOps manifest
+### LEXTER-D218 — PBM is read in the core, its header a SpecOps manifest
 
 **Status:** Accepted
 
@@ -377,7 +377,7 @@ P1, the ASCII PBM, is left for later.
 - A header reader written by hand, with no manifest. Not chosen: the format
   would not be declared, and headers could not be written through it.
 
-### LEXTER-DRAFT-font-discovery-D9 — Font directories do not depend on how Lisp was started
+### LEXTER-D219 — Font directories do not depend on how Lisp was started
 
 **Status:** Accepted
 
@@ -399,7 +399,7 @@ repository's root.
 - An environment variable. Not chosen: a Lisp variable is set where Lexter
   is configured, and an environment variable can still set it.
 
-### LEXTER-DRAFT-font-discovery-D10 — Stacks is the later model, and Lexter does not depend on it now
+### LEXTER-D220 — Stacks is the later model, and Lexter does not depend on it now
 
 **Status:** Accepted
 
@@ -483,8 +483,8 @@ fitted as LEXTER-0017 describes.
 
 - **The font selector,** which waits for its survey (LEXTER-D111).
 - **Switching the font of a running terminal**
-  (LEXTER-DRAFT-font-discovery-O1).
-- **Stacks** itself, and the bridge to it (LEXTER-DRAFT-font-discovery-D10).
+  (LEXTER-O93).
+- **Stacks** itself, and the bridge to it (LEXTER-D220).
 - **Other formats:** PSF console fonts, P1 PBM, and scalable fonts.
 - **Telnet's CP437 table,** which may later move onto SpecOps's codec.
 
@@ -505,20 +505,20 @@ fitted as LEXTER-0017 describes.
 
 ## Open Questions
 
-### LEXTER-DRAFT-font-discovery-O1 — How does a running terminal change its font?
+### LEXTER-O93 — How does a running terminal change its font?
 
 A new chain means a new atlas, and records that name positions in the old
 one. Whether the compositor rebuilds its atlas and recomposes every pane,
 and what happens to the overlays and the scrollback, is for the selector's
 survey.
 
-### LEXTER-DRAFT-font-discovery-O2 — Are palettes found the same way?
+### LEXTER-O94 — Are palettes found the same way?
 
 Palettes are files of several formats, and in-image objects. A provisional
 search for them, beside the fonts', would give the selector palettes to
 preview fonts in, as the Stacks Survey's palettes would later.
 
-### LEXTER-DRAFT-font-discovery-O3 — Are descriptors kept between searches?
+### LEXTER-O95 — Are descriptors kept between searches?
 
 A cache keyed by path, size, and modification time would make a second
 search of a large directory quick. It is a small catalog of its own, and
@@ -534,7 +534,7 @@ Table: Prior systems and what this plan draws from each.
 | CSS font stacks | A fallback list of fonts, each supplying what the earlier lack, and `unicode-range` to limit a member to some codepoints |
 | XLFD | The properties a PCF or BDF font carries: family, weight, pixel size, spacing, charset |
 | Dwarf Fortress and libtcod tilesets | CP437 glyphs laid out as an image of 16 by 16 tiles |
-| X11's `fonts.dir` and `mkfontdir` | An index of the fonts in a directory, with their names, written once and read by the server: a search done ahead, and a cache of descriptors (LEXTER-DRAFT-font-discovery-O3) |
+| X11's `fonts.dir` and `mkfontdir` | An index of the fonts in a directory, with their names, written once and read by the server: a search done ahead, and a cache of descriptors (LEXTER-O95) |
 | PSF console fonts | A fixed number of glyphs of one cell size, with a table that gives each glyph its Unicode values: the format's own answer to a PBM sheet's code page |
 | Stacks (STACKS-DRAFT-stacks) | The later catalog: font files as referents with facets, and font stacks as compound referents |
 

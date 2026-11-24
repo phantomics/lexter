@@ -19,7 +19,7 @@ relates-to:
   - LEXTER-0016
   - LEXTER-0028
   - LEXTER-0029
-  - LEXTER-DRAFT-font-discovery
+  - LEXTER-0032
 decisions:
   - LEXTER-D198
   - LEXTER-D199
@@ -1264,7 +1264,7 @@ defers a part:
   `src/demo.lisp:get-demo-fonts@65b5372` with its keyword. Its successor, a
   search of font
   directories and chains of fonts, is planned in
-  [LEXTER-DRAFT-font-discovery](Plan.FontDiscovery.md).
+  [LEXTER-0032](Plan.FontDiscovery.md).
 - **Deferred, as the plan has it:** standing in for the GPU (LEXTER-O91),
   threads (LEXTER-O67), partial redraw by the entries' spans, and the font
   selector itself.
@@ -1369,7 +1369,7 @@ All that the phase leaves, by where it goes.
 
 **Planned elsewhere:**
 - finding fonts, chains of fonts with codepoint ranges, and PBM sheets
-  ([LEXTER-DRAFT-font-discovery](Plan.FontDiscovery.md));
+  ([LEXTER-0032](Plan.FontDiscovery.md));
 - the catalog that would later hold fonts, palettes, and font stacks
   (STACKS-DRAFT-stacks).
 

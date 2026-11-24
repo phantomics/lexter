@@ -6,7 +6,11 @@ scope:         component
 project:       Lexter
 component:     fonts
 language:      en
-status:        Draft
+status:        Accepted
+authors:
+  - Andrew Sengul
+approved-by:   Andrew Sengul
+reviewed:      2026-11-24
 provenance:
   assistant:   opencode
   session:     "Font discovery, font chains, and PBM sheets, after the Phase 5 font demo (2026-11-23)"
@@ -123,7 +127,7 @@ The font selector itself waits for its own survey (LEXTER-D111).
 
 ### LEXTER-DRAFT-font-discovery-D1 — Fonts are found by searching directories for descriptors
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Context:** Lexter reads PCF, gzipped PCF, and BDF fonts, and will read
 PBM sheets (LEXTER-DRAFT-font-discovery-D7). A user choosing a font needs
@@ -145,7 +149,7 @@ by cell size, since only fonts of one cell size can share a chain.
 
 ### LEXTER-DRAFT-font-discovery-D2 — The search reads headers, not bitmaps
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Context:** Loading a font reads all of its bitmaps: 0.6 seconds for
 Unifont's 58,317 glyphs. A search of a thousand files cannot load each.
@@ -185,7 +189,7 @@ font in the font directories.
 
 ### LEXTER-DRAFT-font-discovery-D3 — A descriptor holds the facts a catalog would
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Context:** A descriptor is what the search presents, and what a chain may
 name. Stacks would catalogue the same facts as facets of a font file.
@@ -209,7 +213,7 @@ catalogued font maps onto a descriptor and back.
 
 ### LEXTER-DRAFT-font-discovery-D4 — A chain is written as plain data and loaded into the atlas's font list
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Context:** The atlas plans its glyphs from an ordered list of fonts: for
 each codepoint, the first font in the list that covers it supplies the
@@ -238,7 +242,7 @@ It is also what a Stacks font stack would resolve to.
 
 ### LEXTER-DRAFT-font-discovery-D5 — A member may supply only some codepoints
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Context:** A chain's typical use puts a favourite 8 by 16 font for Latin
 text before Unifont, for Unifont's coverage. With precedence over whole
@@ -261,7 +265,7 @@ atlas is unchanged.
 
 ### LEXTER-DRAFT-font-discovery-D6 — A chain's cell sizes are checked when it is loaded
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Context:** The atlas signals an error when the fonts of a chain differ in
 cell size, without naming the font or the sizes
@@ -277,7 +281,7 @@ from the first member's, and both sizes.
 
 ### LEXTER-DRAFT-font-discovery-D7 — A PBM sheet is 16 by 16 glyphs, its glyph size in its name
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Context:** A PBM image holds no glyph size, no codepoints, and no ink
 colour, only bits. Roguelike tilesets lay CP437 out as 16 by 16 tiles
@@ -322,7 +326,7 @@ by 16 glyphs in 32 columns and 8 rows, white on black.
 
 ### LEXTER-DRAFT-font-discovery-D8 — PBM is read in the core, its header a SpecOps manifest
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Context:** `lexter/pbm` reads PBM through `cl-netpbm`, an optional
 system, and maps CP437 through Telnet's table. The search should list PBM
@@ -375,7 +379,7 @@ P1, the ASCII PBM, is left for later.
 
 ### LEXTER-DRAFT-font-discovery-D9 — Font directories do not depend on how Lisp was started
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Context:** Lexter's fonts live beside its repository, in `~/src/chat`, by
 the steward's arrangement, and the entry points name them as `../`.
@@ -397,7 +401,7 @@ repository's root.
 
 ### LEXTER-DRAFT-font-discovery-D10 — Stacks is the later model, and Lexter does not depend on it now
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Context:** Stacks, a catalog of things by their facets, has no code yet.
 Its Survey names Lexter's font files, palettes, and font stacks as a

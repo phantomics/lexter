@@ -44,10 +44,10 @@ Table: Documents in the LEXTER namespace.
 | [LEXTER-0032](Plan.FontDiscovery.md) | Font Discovery and Font Chains: Development Plan | Plan | component | Accepted | fonts |
 | [LEXTER-0033](Log.HandlerFixes.md) | Host Input, the Scrolling Region, and Terminal Modes: Development Log | Log | project | Implemented | — |
 | [LEXTER-0034](Eval.FrameCosts.md) | Frame Costs: Trade-off Evaluation | Eval (tradeoff) | project | Accepted | — |
+| [LEXTER-0035](Plan.XtermReference.md) | The xterm Reference: Development Plan | Plan | component | Accepted | test-rig |
 | [LEXTER-DRAFT-cell-field-format](Survey.CellFieldFormat.md) | Cell Field Format: Survey | Survey | component | Deprecated | renderer |
 | [LEXTER-DRAFT-data-structures-1e](Spec.DataStructures1e.md) | Data Structures, First Edition: Specification | Spec | project | Deprecated | — |
 | [LEXTER-DRAFT-mouse-reporting](Log.MouseReporting.md) | Mouse Reporting: Development Log | Log | component | Draft | vt |
-| [LEXTER-DRAFT-xterm-reference](Plan.XtermReference.md) | The xterm Reference: Development Plan | Plan | component | Draft | test-rig |
 
 Table: Decision, open-question, and memo records in the LEXTER namespace.
 
@@ -274,6 +274,14 @@ Table: Decision, open-question, and memo records in the LEXTER namespace.
 | [LEXTER-D219](Plan.FontDiscovery.md#lexter-d219--font-directories-do-not-depend-on-how-lisp-was-started) | Decision | Font directories do not depend on how Lisp was started | Accepted | LEXTER-0032 |
 | [LEXTER-D220](Plan.FontDiscovery.md#lexter-d220--stacks-is-the-later-model-and-lexter-does-not-depend-on-it-now) | Decision | Stacks is the later model, and Lexter does not depend on it now | Accepted | LEXTER-0032 |
 | [LEXTER-D221](Arch.CellModel.md#lexter-d221--the-outlined-block-has-halves-at-positions-7-and-8-for-a-double-width-character) | Decision | The outlined block has halves at positions 7 and 8, for a double-width character | Accepted | LEXTER-0016 |
+| [LEXTER-D222](Plan.XtermReference.md#lexter-d222--xterms-screen-is-read-from-its-own-xhtml-dump) | Decision | xterm's screen is read from its own XHTML dump | Accepted | LEXTER-0035 |
+| [LEXTER-D223](Plan.XtermReference.md#lexter-d223--xterm-runs-on-a-virtual-x-server-with-the-font-from-a-directory-the-tool-makes) | Decision | xterm runs on a virtual X server, with the font from a directory the tool makes | Accepted | LEXTER-0035 |
+| [LEXTER-D224](Plan.XtermReference.md#lexter-d224--xterm-is-given-lexters-palette-and-default-colours-of-their-own) | Decision | xterm is given Lexter's palette, and default colours of their own | Accepted | LEXTER-0035 |
+| [LEXTER-D225](Plan.XtermReference.md#lexter-d225--the-bytes-reach-both-terminals-unchanged-and-are-recorded-not-live) | Decision | The bytes reach both terminals unchanged, and are recorded, not live | Accepted | LEXTER-0035 |
+| [LEXTER-D226](Plan.XtermReference.md#lexter-d226--both-screens-are-put-in-one-form-for-each-cell-as-xterms-dump-describes-it) | Decision | Both screens are put in one form for each cell, as xterm's dump describes it | Accepted | LEXTER-0035 |
+| [LEXTER-D227](Plan.XtermReference.md#lexter-d227--deliberate-differences-are-reported-and-kept-on-a-list-of-their-own) | Decision | Deliberate differences are reported, and kept on a list of their own | Accepted | LEXTER-0035 |
+| [LEXTER-D228](Plan.XtermReference.md#lexter-d228--the-cursors-position-comes-from-a-cursor-position-report) | Decision | The cursor's position comes from a cursor position report | Accepted | LEXTER-0035 |
+| [LEXTER-D229](Plan.XtermReference.md#lexter-d229--the-parser-and-the-comparison-are-in-the-rigs-system-and-the-tool-drives-xterm) | Decision | The parser and the comparison are in the rig's system, and the tool drives xterm | Accepted | LEXTER-0035 |
 | [LEXTER-DRAFT-mouse-reporting-D1](Log.MouseReporting.md#lexter-draft-mouse-reporting-d1--coordinates-are-pane-content-relative) | Decision | Coordinates are pane-content-relative | Proposed | LEXTER-DRAFT-mouse-reporting |
 | [LEXTER-DRAFT-mouse-reporting-D2](Log.MouseReporting.md#lexter-draft-mouse-reporting-d2--drag-capture) | Decision | Drag capture | Proposed | LEXTER-DRAFT-mouse-reporting |
 | [LEXTER-DRAFT-mouse-reporting-D3](Log.MouseReporting.md#lexter-draft-mouse-reporting-d3--cell-granularity-motion) | Decision | Cell-granularity motion | Proposed | LEXTER-DRAFT-mouse-reporting |
@@ -281,14 +289,6 @@ Table: Decision, open-question, and memo records in the LEXTER namespace.
 | [LEXTER-DRAFT-mouse-reporting-D5](Log.MouseReporting.md#lexter-draft-mouse-reporting-d5--direct-host-write-back) | Decision | Direct host write-back | Proposed | LEXTER-DRAFT-mouse-reporting |
 | [LEXTER-DRAFT-mouse-reporting-D6](Log.MouseReporting.md#lexter-draft-mouse-reporting-d6--substrate-fall-through) | Decision | Substrate fall-through | Proposed | LEXTER-DRAFT-mouse-reporting |
 | [LEXTER-DRAFT-mouse-reporting-D7](Log.MouseReporting.md#lexter-draft-mouse-reporting-d7--redirect-captures-the-pointer-too) | Decision | Redirect captures the pointer too | Proposed | LEXTER-DRAFT-mouse-reporting |
-| [LEXTER-DRAFT-xterm-reference-D1](Plan.XtermReference.md#lexter-draft-xterm-reference-d1--xterms-screen-is-read-from-its-own-xhtml-dump) | Decision | xterm's screen is read from its own XHTML dump | Proposed | LEXTER-DRAFT-xterm-reference |
-| [LEXTER-DRAFT-xterm-reference-D2](Plan.XtermReference.md#lexter-draft-xterm-reference-d2--xterm-runs-on-a-virtual-x-server-with-the-font-from-a-directory-the-tool-makes) | Decision | xterm runs on a virtual X server, with the font from a directory the tool makes | Proposed | LEXTER-DRAFT-xterm-reference |
-| [LEXTER-DRAFT-xterm-reference-D3](Plan.XtermReference.md#lexter-draft-xterm-reference-d3--xterm-is-given-lexters-palette-and-default-colours-of-their-own) | Decision | xterm is given Lexter's palette, and default colours of their own | Proposed | LEXTER-DRAFT-xterm-reference |
-| [LEXTER-DRAFT-xterm-reference-D4](Plan.XtermReference.md#lexter-draft-xterm-reference-d4--the-bytes-reach-both-terminals-unchanged-and-are-recorded-not-live) | Decision | The bytes reach both terminals unchanged, and are recorded, not live | Proposed | LEXTER-DRAFT-xterm-reference |
-| [LEXTER-DRAFT-xterm-reference-D5](Plan.XtermReference.md#lexter-draft-xterm-reference-d5--both-screens-are-put-in-one-form-for-each-cell-as-xterms-dump-describes-it) | Decision | Both screens are put in one form for each cell, as xterm's dump describes it | Proposed | LEXTER-DRAFT-xterm-reference |
-| [LEXTER-DRAFT-xterm-reference-D6](Plan.XtermReference.md#lexter-draft-xterm-reference-d6--deliberate-differences-are-reported-and-kept-on-a-list-of-their-own) | Decision | Deliberate differences are reported, and kept on a list of their own | Proposed | LEXTER-DRAFT-xterm-reference |
-| [LEXTER-DRAFT-xterm-reference-D7](Plan.XtermReference.md#lexter-draft-xterm-reference-d7--the-cursors-position-comes-from-a-cursor-position-report) | Decision | The cursor's position comes from a cursor position report | Proposed | LEXTER-DRAFT-xterm-reference |
-| [LEXTER-DRAFT-xterm-reference-D8](Plan.XtermReference.md#lexter-draft-xterm-reference-d8--the-parser-and-the-comparison-are-in-the-rigs-system-and-the-tool-drives-xterm) | Decision | The parser and the comparison are in the rig's system, and the tool drives xterm | Proposed | LEXTER-DRAFT-xterm-reference |
 | [LEXTER-O1](Log.EncodingRanges.md#lexter-o1--where-utf-8-is-decoded-relative-to-cl-vt) | Open question | Where UTF-8 is decoded relative to cl-vt | — | LEXTER-0009 |
 | [LEXTER-O2](Plan.CompassMigration.md#lexter-o2--which-documents-are-numbered-first) | Open question | Which documents are numbered first | — | LEXTER-0011 |
 | [LEXTER-O3](Plan.CompassMigration.md#lexter-o3--a-compiled-readme) | Open question | A compiled README | — | LEXTER-0011 |
@@ -384,6 +384,9 @@ Table: Decision, open-question, and memo records in the LEXTER namespace.
 | [LEXTER-O93](Plan.FontDiscovery.md#lexter-o93--how-does-a-running-terminal-change-its-font) | Open question | How does a running terminal change its font? | — | LEXTER-0032 |
 | [LEXTER-O94](Plan.FontDiscovery.md#lexter-o94--are-palettes-found-the-same-way) | Open question | Are palettes found the same way? | — | LEXTER-0032 |
 | [LEXTER-O95](Plan.FontDiscovery.md#lexter-o95--are-descriptors-kept-between-searches) | Open question | Are descriptors kept between searches? | — | LEXTER-0032 |
+| [LEXTER-O96](Plan.XtermReference.md#lexter-o96--how-does-the-dump-write-wide-characters-blanks-default-colours-and-the-cursor) | Open question | How does the dump write wide characters, blanks, default colours, and the cursor? | — | LEXTER-0035 |
+| [LEXTER-O97](Plan.XtermReference.md#lexter-o97--should-the-tool-run-live-programs-in-both-terminals) | Open question | Should the tool run live programs in both terminals? | — | LEXTER-0035 |
+| [LEXTER-O98](Plan.XtermReference.md#lexter-o98--should-the-differences-become-a-regression-test) | Open question | Should the differences become a regression test? | — | LEXTER-0035 |
 | [LEXTER-DRAFT-cell-field-format-O1](Survey.CellFieldFormat.md#lexter-draft-cell-field-format-o1--is-index-0-transparent-in-tile-mode) | Open question | Is index 0 transparent in tile mode? | — | LEXTER-DRAFT-cell-field-format |
 | [LEXTER-DRAFT-cell-field-format-O2](Survey.CellFieldFormat.md#lexter-draft-cell-field-format-o2--which-scales-and-cell-sizes-does-tile-mode-support) | Open question | Which scales and cell sizes does tile mode support? | — | LEXTER-DRAFT-cell-field-format |
 | [LEXTER-DRAFT-cell-field-format-O3](Survey.CellFieldFormat.md#lexter-draft-cell-field-format-o3--should-the-wide-bits-become-a-tile-position) | Open question | Should the wide bits become a tile position? | — | LEXTER-DRAFT-cell-field-format |
@@ -396,6 +399,3 @@ Table: Decision, open-question, and memo records in the LEXTER namespace.
 | [LEXTER-DRAFT-cell-field-format-O10](Survey.CellFieldFormat.md#lexter-draft-cell-field-format-o10--how-is-a-surfaces-geometry-kept-consistent-with-its-cells) | Open question | How is a surface's geometry kept consistent with its cells? | — | LEXTER-DRAFT-cell-field-format |
 | [LEXTER-DRAFT-cell-field-format-O11](Survey.CellFieldFormat.md#lexter-draft-cell-field-format-o11--should-masks-have-targets-and-in-which-encoding) | Open question | Should masks have targets, and in which encoding? | — | LEXTER-DRAFT-cell-field-format |
 | [LEXTER-DRAFT-cell-field-format-O12](Survey.CellFieldFormat.md#lexter-draft-cell-field-format-o12--how-does-a-mask-apply-to-a-wide-display-glyph) | Open question | How does a mask apply to a wide display glyph? | — | LEXTER-DRAFT-cell-field-format |
-| [LEXTER-DRAFT-xterm-reference-O1](Plan.XtermReference.md#lexter-draft-xterm-reference-o1--how-does-the-dump-write-wide-characters-blanks-default-colours-and-the-cursor) | Open question | How does the dump write wide characters, blanks, default colours, and the cursor? | — | LEXTER-DRAFT-xterm-reference |
-| [LEXTER-DRAFT-xterm-reference-O2](Plan.XtermReference.md#lexter-draft-xterm-reference-o2--should-the-tool-run-live-programs-in-both-terminals) | Open question | Should the tool run live programs in both terminals? | — | LEXTER-DRAFT-xterm-reference |
-| [LEXTER-DRAFT-xterm-reference-O3](Plan.XtermReference.md#lexter-draft-xterm-reference-o3--should-the-differences-become-a-regression-test) | Open question | Should the differences become a regression test? | — | LEXTER-DRAFT-xterm-reference |

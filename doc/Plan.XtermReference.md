@@ -1,12 +1,16 @@
 ---
-id:            LEXTER-DRAFT-xterm-reference
+id:            LEXTER-0035
 title:         "The xterm Reference: Development Plan"
 genre:         Plan
 scope:         component
 project:       Lexter
 component:     test-rig
 language:      en
-status:        Draft
+status:        Accepted
+authors:
+  - Andrew Sengul
+approved-by:   Andrew Sengul
+reviewed:      2026-11-26
 provenance:
   assistant:   opencode
   session:     "Phase 6's efficiency, the measurement step, and an xterm reference (2026-11-24 to 2026-11-26)"
@@ -17,18 +21,18 @@ relates-to:
   - LEXTER-0030
   - LEXTER-0034
 decisions:
-  - LEXTER-DRAFT-xterm-reference-D1
-  - LEXTER-DRAFT-xterm-reference-D2
-  - LEXTER-DRAFT-xterm-reference-D3
-  - LEXTER-DRAFT-xterm-reference-D4
-  - LEXTER-DRAFT-xterm-reference-D5
-  - LEXTER-DRAFT-xterm-reference-D6
-  - LEXTER-DRAFT-xterm-reference-D7
-  - LEXTER-DRAFT-xterm-reference-D8
+  - LEXTER-D222
+  - LEXTER-D223
+  - LEXTER-D224
+  - LEXTER-D225
+  - LEXTER-D226
+  - LEXTER-D227
+  - LEXTER-D228
+  - LEXTER-D229
 open-questions:
-  - LEXTER-DRAFT-xterm-reference-O1
-  - LEXTER-DRAFT-xterm-reference-O2
-  - LEXTER-DRAFT-xterm-reference-O3
+  - LEXTER-O96
+  - LEXTER-O97
+  - LEXTER-O98
 cites:
   - title:    "xterm(1)"
     locator:  "XTerm patch 366, the manual page: XHTML Screen Dump (dump-html, and Media Copy CSI 1 0 i), SVG Screen Dump (CSI 1 1 i), printAttributes, boldColors, colorBDMode, and the colorN resources"
@@ -99,9 +103,9 @@ The steward settled the records below on 2026-11-26, while this plan was
 drawn up; an assistant cannot set them Accepted, so they are Proposed until
 the plan is reviewed.
 
-### LEXTER-DRAFT-xterm-reference-D1 — xterm's screen is read from its own XHTML dump
+### LEXTER-D222 — xterm's screen is read from its own XHTML dump
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Context:** xterm can write its screen to a file in three ways (*xterm(1)*):
 as text through the printer, with attributes as control sequences when
@@ -128,9 +132,9 @@ italic, underline, faint, strikeout, reverse, and blink.
 - The SVG dump. Not chosen: it holds the same information, positioned for
   drawing rather than in rows.
 
-### LEXTER-DRAFT-xterm-reference-D2 — xterm runs on a virtual X server, with the font from a directory the tool makes
+### LEXTER-D223 — xterm runs on a virtual X server, with the font from a directory the tool makes
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Context:** xterm draws core X fonts named by XLFD, which the X server finds
 on its font path; Lexter's fonts live beside its repository, in a directory
@@ -152,9 +156,9 @@ font directories Lexter reads.
 - `mkfontdir` in Lexter's font directory. Not chosen: it writes files where
   the steward keeps fonts.
 
-### LEXTER-DRAFT-xterm-reference-D3 — xterm is given Lexter's palette, and default colours of their own
+### LEXTER-D224 — xterm is given Lexter's palette, and default colours of their own
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Context:** The dump gives colours as RGB. Lexter's default palette has
 VGA's first sixteen colours, which are not xterm's, and keeps the default
@@ -178,9 +182,9 @@ after the bytes.
   shared by two indices, or by an index and a default, would be ambiguous.
 - Colours compared as indices alone. Not chosen: the dump has no indices.
 
-### LEXTER-DRAFT-xterm-reference-D4 — The bytes reach both terminals unchanged, and are recorded, not live
+### LEXTER-D225 — The bytes reach both terminals unchanged, and are recorded, not live
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Context:** A program run inside xterm writes through a terminal device,
 whose output processing turns each line feed into a carriage return and a
@@ -191,20 +195,20 @@ the answers, which differ between xterm and Lexter.
 
 **Decision:** Inside xterm a script sets the terminal device raw, with no
 echo and no output processing, writes the bytes, asks for the cursor's
-position (LEXTER-DRAFT-xterm-reference-D7), and writes `CSI 1 0 i`. Lexter
+position (LEXTER-D228), and writes `CSI 1 0 i`. Lexter
 replays the same bytes in a terminal with no window, as the rig does. The
 bytes are recorded ones: a `.ptyb` blob, a file of bytes, or a session
 recorded by the rig's `dump-terminal`; live programs are left for later
-(LEXTER-DRAFT-xterm-reference-O2).
+(LEXTER-O97).
 
 **Alternatives:**
 - Running the same program live in both. Not chosen yet: each terminal's
   answers to the program's queries change what it writes, so the screens
   can differ though both terminals are right.
 
-### LEXTER-DRAFT-xterm-reference-D5 — Both screens are put in one form for each cell, as xterm's dump describes it
+### LEXTER-D226 — Both screens are put in one form for each cell, as xterm's dump describes it
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Context:** The dump describes cells as xterm draws them: reverse video and
 faint text are written as colours, not as flags (*xterm(1)*), and a
@@ -227,7 +231,7 @@ Lexter's side is made from the text grid and the styles, not from the
 records, so that the comparison is of what each terminal holds, and drawing
 is left to the comparison of pixels. Which of the dump's details the form
 keeps, such as how it writes wide characters, blank cells, and the default
-background, is fixed by the first step (LEXTER-DRAFT-xterm-reference-O1).
+background, is fixed by the first step (LEXTER-O96).
 
 **Alternatives:**
 - Lexter's records, decoded. Not chosen: they hold how Lexter draws, after
@@ -237,9 +241,9 @@ background, is fixed by the first step (LEXTER-DRAFT-xterm-reference-O1).
   would make Lexter write a format only for this tool, and the comparison
   would still need a form of its own.
 
-### LEXTER-DRAFT-xterm-reference-D6 — Deliberate differences are reported, and kept on a list of their own
+### LEXTER-D227 — Deliberate differences are reported, and kept on a list of their own
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Context:** Lexter departs from xterm by design in places: it takes
 widths from Unicode 17.0 (LEXTER-D122), where xterm uses tables of its own;
@@ -264,9 +268,9 @@ differences it describes.
 - Leaving deliberate differences in the main report. Not chosen: they would
   bury the faults.
 
-### LEXTER-DRAFT-xterm-reference-D7 — The cursor's position comes from a cursor position report
+### LEXTER-D228 — The cursor's position comes from a cursor position report
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Context:** The XHTML dump may not show the cursor, and a cursor drawn as
 reversed colours could not be told from reverse video. A program asks a
@@ -283,9 +287,9 @@ wrap, where the answer shows it.
 - The cursor from the dump. Not chosen until the first step shows that the
   dump holds it.
 
-### LEXTER-DRAFT-xterm-reference-D8 — The parser and the comparison are in the rig's system, and the tool drives xterm
+### LEXTER-D229 — The parser and the comparison are in the rig's system, and the tool drives xterm
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Context:** The headless suite must test the parser of the dump and the
 comparison, which need no display, while running xterm needs Xvfb, xterm,
@@ -316,23 +320,23 @@ For each stream of bytes, at a font, columns, and rows the caller gives:
 
 1. **Fonts.** A temporary directory holds a link to the font file and the
    `fonts.dir` that `mkfontdir` writes there; its XLFD name is read from it
-   (LEXTER-DRAFT-xterm-reference-D2).
+   (LEXTER-D223).
 2. **Display.** Xvfb is started with that directory and the system's
    `misc` fonts on its font path, at a free display.
 3. **xterm** is started in an empty working directory, in UTF-8 mode, with
    the font, no border, no scroll bar, the grid's geometry, Lexter's palette
-   and the default colours of LEXTER-DRAFT-xterm-reference-D3, and a script
+   and the default colours of LEXTER-D224, and a script
    to run.
 4. **The script** sets the terminal device raw, writes the bytes, asks for
    and records the cursor's position, and writes `CSI 1 0 i`
-   (LEXTER-DRAFT-xterm-reference-D4, LEXTER-DRAFT-xterm-reference-D7).
+   (LEXTER-D225, LEXTER-D228).
 5. **Collection.** The tool waits, with a timeout, for the dump and the
    cursor's file to appear in the working directory, then ends xterm.
    Xvfb serves every stream of one run.
 6. **Lexter** replays the same bytes in a terminal with no window, at the
    same font and size.
 7. **Comparison.** Both screens are put in the form of
-   LEXTER-DRAFT-xterm-reference-D5 and compared cell by cell, with the
+   LEXTER-D226 and compared cell by cell, with the
    cursor's positions.
 8. **The report.**
 
@@ -354,7 +358,7 @@ For each stream of bytes:
 
 - **Known differences:** the cells matched by each entry of the list, with
   the record the entry names, and the entries that matched nothing
-  (LEXTER-DRAFT-xterm-reference-D6).
+  (LEXTER-D227).
 
 The report is printed, and the comparison also returns the differences as
 data, for use at the REPL.
@@ -379,9 +383,9 @@ data, for use at the REPL.
   capturing xterm's window from Xvfb with `xwd` or CLX's `get-image`, and
   comparing each cell with Lexter's drawn by the CPU renderer, which would
   check glyph choice, width fitting, the underline's place, and bold.
-- **Live programs** (LEXTER-DRAFT-xterm-reference-O2).
+- **Live programs** (LEXTER-O97).
 - **A regression test** of the differences
-  (LEXTER-DRAFT-xterm-reference-O3).
+  (LEXTER-O98).
 - **Scrollback.** The dump holds the screen, and so does the comparison.
 - **Changing Lexter** to remove a difference the tool finds: each is a
   finding for the plan whose work it belongs to.
@@ -404,15 +408,15 @@ data, for use at the REPL.
 
 ## Open Questions
 
-### LEXTER-DRAFT-xterm-reference-O1 — How does the dump write wide characters, blanks, default colours, and the cursor?
+### LEXTER-O96 — How does the dump write wide characters, blanks, default colours, and the cursor?
 
 The manual describes the dump's attributes, but not how it writes a
 double-width character and the column it covers, trailing blank cells,
 cells in the default background, or the cursor. The first step of the
 Roadmap writes dumps of small screens by hand and settles each, and with it
-the details of the form of LEXTER-DRAFT-xterm-reference-D5.
+the details of the form of LEXTER-D226.
 
-### LEXTER-DRAFT-xterm-reference-O2 — Should the tool run live programs in both terminals?
+### LEXTER-O97 — Should the tool run live programs in both terminals?
 
 Programs such as editors and pagers draw differently in each terminal when
 the terminals answer their queries differently. Running one with the same
@@ -420,7 +424,7 @@ answers in both would need a pseudo-terminal of the tool's own between the
 program and each terminal, which answers for both; until then, sessions
 recorded in one terminal are replayed in both.
 
-### LEXTER-DRAFT-xterm-reference-O3 — Should the differences become a regression test?
+### LEXTER-O98 — Should the differences become a regression test?
 
 The report of the fixtures, once its faults are repaired or listed as
 known, could be kept as expected data, so that a new difference fails a
@@ -446,7 +450,7 @@ own. Each step's open questions are put to the steward before it is built.
 
 1. **The dump.** Dumps of small screens written by hand: wide characters,
    blanks, default colours, reverse video, each attribute, and the cursor
-   (LEXTER-DRAFT-xterm-reference-O1); one kept as the suite's fixture.
+   (LEXTER-O96); one kept as the suite's fixture.
 2. **Running xterm.** The font directory, Xvfb, xterm, the script, and the
    collection of the dump and the cursor's position.
 3. **The parser,** and its tests.

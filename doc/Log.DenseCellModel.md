@@ -17,7 +17,7 @@ relates-to:
   - LEXTER-0017
   - LEXTER-0016
   - LEXTER-0025
-  - LEXTER-DRAFT-handler-fixes
+  - LEXTER-0033
   - LEXTER-0015
   - LEXTER-0014
   - LEXTER-0010

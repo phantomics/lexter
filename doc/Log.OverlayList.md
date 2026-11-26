@@ -238,7 +238,7 @@ Table: Files changed by step 1.
   each with its own box, rather than one box over both. The steward does
   not count it a problem for now; the options are examined at the end of
   step 2 (2026-11-21). Done in step 3: the outlined block's halves draw one
-  box (LEXTER-DRAFT-cell-model-D20).
+  box (LEXTER-D221).
 - **Double-size lines'** four cursor instances, with DEC double-size lines.
 - **Code references.** Done: the references above are pinned to `aab0e8a`,
   the commit that holds this step.
@@ -441,7 +441,7 @@ cursor of Phase 3 (LEXTER-D101):
   configures.
 - **Focus.** A pane without focus, and every pane of a window without focus,
   shows the hollow block (LEXTER-D144). Over a double-width character it is
-  one box, drawn by two new generated glyphs (LEXTER-DRAFT-cell-model-D20).
+  one box, drawn by two new generated glyphs (LEXTER-D221).
 - **Fixtures.** The cell checksum hashes the overlay list, and the fixtures'
   cell checksums are re-authored once. Every pixel checksum holds.
 
@@ -460,7 +460,7 @@ LEXTER-D105, LEXTER-D143, and LEXTER-D144. Before this step was built, the
 steward settled LEXTER-O86 and LEXTER-O87, two more questions, and the
 choices for wide cursors left from step 2. The new generated glyphs amend
 the architecture's LEXTER-D89, so they are recorded there, as
-LEXTER-DRAFT-cell-model-D20: positions 7 and 8 hold the outlined block's
+LEXTER-D221: positions 7 and 8 hold the outlined block's
 halves, and a line glyph is a position 8–63 whose flags are not 0.
 
 ### LEXTER-D153 — A glyph cursor takes the colour of the text beneath it
@@ -680,7 +680,7 @@ Table: Files changed by step 3.
 | `src/packages.lisp` | Modified | The new exports |
 | `src/test-rig.lisp` | Modified | The overlay list in the cell checksum |
 | `tools/check-fixtures.lisp` | Modified | The re-authored cell checksums |
-| `doc/Arch.CellModel.md` | Modified | LEXTER-DRAFT-cell-model-D20, amending LEXTER-D89 |
+| `doc/Arch.CellModel.md` | Modified | LEXTER-D221, amending LEXTER-D89 |
 | `doc/Plan.OverlayList.md` | Modified | The resolutions of LEXTER-O86 and LEXTER-O87 |
 | `tests/helpers.lisp` | Modified | Shared helpers moved in |
 | `tests/test-overlays.lisp` | Modified | Cursors from screens and from the compositor |
@@ -699,7 +699,7 @@ Table: Files changed by step 3.
   Done: the steward marked it superseded (2026-11-21).
 - **A cursor colour** from OSC 12, which this phase does not build
   (LEXTER-D143).
-- **The Arch's new record,** LEXTER-DRAFT-cell-model-D20, awaits review
+- **The Arch's new record,** LEXTER-D221, awaits review
   and numbering.
 - **Code references.** Done: the update's references are pinned to
   `1a16348`, the commit that holds it.
@@ -1319,7 +1319,7 @@ and the steps that built them.
 | The overlay pass, the grid's program drawing the list in a second call, checked against the reference on both drivers | LEXTER-D93, LEXTER-D110, LEXTER-D146, LEXTER-D151, LEXTER-D152 | 2 |
 | Every cursor from the list, in the colour of the text beneath, and the interim cursor removed | LEXTER-D93, LEXTER-D153, LEXTER-D157 | 3 |
 | DECSCUSR, DECSET 12, and the cursor the profile configures | LEXTER-D143, LEXTER-D154 | 3 |
-| The hollow block without focus, of the pane or of the window, and its halves over a double-width character | LEXTER-D144, LEXTER-DRAFT-cell-model-D20, LEXTER-D155 | 3 |
+| The hollow block without focus, of the pane or of the window, and its halves over a double-width character | LEXTER-D144, LEXTER-D221, LEXTER-D155 | 3 |
 | The overlay list in the cell checksum, and the cell checksums re-authored | LEXTER-D108, LEXTER-D156 | 3 |
 | Temporary blinking, on the cursor's own phase | LEXTER-D147, LEXTER-D148, LEXTER-D158 to LEXTER-D161 | 4 |
 | The planner of overlay damage | LEXTER-D145, LEXTER-D162 to LEXTER-D164 | 5 |
@@ -1342,7 +1342,7 @@ defers a part:
 - **The architecture is amended.** The hollow block over a double-width
   character draws the outlined block's halves, generated glyphs 7 and 8,
   and a line glyph is a position 8–63 whose flags are not 0
-  (LEXTER-DRAFT-cell-model-D20, amending LEXTER-D89).
+  (LEXTER-D221, amending LEXTER-D89).
 - **The window's focus** counts as well as the pane's: every cursor of a
   window that has lost the keyboard is the hollow block
   (LEXTER-D155).
@@ -1385,7 +1385,7 @@ defers a part:
 The steward settled 19 decisions as the steps were built, each before its
 step, and each is a record in its step's update, with status Proposed for
 the steward to accept in review. The architecture's
-LEXTER-DRAFT-cell-model-D20 is a twentieth, recorded in the architecture,
+LEXTER-D221 is a twentieth, recorded in the architecture,
 as it amends LEXTER-D89.
 
 Table: The phase's decision records, by step.
@@ -1401,7 +1401,7 @@ Table: The phase's decision records, by step.
 | LEXTER-D155 | 3 | A pane has the focus only while its window does |
 | LEXTER-D156 | 3 | The cell checksum hashes the overlay list from step 3 |
 | LEXTER-D157 | 3 | A bar cursor is drawn at a wide character's leading edge only |
-| LEXTER-DRAFT-cell-model-D20 | 3 | The outlined block has halves at positions 7 and 8 |
+| LEXTER-D221 | 3 | The outlined block has halves at positions 7 and 8 |
 | LEXTER-D158 | 4 | A cursor blinks at half-second intervals for five seconds after activity |
 | LEXTER-D159 | 4 | A terminal pane's cursor blinks by default |
 | LEXTER-D160 | 4 | Keys, the focus, and the cursor's moving are activity |
@@ -1490,4 +1490,4 @@ All that the phase leaves, by where it goes.
 **The steward's:**
 - accepting or revising LEXTER-D149 to
   LEXTER-D167, and this Log's review and numbering;
-- reviewing and numbering the architecture's LEXTER-DRAFT-cell-model-D20.
+- reviewing and numbering the architecture's LEXTER-D221.

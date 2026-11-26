@@ -1,11 +1,15 @@
 ---
-id:            LEXTER-DRAFT-handler-fixes
+id:            LEXTER-0033
 title:         "Host Input, the Scrolling Region, and Terminal Modes: Development Log"
 genre:         Log
 scope:         project
 project:       Lexter
 language:      en
-status:        Draft
+status:        Implemented
+authors:
+  - Andrew Sengul
+approved-by:   Andrew Sengul
+reviewed:      2026-11-26
 provenance:
   assistant:   opencode
   session:     "Step 0 before Phase 3: the handler's terminal fixes (2026-11-20)"

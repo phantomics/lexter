@@ -42,7 +42,7 @@ decisions:
   - LEXTER-D114
   - LEXTER-D115
   - LEXTER-D116
-  - LEXTER-DRAFT-cell-model-D20
+  - LEXTER-D221
 open-questions:
   - LEXTER-O45
   - LEXTER-O46
@@ -679,7 +679,7 @@ its own line glyphs is LEXTER-O46.
   Rejected: their positions would depend on the font, and the range test
   would need the font's glyph count.
 
-Amended by LEXTER-DRAFT-cell-model-D20: positions 7 and 8 hold the outlined
+Amended by LEXTER-D221: positions 7 and 8 hold the outlined
 block's left and right halves, and a line glyph is a position 8–63 whose
 flags are not 0.
 
@@ -1300,9 +1300,9 @@ LEXTER-D119). Bold costs no bits of the record
 - Bold as colour alone. Not chosen as the meaning of bold: it stays an
   option, as bold-as-bright.
 
-### LEXTER-DRAFT-cell-model-D20 — The outlined block has halves at positions 7 and 8, for a double-width character
+### LEXTER-D221 — The outlined block has halves at positions 7 and 8, for a double-width character
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Context:** A pane without focus draws its cursor as the outlined block,
 generated glyph 4 (LEXTER-D89, LEXTER-D144 in

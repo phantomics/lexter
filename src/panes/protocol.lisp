@@ -119,6 +119,11 @@
     not just the active one. This keeps background sessions responsive.
     Return T if any output was processed."))
 
+(defgeneric pane-bytes-processed (pane)
+  (:documentation
+   "The bytes of output PANE has processed since it was made, which frame
+    statistics count (LEXTER-0034)."))
+
 (defgeneric pane-resize (pane new-width new-height)
   (:documentation
    "Resize this pane to new dimensions.
@@ -219,6 +224,10 @@
 (defmethod pane-process-output ((pane pane))
   "Default: no I/O to process."
   nil)
+
+(defmethod pane-bytes-processed ((pane pane))
+  "Default: none counted."
+  0)
 
 (defmethod pane-resize ((pane pane) new-width new-height)
   "Default: just update dimension slots."

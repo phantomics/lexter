@@ -18,6 +18,7 @@
                (:file "src/swatches")
                (:file "src/cpu-renderer")
                (:file "src/shaders")
+               (:file "src/frame-stats")
                (:file "src/renderer")
                (:file "src/gui")
                (:file "src/styles")
@@ -99,7 +100,8 @@
                              (:file "test-checksums")
                              (:file "test-overlays")
                              (:file "test-cpu-renderer")
-                             (:file "test-font-demo"))))
+                             (:file "test-font-demo")
+                             (:file "test-frame-stats"))))
   :perform (asdf:test-op (o s)
              (uiop:symbol-call '#:lexter-tests '#:run-all-tests)))
 

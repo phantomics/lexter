@@ -20,6 +20,7 @@
    #:pane-handle-mouse-motion
    #:pane-handle-scroll
    #:pane-process-output
+   #:pane-bytes-processed
    #:pane-resize
    #:pane-dirty-p
    #:pane-mark-dirty
@@ -180,6 +181,10 @@
    #:compositor-font-path
    #:compositor-headless
    #:compositor-reset-display
+   ;; Frame statistics (LEXTER-0034)
+   #:compositor-frame-stats
+   #:enable-frame-stats
+   #:disable-frame-stats
    #:*prefix-key*
    ;; GUI protocol (re-exported for convenience)
    #:gui-initialize

@@ -47,6 +47,7 @@ Table: Documents in the LEXTER namespace.
 | [LEXTER-0035](Plan.XtermReference.md) | The xterm Reference: Development Plan | Plan | component | Accepted | test-rig |
 | [LEXTER-DRAFT-cell-field-format](Survey.CellFieldFormat.md) | Cell Field Format: Survey | Survey | component | Deprecated | renderer |
 | [LEXTER-DRAFT-data-structures-1e](Spec.DataStructures1e.md) | Data Structures, First Edition: Specification | Spec | project | Deprecated | — |
+| [LEXTER-DRAFT-frame-costs-log](Log.FrameCosts.md) | Frame Costs: Development Log | Log | project | Draft | — |
 | [LEXTER-DRAFT-mouse-reporting](Log.MouseReporting.md) | Mouse Reporting: Development Log | Log | component | Draft | vt |
 
 Table: Decision, open-question, and memo records in the LEXTER namespace.
@@ -282,6 +283,15 @@ Table: Decision, open-question, and memo records in the LEXTER namespace.
 | [LEXTER-D227](Plan.XtermReference.md#lexter-d227--deliberate-differences-are-reported-and-kept-on-a-list-of-their-own) | Decision | Deliberate differences are reported, and kept on a list of their own | Accepted | LEXTER-0035 |
 | [LEXTER-D228](Plan.XtermReference.md#lexter-d228--the-cursors-position-comes-from-a-cursor-position-report) | Decision | The cursor's position comes from a cursor position report | Accepted | LEXTER-0035 |
 | [LEXTER-D229](Plan.XtermReference.md#lexter-d229--the-parser-and-the-comparison-are-in-the-rigs-system-and-the-tool-drives-xterm) | Decision | The parser and the comparison are in the rig's system, and the tool drives xterm | Accepted | LEXTER-0035 |
+| [LEXTER-DRAFT-frame-costs-log-D1](Log.FrameCosts.md#lexter-draft-frame-costs-log-d1--the-large-size-is-a-window-of-1920-by-1200) | Decision | The large size is a window of 1920 by 1200 | Proposed | LEXTER-DRAFT-frame-costs-log |
+| [LEXTER-DRAFT-frame-costs-log-D2](Log.FrameCosts.md#lexter-draft-frame-costs-log-d2--the-runs-are-trimmed-and-each-is-limited-in-time) | Decision | The runs are trimmed, and each is limited in time | Proposed | LEXTER-DRAFT-frame-costs-log |
+| [LEXTER-DRAFT-frame-costs-log-D3](Log.FrameCosts.md#lexter-draft-frame-costs-log-d3--the-tools-workloads-reach-the-terminal-through-a-pipe-and-the-pty) | Decision | The tool's workloads reach the terminal through a pipe and the PTY | Proposed | LEXTER-DRAFT-frame-costs-log |
+| [LEXTER-DRAFT-frame-costs-log-D4](Log.FrameCosts.md#lexter-draft-frame-costs-log-d4--the-measurements-are-recorded-in-this-log) | Decision | The measurements are recorded in this Log | Proposed | LEXTER-DRAFT-frame-costs-log |
+| [LEXTER-DRAFT-frame-costs-log-D5](Log.FrameCosts.md#lexter-draft-frame-costs-log-d5--frame-statistics-are-an-object-in-the-core-which-the-renderer-takes-as-an-argument) | Decision | Frame statistics are an object in the core, which the renderer takes as an argument | Proposed | LEXTER-DRAFT-frame-costs-log |
+| [LEXTER-DRAFT-frame-costs-log-D6](Log.FrameCosts.md#lexter-draft-frame-costs-log-d6--ticks-are-held-in-a-ring-of-arrays-made-with-the-statistics-beside-totals-of-every-tick) | Decision | Ticks are held in a ring of arrays made with the statistics, beside totals of every tick | Proposed | LEXTER-DRAFT-frame-costs-log |
+| [LEXTER-DRAFT-frame-costs-log-D7](Log.FrameCosts.md#lexter-draft-frame-costs-log-d7--damage-is-predicted-from-the-statistics-own-reading-of-the-grid-and-the-overlay-list) | Decision | Damage is predicted from the statistics' own reading of the grid and the overlay list | Proposed | LEXTER-DRAFT-frame-costs-log |
+| [LEXTER-DRAFT-frame-costs-log-D8](Log.FrameCosts.md#lexter-draft-frame-costs-log-d8--the-gpus-times-are-read-from-a-ring-of-queries-and-a-frame-finding-none-free-is-not-timed) | Decision | The GPU's times are read from a ring of queries, and a frame finding none free is not timed | Proposed | LEXTER-DRAFT-frame-costs-log |
+| [LEXTER-DRAFT-frame-costs-log-D9](Log.FrameCosts.md#lexter-draft-frame-costs-log-d9--each-terminal-pane-counts-the-bytes-it-processes) | Decision | Each terminal pane counts the bytes it processes | Proposed | LEXTER-DRAFT-frame-costs-log |
 | [LEXTER-DRAFT-mouse-reporting-D1](Log.MouseReporting.md#lexter-draft-mouse-reporting-d1--coordinates-are-pane-content-relative) | Decision | Coordinates are pane-content-relative | Proposed | LEXTER-DRAFT-mouse-reporting |
 | [LEXTER-DRAFT-mouse-reporting-D2](Log.MouseReporting.md#lexter-draft-mouse-reporting-d2--drag-capture) | Decision | Drag capture | Proposed | LEXTER-DRAFT-mouse-reporting |
 | [LEXTER-DRAFT-mouse-reporting-D3](Log.MouseReporting.md#lexter-draft-mouse-reporting-d3--cell-granularity-motion) | Decision | Cell-granularity motion | Proposed | LEXTER-DRAFT-mouse-reporting |

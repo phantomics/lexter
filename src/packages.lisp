@@ -177,6 +177,7 @@
            #:make-record-upload-state
            #:plan-record-uploads
            #:display-grid-clock-masks
+           #:display-grid-stamps
            #:+clock-blink+))
 
 (defpackage #:lexter/surface
@@ -238,6 +239,7 @@
            ;; Damage (LEXTER-D145)
            #:overlay-damage-state
            #:make-overlay-damage-state
+           #:overlay-damage-state-instances
            #:plan-overlay-damage))
 
 (defpackage #:lexter/cpu-renderer
@@ -324,6 +326,42 @@
   (:export #:+cell-vert+
            #:+cell-frag+))
 
+(defpackage #:lexter/frame-stats
+  (:use #:cl)
+  (:import-from #:lexter/manifests #:+overlay-bytes+)
+  (:import-from #:lexter/grid
+                #:display-grid-rows #:display-grid-stamps #:display-grid-clock-masks
+                #:+clock-blink+)
+  (:import-from #:lexter/overlays
+                #:overlay-list-count #:overlay-list-instances
+                #:overlay-damage-state #:make-overlay-damage-state
+                #:overlay-damage-state-instances #:plan-overlay-damage)
+  (:export #:now-ns
+           #:*stages*
+           #:frame-stats
+           #:make-frame-stats
+           #:reset-frame-stats
+           #:frame-stats-capacity
+           #:frame-stats-origin
+           #:frame-stats-ticks
+           #:frame-stats-frames
+           #:frame-stats-byte-totals
+           ;; Recording a tick
+           #:begin-tick
+           #:mark-stage
+           #:skip-stage
+           #:note-output-bytes
+           #:end-tick
+           #:current-tick
+           #:record-gpu-times
+           #:predict-damage
+           ;; Reading
+           #:held-ticks
+           #:tick-value
+           #:samples
+           #:stage-total
+           #:summarize))
+
 (defpackage #:lexter/renderer
   (:use #:cl #:lexter/atlas #:lexter/grid #:lexter/shaders)
   (:import-from #:lexter/swatches
@@ -353,7 +391,11 @@
            #:offscreen-enabled-p
            #:resize-offscreen
            #:present-offscreen
-           #:capture-pixels))
+           #:capture-pixels
+           ;; GPU timer queries, for frame statistics (LEXTER-0034)
+           #:enable-gpu-timers
+           #:disable-gpu-timers
+           #:gpu-timers-enabled-p))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Terminal Model (Phase 2)

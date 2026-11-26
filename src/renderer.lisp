@@ -69,6 +69,9 @@
   (offscreen-tex nil)
   (offscreen-w 0 :type fixnum)
   (offscreen-h 0 :type fixnum)
+  ;; GPU timer queries around the passes, for frame statistics; NIL while
+  ;; they are off (ENABLE-GPU-TIMERS)
+  (gpu-timers nil)
   atlas
   (win-w 640 :type fixnum)
   (win-h 480 :type fixnum)
@@ -294,6 +297,131 @@
             rs)))))))
 
 ;;; --------------------------------------------------------------------------
+;;; GPU timer queries (frame statistics, LEXTER-0034)
+;;; --------------------------------------------------------------------------
+;;;
+;;; A frame drawn with statistics takes a set of three TIME_ELAPSED queries
+;;; from a ring: one around the grid's pass, one around the overlay pass, and
+;;; one around the offscreen target's blit. A set is read when its results
+;;; are available, at the start of a later frame, so that waiting for the GPU
+;;; never stalls the pipeline; a frame that finds the next set still pending
+;;; is not timed.
+
+(defconstant +gpu-passes+ 3
+  "The passes timed in each frame: the grid's, the overlay list's, and the
+   offscreen target's blit.")
+
+(defstruct (gpu-timers (:constructor %make-gpu-timers))
+  "A ring of DEPTH sets of +GPU-PASSES+ query objects, and for each set the
+   tick of the statistics it times, -1 while it is free, and the passes
+   issued, a bit for each."
+  (depth 4 :type fixnum)
+  (ids (make-array 0 :element-type '(unsigned-byte 32))
+   :type (simple-array (unsigned-byte 32) (*)))
+  (ticks (make-array 0 :element-type 'fixnum) :type (simple-array fixnum (*)))
+  (origins (make-array 0 :element-type 'fixnum) :type (simple-array fixnum (*)))
+  (issued (make-array 0 :element-type '(unsigned-byte 8))
+   :type (simple-array (unsigned-byte 8) (*)))
+  ;; The set the frame in progress uses, or -1; and the set the next frame takes
+  (current -1 :type fixnum)
+  (next 0 :type fixnum)
+  ;; Eight bytes of foreign memory, for the results
+  (scratch (cffi:null-pointer)))
+
+(defun enable-gpu-timers (rs &key (depth 4))
+  "Make RS time each frame drawn with statistics with GPU timer queries, in a
+   ring of DEPTH sets. A GL context must be current. Returns RS."
+  (unless (render-state-gpu-timers rs)
+    (let ((ids (gl:gen-queries (* depth +gpu-passes+))))
+      (setf (render-state-gpu-timers rs)
+            (%make-gpu-timers
+             :depth depth
+             :ids (make-array (length ids) :element-type '(unsigned-byte 32)
+                                           :initial-contents ids)
+             :ticks (make-array depth :element-type 'fixnum :initial-element -1)
+             :origins (make-array depth :element-type 'fixnum :initial-element 0)
+             :issued (make-array depth :element-type '(unsigned-byte 8) :initial-element 0)
+             :scratch (cffi:foreign-alloc :uint64)))))
+  rs)
+
+(defun disable-gpu-timers (rs)
+  "Stop timing RS's frames, and delete its queries. A GL context must be
+   current."
+  (let ((timers (render-state-gpu-timers rs)))
+    (when timers
+      (gl:delete-queries (coerce (gpu-timers-ids timers) 'list))
+      (cffi:foreign-free (gpu-timers-scratch timers))
+      (setf (render-state-gpu-timers rs) nil))))
+
+(defun gpu-timers-enabled-p (rs)
+  (and (render-state-gpu-timers rs) t))
+
+(defun %query-id (timers set pass)
+  (aref (gpu-timers-ids timers) (+ (* set +gpu-passes+) pass)))
+
+(defun %query-available-p (timers id)
+  (let ((ptr (gpu-timers-scratch timers)))
+    (%gl:get-query-object-iv id :query-result-available ptr)
+    (/= 0 (cffi:mem-ref ptr :int32))))
+
+(defun %query-result (timers id)
+  (let ((ptr (gpu-timers-scratch timers)))
+    (%gl:get-query-object-ui64v id :query-result ptr)
+    (cffi:mem-ref ptr :uint64)))
+
+(defun %collect-gpu-times (timers stats)
+  "Record in STATS the times of every pending set of TIMERS whose results are
+   available, and free those sets. A set taken for statistics other than
+   STATS's present run is freed unread."
+  (dotimes (set (gpu-timers-depth timers))
+    (let ((tick (aref (gpu-timers-ticks timers) set))
+          (issued (aref (gpu-timers-issued timers) set)))
+      (when (and (>= tick 0)
+                 (loop :for pass :below +gpu-passes+
+                       :always (or (not (logbitp pass issued))
+                                   (%query-available-p timers (%query-id timers set pass)))))
+        (flet ((result (pass)
+                 (if (logbitp pass issued)
+                     (%query-result timers (%query-id timers set pass))
+                     0)))
+          (let ((grid (result 0)) (overlays (result 1)) (blit (result 2)))
+            (when (= (aref (gpu-timers-origins timers) set)
+                     (lexter/frame-stats:frame-stats-origin stats))
+              (lexter/frame-stats:record-gpu-times stats tick grid overlays blit))))
+        (setf (aref (gpu-timers-ticks timers) set) -1)))))
+
+(defun %begin-gpu-frame (rs stats)
+  "Choose the set of RS's timers that times the frame in progress, when STATS
+   is given and a set is free, after recording the results available."
+  (let ((timers (render-state-gpu-timers rs)))
+    (when timers
+      (setf (gpu-timers-current timers) -1)
+      (when stats
+        (%collect-gpu-times timers stats)
+        (let ((set (gpu-timers-next timers)))
+          (when (minusp (aref (gpu-timers-ticks timers) set))
+            (setf (aref (gpu-timers-ticks timers) set) (lexter/frame-stats:current-tick stats)
+                  (aref (gpu-timers-origins timers) set) (lexter/frame-stats:frame-stats-origin stats)
+                  (aref (gpu-timers-issued timers) set) 0
+                  (gpu-timers-current timers) set
+                  (gpu-timers-next timers) (mod (1+ set) (gpu-timers-depth timers)))))))))
+
+(defmacro %timing-pass ((rs pass) &body body)
+  "Run BODY, within a query of PASS of the set that times RS's frame in
+   progress, if any."
+  (let ((timers (gensym "TIMERS")) (set (gensym "SET")))
+    `(let* ((,timers (render-state-gpu-timers ,rs))
+            (,set (if ,timers (gpu-timers-current ,timers) -1)))
+       (if (minusp ,set)
+           (progn ,@body)
+           (progn
+             (%gl:begin-query :time-elapsed (%query-id ,timers ,set ,pass))
+             (multiple-value-prog1 (progn ,@body)
+               (%gl:end-query :time-elapsed)
+               (setf (aref (gpu-timers-issued ,timers) ,set)
+                     (logior (aref (gpu-timers-issued ,timers) ,set) (ash 1 ,pass)))))))))
+
+;;; --------------------------------------------------------------------------
 ;;; Offscreen render target (opt-in: post-processing + screenshots)
 ;;; --------------------------------------------------------------------------
 
@@ -360,7 +488,9 @@
           (h (render-state-offscreen-h rs)))
       (gl:bind-framebuffer :read-framebuffer (render-state-offscreen-fbo rs))
       (gl:bind-framebuffer :draw-framebuffer 0)
-      (%gl:blit-framebuffer 0 0 w h 0 0 w h :color-buffer-bit :nearest)
+      ;; Timed as the third pass of the frame's set, when it has one
+      (%timing-pass (rs 2)
+        (%gl:blit-framebuffer 0 0 w h 0 0 w h :color-buffer-bit :nearest))
       (gl:bind-framebuffer :framebuffer 0))))
 
 (defun capture-pixels (rs)
@@ -414,7 +544,7 @@
       (gl:bind-buffer :array-buffer 0)
       (length spans))))
 
-(defun render-frame (rs grid store &key blink-off overlays)
+(defun render-frame (rs grid store &key blink-off overlays stats)
   "Render one frame of GRID, whose swatch indices are global indices of
    STORE, in one instanced draw of its records, and then OVERLAYS, an overlay
    list, over it in a second, in list order (LEXTER-D93). BLINK-OFF is the
@@ -422,7 +552,11 @@
    instance is not drawn (LEXTER-D94). Call after making the GL context
    current.
    When offscreen rendering is enabled, draws into the offscreen FBO; otherwise
-   draws to the default framebuffer."
+   draws to the default framebuffer.
+   STATS, frame statistics in a tick, takes the times of the :SWATCHES,
+   :RECORDS, and :DRAWS stages, and, while RS's GPU timers are on, the GPU's
+   times of the passes, a few frames later (LEXTER/FRAME-STATS)."
+  (%begin-gpu-frame rs stats)
   (if (render-state-offscreen-enabled rs)
       (progn
         (%ensure-offscreen rs (render-state-win-w rs) (render-state-win-h rs))
@@ -433,7 +567,9 @@
   (gl:clear :color-buffer-bit)
   ;; Bring the swatch store and the records up to date
   (upload-swatches rs store)
+  (when stats (lexter/frame-stats:mark-stage stats :swatches))
   (%upload-records rs grid)
+  (when stats (lexter/frame-stats:mark-stage stats :records))
   (let ((prog (render-state-cell-prog rs))
         (cells (* (display-grid-cols grid) (display-grid-rows grid))))
     ;; Bind the atlas to unit 0, the swatch store to unit 1, the palette store
@@ -451,11 +587,14 @@
       (gl:uniformi (render-state-overlay-loc rs) 0)
       (gl:disable :blend)
       (gl:bind-vertex-array (render-state-cell-vao rs))
-      (%gl:draw-arrays-instanced :triangle-strip 0 4 cells))
+      (%timing-pass (rs 0)
+        (%gl:draw-arrays-instanced :triangle-strip 0 4 cells)))
     (when (and overlays (plusp (lexter/overlays:overlay-list-count overlays)))
-      (%draw-overlays rs prog overlays)))
+      (%timing-pass (rs 1)
+        (%draw-overlays rs prog overlays))))
   (gl:bind-vertex-array 0)
-  (gl:use-program 0))
+  (gl:use-program 0)
+  (when stats (lexter/frame-stats:mark-stage stats :draws)))
 
 (defun %draw-overlays (rs prog overlays)
   "Upload the instances of OVERLAYS whole, and draw them over the grid in one
@@ -534,4 +673,5 @@
     (setf (render-state-offscreen-fbo rs) nil))
   (when (render-state-offscreen-tex rs)
     (gl:delete-textures (list (render-state-offscreen-tex rs)))
-    (setf (render-state-offscreen-tex rs) nil)))
+    (setf (render-state-offscreen-tex rs) nil))
+  (disable-gpu-timers rs))

@@ -116,7 +116,10 @@
   ;; on the machine (LEXTER-D108)
   (atlas-cols   nil :type (or null (integer 2)))
   ;; True from the panes' initialization until GUI-DESTROY releases them
-  (assembled    nil :type boolean))
+  (assembled    nil :type boolean)
+  ;; Frame statistics, while they are on (ENABLE-FRAME-STATS); NIL by default,
+  ;; when a tick records nothing (LEXTER-0034)
+  (frame-stats  nil :type (or null lexter/frame-stats:frame-stats)))
 
 (defmethod own-profile ((comp compositor))
   (compositor-profile comp))
@@ -446,6 +449,44 @@
     (lexter/grid:touch-all-rows (compositor-display comp))))
 
 ;;; --------------------------------------------------------------------------
+;;; Frame statistics (LEXTER-0034)
+;;; --------------------------------------------------------------------------
+
+(defun enable-frame-stats (comp &key (capacity 4096) gpu-timers)
+  "Turn on COMP's frame statistics, holding its last CAPACITY ticks, and,
+   when GPU-TIMERS is true, the GPU timer queries of its renderer, whose GL
+   context is made current. Statistics already on are kept, and reset.
+   Returns the statistics."
+  (let ((stats (or (compositor-frame-stats comp)
+                   (setf (compositor-frame-stats comp)
+                         (lexter/frame-stats:make-frame-stats :capacity capacity)))))
+    (when gpu-timers
+      (when (compositor-window comp)
+        (glfw:make-context-current (compositor-window comp)))
+      (lexter/renderer:enable-gpu-timers (compositor-renderer comp)))
+    (lexter/frame-stats:reset-frame-stats stats)))
+
+(defun disable-frame-stats (comp)
+  "Turn off COMP's frame statistics and its renderer's GPU timer queries.
+   Returns the statistics, as they last were, or NIL."
+  (let ((stats (compositor-frame-stats comp))
+        (renderer (compositor-renderer comp)))
+    (when (and renderer (lexter/renderer:gpu-timers-enabled-p renderer))
+      (when (compositor-window comp)
+        (glfw:make-context-current (compositor-window comp)))
+      (lexter/renderer:disable-gpu-timers renderer))
+    (setf (compositor-frame-stats comp) nil)
+    stats))
+
+(defun %compositor-bytes-processed (comp)
+  "The bytes of output every pane of COMP has processed."
+  (let ((bytes 0))
+    (declare (type fixnum bytes))
+    (dolist (ws (compositor-workspaces comp) bytes)
+      (dolist (pane (workspace-panes ws))
+        (incf bytes (pane-bytes-processed pane))))))
+
+;;; --------------------------------------------------------------------------
 ;;; Main loop
 ;;; --------------------------------------------------------------------------
 
@@ -455,7 +496,11 @@
    every workspace, and renders the active workspace if needed. Does NOT poll
    GLFW events -- the dispatcher does that once for all windows. Returns T while
    still alive, NIL when all terminals have died or the window is closing."
-  (let ((window (compositor-window comp)))
+  (let ((window (compositor-window comp))
+        (stats (compositor-frame-stats comp))
+        (drawn nil))
+    (when stats
+      (lexter/frame-stats:begin-tick stats))
     (when window
       (glfw:make-context-current window))
     ;; Delta time for cursor blink (carried across ticks)
@@ -464,8 +509,13 @@
            (blink-toggled (update-compositor-blink comp (coerce dt 'single-float))))
       (setf (compositor-last-tick-time comp) current-time)
       ;; 1. Process I/O for ALL panes in ALL workspaces
-      (dolist (ws (compositor-workspaces comp))
-        (workspace-process-output ws))
+      (let ((bytes-before (if stats (%compositor-bytes-processed comp) 0)))
+        (dolist (ws (compositor-workspaces comp))
+          (workspace-process-output ws))
+        (when stats
+          (lexter/frame-stats:note-output-bytes
+           stats (- (%compositor-bytes-processed comp) bytes-before))
+          (lexter/frame-stats:mark-stage stats :output)))
       ;; 2. Check if any terminal died (stop if all are dead, unless headless)
       (cond
         ((and (not (compositor-headless comp))
@@ -474,7 +524,8 @@
          (setf (compositor-running comp) nil))
         (t
          ;; 3. Handle pending resize
-         (let ((resized nil))
+         (let ((resized nil)
+               (palettes-uploaded nil))
            (when (compositor-resize-pending comp)
              (handle-compositor-resize comp)
              (setf resized t))
@@ -485,28 +536,51 @@
                                     (and ws (workspace-any-dirty-p ws)))))
              ;; 5. Flush active workspace to grid
              (when (and needs-render ws)
-               (flush-workspace ws (compositor-display comp))
-               ;; 5b. Every pane's palette to its slot, each cell naming the
-               ;; slot it draws in (LEXTER-D92)
-               (%upload-pane-palettes (compositor-renderer comp) ws))
+               (flush-workspace ws (compositor-display comp)))
+             (when stats (lexter/frame-stats:mark-stage stats :flush))
+             ;; 5b. Every pane's palette to its slot, each cell naming the
+             ;; slot it draws in (LEXTER-D92)
+             (when (and needs-render ws)
+               (setf palettes-uploaded
+                     (%upload-pane-palettes (compositor-renderer comp) ws)))
+             (when stats (lexter/frame-stats:mark-stage stats :palettes))
              ;; 5c. The overlay list, built at every frame; a changed list,
              ;; as when a cursor moves or the focus changes, is drawn
              (when ws
                (%build-overlays comp ws))
-             (when (or needs-render (%overlays-changed-p comp))
-               ;; 6. Render, in the blink phase of the cursor's clock
-               ;; (LEXTER-D94), with the overlay list over the grid
-               (lexter/renderer:render-frame (compositor-renderer comp)
-                                             (compositor-display comp)
-                                             (compositor-swatch-store comp)
-                                             :blink-off (not (compositor-cursor-blink-on comp))
-                                             :overlays (compositor-overlays comp))
-               (%note-overlays-drawn comp)
-               ;; 6b. Present offscreen buffer to the window (no-op unless
-               ;; offscreen rendering is enabled).
-               (lexter/renderer:present-offscreen (compositor-renderer comp))
-               ;; 7. Swap buffers
-               (glfw:swap-buffers window)))))))
+             (let ((draw (or needs-render (%overlays-changed-p comp))))
+               (when stats (lexter/frame-stats:mark-stage stats :overlays))
+               (when draw
+                 ;; 6. Render, in the blink phase of the cursor's clock
+                 ;; (LEXTER-D94), with the overlay list over the grid
+                 (lexter/renderer:render-frame (compositor-renderer comp)
+                                               (compositor-display comp)
+                                               (compositor-swatch-store comp)
+                                               :blink-off (not (compositor-cursor-blink-on comp))
+                                               :overlays (compositor-overlays comp)
+                                               :stats stats)
+                 (%note-overlays-drawn comp)
+                 (when stats (lexter/frame-stats:mark-stage stats :draws))
+                 ;; 6a. What partial redraw would have redrawn of this frame,
+                 ;; predicted and discarded (LEXTER-0034)
+                 (when stats
+                   (lexter/frame-stats:predict-damage
+                    stats (compositor-display comp)
+                    :clock-moved blink-toggled
+                    :overlays (compositor-overlays comp)
+                    :cell-height (compositor-cell-h comp)
+                    :everything palettes-uploaded)
+                   (lexter/frame-stats:mark-stage stats :statistics))
+                 ;; 6b. Present offscreen buffer to the window (no-op unless
+                 ;; offscreen rendering is enabled).
+                 (lexter/renderer:present-offscreen (compositor-renderer comp))
+                 (when stats (lexter/frame-stats:mark-stage stats :present))
+                 ;; 7. Swap buffers
+                 (glfw:swap-buffers window)
+                 (when stats (lexter/frame-stats:mark-stage stats :swap))
+                 (setf drawn t))))))))
+    (when stats
+      (lexter/frame-stats:end-tick stats :drawn drawn))
     ;; Liveness: alive while running, has a window, and not asked to close.
     (and (compositor-running comp)
          window
@@ -924,11 +998,14 @@ new context current, so the atlas/renderer GL objects belong to it."
 (defun %upload-pane-palettes (renderer workspace)
   "Upload the palette of each pane of WORKSPACE that has one to the slot it
    draws in, unless the slot already holds it (LEXTER-D92). Slot 0 holds the
-   default palette and is never uploaded to."
-  (dolist (pane (workspace-panes workspace))
-    (multiple-value-bind (palette generation slot) (pane-palette pane)
-      (when (and palette slot (plusp slot))
-        (lexter/renderer:upload-palette renderer palette generation slot)))))
+   default palette and is never uploaded to. Returns true when a palette was
+   uploaded."
+  (let ((uploaded nil))
+    (dolist (pane (workspace-panes workspace) uploaded)
+      (multiple-value-bind (palette generation slot) (pane-palette pane)
+        (when (and palette slot (plusp slot)
+                   (lexter/renderer:upload-palette renderer palette generation slot))
+          (setf uploaded t))))))
 
 (defun palette-slots-of (target)
   "The palette slots of the compositor that draws TARGET, a compositor, a

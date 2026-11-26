@@ -88,6 +88,11 @@
    (write-buffer :accessor vt-pane-write-buffer
                  :initform (make-array 8 :element-type '(unsigned-byte 8))
                  :documentation "Buffer for writing to backend.")
+   (bytes-processed :reader pane-bytes-processed
+                    :initform 0
+                    :type fixnum
+                    :documentation "Bytes of backend output processed since the pane
+                     was made, which frame statistics count (LEXTER-0034).")
    (uc-scratch   :accessor vt-pane-uc-scratch
                  :initform (make-string 1)
                  :documentation "Scratch string for Unicode encoding."))
@@ -402,6 +407,7 @@
         (cond
           ((and n (> n 0))
            (lexter/vt-handler:process-output handler buf :start 0 :end n)
+           (incf (slot-value pane 'bytes-processed) n)
            (setf processed t))
           (t
            (return processed)))))))

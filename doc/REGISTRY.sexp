@@ -350,3 +350,4 @@
 (:id "LEXTER-O95" :kind :open-question :draft "LEXTER-DRAFT-font-discovery-O3" :host "LEXTER-0032" :date "2026-11-24" :by "Andrew Sengul")
 (:id "LEXTER-D221" :kind :decision :draft "LEXTER-DRAFT-cell-model-D20" :host "LEXTER-0016" :date "2026-11-26" :by "Andrew Sengul")
 (:id "LEXTER-0033" :kind :document :draft "LEXTER-DRAFT-handler-fixes" :path "doc/Log.HandlerFixes.md" :date "2026-11-26" :by "Andrew Sengul")
+(:id "LEXTER-0034" :kind :document :draft "LEXTER-DRAFT-frame-costs" :path "doc/Eval.FrameCosts.md" :date "2026-11-26" :by "Andrew Sengul")

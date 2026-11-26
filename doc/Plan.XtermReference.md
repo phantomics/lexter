@@ -15,7 +15,7 @@ relates-to:
   - LEXTER-0017
   - LEXTER-0018
   - LEXTER-0030
-  - LEXTER-DRAFT-frame-costs
+  - LEXTER-0034
 decisions:
   - LEXTER-DRAFT-xterm-reference-D1
   - LEXTER-DRAFT-xterm-reference-D2

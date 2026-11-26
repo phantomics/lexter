@@ -1,12 +1,16 @@
 ---
-id:            LEXTER-DRAFT-frame-costs
+id:            LEXTER-0034
 title:         "Frame Costs: Trade-off Evaluation"
 genre:         Eval
 subtype:       tradeoff
 scope:         project
 project:       Lexter
 language:      en
-status:        Draft
+status:        Accepted
+authors:
+  - Andrew Sengul
+approved-by:   Andrew Sengul
+reviewed:      2026-11-26
 provenance:
   assistant:   opencode
   session:     "Phase 6's efficiency, the measurement step, and an xterm reference (2026-11-24 to 2026-11-26)"

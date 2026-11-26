@@ -43,9 +43,9 @@ Table: Documents in the LEXTER namespace.
 | [LEXTER-0031](Log.CPURenderer.md) | The CPU Renderer (Phase 5): Development Log | Log | project | Implemented | — |
 | [LEXTER-0032](Plan.FontDiscovery.md) | Font Discovery and Font Chains: Development Plan | Plan | component | Accepted | fonts |
 | [LEXTER-0033](Log.HandlerFixes.md) | Host Input, the Scrolling Region, and Terminal Modes: Development Log | Log | project | Implemented | — |
+| [LEXTER-0034](Eval.FrameCosts.md) | Frame Costs: Trade-off Evaluation | Eval (tradeoff) | project | Accepted | — |
 | [LEXTER-DRAFT-cell-field-format](Survey.CellFieldFormat.md) | Cell Field Format: Survey | Survey | component | Deprecated | renderer |
 | [LEXTER-DRAFT-data-structures-1e](Spec.DataStructures1e.md) | Data Structures, First Edition: Specification | Spec | project | Deprecated | — |
-| [LEXTER-DRAFT-frame-costs](Eval.FrameCosts.md) | Frame Costs: Trade-off Evaluation | Eval (tradeoff) | project | Draft | — |
 | [LEXTER-DRAFT-mouse-reporting](Log.MouseReporting.md) | Mouse Reporting: Development Log | Log | component | Draft | vt |
 | [LEXTER-DRAFT-xterm-reference](Plan.XtermReference.md) | The xterm Reference: Development Plan | Plan | component | Draft | test-rig |
 

@@ -428,10 +428,37 @@
         (compositor-resize-rows comp) new-rows
         (compositor-resize-pending comp) t))
 
+(defun compositor-target-size (comp)
+  "The columns and rows COMP will have at its next tick: those of a resize
+   pending, or else those it has."
+  (if (compositor-resize-pending comp)
+      (values (compositor-resize-cols comp) (compositor-resize-rows comp))
+      (values (compositor-cols comp) (compositor-rows comp))))
+
+(defun note-framebuffer-size (comp width height)
+  "Schedule a resize of COMP to the cells a framebuffer of WIDTH by HEIGHT
+   pixels holds, when they differ from those it will have: a size is
+   compared with a resize still pending, so that a window shrunk and
+   restored before the next tick is restored. Returns true when the cells
+   change."
+  (let* ((scale (compositor-pixel-scale comp))
+         (new-cols (floor width (* (compositor-cell-w comp) scale)))
+         (new-rows (floor height (* (compositor-cell-h comp) scale))))
+    (multiple-value-bind (cols rows) (compositor-target-size comp)
+      (when (and (> new-cols 0) (> new-rows 0)
+                 (or (/= new-cols cols) (/= new-rows rows)))
+        (schedule-compositor-resize comp new-cols new-rows)
+        t))))
+
 (defun handle-compositor-resize (comp)
-  "Process a pending resize."
+  "Process a pending resize. A resize to the size COMP has, as when a window
+   is shrunk and restored before the tick, only clears it."
   (let ((new-cols (compositor-resize-cols comp))
         (new-rows (compositor-resize-rows comp)))
+    (when (and (= new-cols (compositor-cols comp))
+               (= new-rows (compositor-rows comp)))
+      (setf (compositor-resize-pending comp) nil)
+      (return-from handle-compositor-resize nil))
     (setf (compositor-cols comp) new-cols
           (compositor-rows comp) new-rows
           (compositor-resize-pending comp) nil)
@@ -447,6 +474,81 @@
     (when (compositor-layout-fn comp)
       (funcall (compositor-layout-fn comp) comp new-cols new-rows))
     (lexter/grid:touch-all-rows (compositor-display comp))))
+
+;;; --------------------------------------------------------------------------
+;;; Windows and their callbacks
+;;; --------------------------------------------------------------------------
+;;;
+;;; GLFW's callbacks are alien callbacks, which SBCL keeps for the life of the
+;;; image, with everything they close over. They are defined once, here, and
+;;; find the compositor of the window an event is for in a table, which a
+;;; compositor joins when its window is made and leaves when it is destroyed,
+;;; so that a destroyed compositor is collected, and every window's events
+;;; reach its own compositor.
+
+(defvar *window-compositors* (make-hash-table)
+  "The compositor of each window, by the address of the window's GLFW
+   handle.")
+
+(defun register-compositor-window (comp window)
+  "Make COMP the compositor of WINDOW's events."
+  (setf (gethash (cffi:pointer-address window) *window-compositors*) comp))
+
+(defun unregister-compositor-window (window)
+  "Forget the compositor of WINDOW's events."
+  (remhash (cffi:pointer-address window) *window-compositors*))
+
+(defun window-compositor (window)
+  "The compositor of WINDOW's events, or NIL."
+  (values (gethash (cffi:pointer-address window) *window-compositors*)))
+
+(glfw:def-key-callback compositor-key-callback (window key scancode action mods)
+  (let ((comp (window-compositor window)))
+    (when comp
+      (handle-compositor-key comp key scancode action mods))))
+
+(glfw:def-char-callback compositor-char-callback (window codepoint)
+  (let ((comp (window-compositor window)))
+    (when comp
+      (handle-compositor-char comp codepoint))))
+
+(glfw:def-mouse-button-callback compositor-mouse-button-callback (window button action mod-keys)
+  (let ((comp (window-compositor window)))
+    (when comp
+      (handle-compositor-mouse-button comp button action mod-keys))))
+
+(glfw:def-cursor-pos-callback compositor-cursor-pos-callback (window x y)
+  (let ((comp (window-compositor window)))
+    (when comp
+      (handle-compositor-cursor-pos comp x y))))
+
+(glfw:def-scroll-callback compositor-scroll-callback (window x y)
+  (let ((comp (window-compositor window)))
+    (when comp
+      (handle-compositor-scroll comp x y))))
+
+(glfw:def-framebuffer-size-callback compositor-framebuffer-size-callback (window width height)
+  (let ((comp (window-compositor window)))
+    (when (and comp (note-framebuffer-size comp width height)
+               (compositor-renderer comp))
+      (gl:viewport 0 0 width height)
+      (lexter/renderer:update-viewport (compositor-renderer comp) width height))))
+
+(glfw:def-window-focus-callback compositor-focus-callback (window focusedp)
+  ;; A pane has the focus only while its window does (LEXTER-D144)
+  (let ((comp (window-compositor window)))
+    (when comp
+      (setf (compositor-window-focused comp) (and focusedp t)))))
+
+(defun %set-compositor-callbacks (window)
+  "Give WINDOW the compositor's callbacks."
+  (glfw:set-key-callback 'compositor-key-callback window)
+  (glfw:set-char-callback 'compositor-char-callback window)
+  (glfw:set-mouse-button-callback 'compositor-mouse-button-callback window)
+  (glfw:set-cursor-position-callback 'compositor-cursor-pos-callback window)
+  (glfw:set-scroll-callback 'compositor-scroll-callback window)
+  (glfw:set-framebuffer-size-callback 'compositor-framebuffer-size-callback window)
+  (glfw:set-window-focus-callback 'compositor-focus-callback window))
 
 ;;; --------------------------------------------------------------------------
 ;;; Frame statistics (LEXTER-0034)
@@ -741,48 +843,10 @@ new context current, so the atlas/renderer GL objects belong to it."
                 (compositor-renderer comp) renderer
                 (compositor-win-w    comp) win-w
                 (compositor-win-h    comp) win-h)
-          ;; Set up GLFW callbacks, bound to this compositor's window.
-          ;; (Single-window for now; multi-window dispatch via a window->object
-          ;;  registry is a deferred, registry-ready extension.)
-          (glfw:def-key-callback key-callback (window key scancode action mods)
-            (declare (ignore window))
-            (handle-compositor-key comp key scancode action mods))
-          (glfw:set-key-callback 'key-callback win)
-          (glfw:def-char-callback char-callback (window codepoint)
-            (declare (ignore window))
-            (handle-compositor-char comp codepoint))
-          (glfw:set-char-callback 'char-callback win)
-          ;; Mouse callbacks (button, motion, wheel).
-          (glfw:def-mouse-button-callback mouse-button-callback (window button action mod-keys)
-            (declare (ignore window))
-            (handle-compositor-mouse-button comp button action mod-keys))
-          (glfw:set-mouse-button-callback 'mouse-button-callback win)
-          (glfw:def-cursor-pos-callback cursor-pos-callback (window x y)
-            (declare (ignore window))
-            (handle-compositor-cursor-pos comp x y))
-          (glfw:set-cursor-position-callback 'cursor-pos-callback win)
-          (glfw:def-scroll-callback scroll-callback (window x y)
-            (declare (ignore window))
-            (handle-compositor-scroll comp x y))
-          (glfw:set-scroll-callback 'scroll-callback win)
-          (glfw:def-framebuffer-size-callback fb-size-callback (window width height)
-            (declare (ignore window))
-            (let ((new-cols (floor width (* cell-w scale)))
-                  (new-rows (floor height (* cell-h scale))))
-              (when (and (> new-cols 0) (> new-rows 0)
-                         (or (/= new-cols (compositor-cols comp))
-                             (/= new-rows (compositor-rows comp))))
-                (gl:viewport 0 0 width height)
-                (lexter/renderer:update-viewport (compositor-renderer comp)
-                                                 width height)
-                (schedule-compositor-resize comp new-cols new-rows))))
-          (glfw:set-framebuffer-size-callback 'fb-size-callback win)
-          ;; Window focus: a pane has the focus only while its window does
-          ;; (LEXTER-D144)
-          (glfw:def-window-focus-callback focus-callback (window focusedp)
-            (declare (ignore window))
-            (setf (compositor-window-focused comp) (and focusedp t)))
-          (glfw:set-window-focus-callback 'focus-callback win)
+          ;; The window's events reach this compositor through the callbacks
+          ;; defined once for every compositor's window
+          (register-compositor-window comp win)
+          (%set-compositor-callbacks win)
           ;; The atlas, the display grid, and the panes
           (format t "~&Initializing panes...~%")
           (%compositor-assemble comp atlas font-list)
@@ -803,6 +867,7 @@ new context current, so the atlas/renderer GL objects belong to it."
       (when (compositor-renderer comp)
         (glfw:make-context-current window)
         (lexter/renderer:destroy-renderer (compositor-renderer comp)))
+      (unregister-compositor-window window)
       (glfw:destroy-window window)
       (setf (compositor-window comp) nil
             (compositor-running comp) nil)))

@@ -101,7 +101,8 @@
                              (:file "test-overlays")
                              (:file "test-cpu-renderer")
                              (:file "test-font-demo")
-                             (:file "test-frame-stats"))))
+                             (:file "test-frame-stats")
+                             (:file "test-compositor"))))
   :perform (asdf:test-op (o s)
              (uiop:symbol-call '#:lexter-tests '#:run-all-tests)))
 

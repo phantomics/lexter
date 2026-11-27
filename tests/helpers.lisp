@@ -99,6 +99,10 @@
   :description "Frame statistics: the ring of ticks, their stages, and the damage partial redraw would redraw, without GL"
   :in lexter)
 
+(def-suite compositor
+  :description "Compositors and their windows: events reach the compositor of their window, and resizes the size the window ends with"
+  :in lexter)
+
 (def-suite pty-slow
   :description "The PTY's descriptor and child after the child exits; spawns a process (excluded by :skip-slow)"
   :in lexter)
@@ -110,7 +114,7 @@
 (defparameter *fast-suites*
   '(atlas handler model grid swatches structure tn3270 telnet pty
     width profiles scrollback workspaces manifests surfaces checksums overlays
-    cpu-renderer font-demo frame-stats)
+    cpu-renderer font-demo frame-stats compositor)
   "The child suites run when slow tests are skipped.")
 
 (defun run-all-tests (&key skip-slow)

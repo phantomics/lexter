@@ -276,9 +276,7 @@
    compositor has that size. A window manager may make a window that almost
    fills the screen fill it, as xfwm4 makes 1920 by 1184 pixels 1920 by
    1200, so the window may be larger than its cells, by less than a cell; the
-   run records the window it had. A resize scheduled while another is pending
-   is lost by the compositor's framebuffer callback, which compares with the
-   size it has rather than the size pending; such a size is scheduled again."
+   run records the window it had."
   (let* ((comp (term:unix-terminal-compositor term))
          (window (panes:compositor-window comp))
          (width (* cols (panes:compositor-cell-w comp) scale))
@@ -296,9 +294,6 @@
         (glfw:set-window-position x y window))
       (glfw:set-window-size width height window)
       (tick-for term 2 :until (lambda () (and (fits-p) (placed-p))))
-      (when (and (fits-p) (not (placed-p)))
-        (lexter/panes::schedule-compositor-resize comp cols rows)
-        (tick-for term 1 :until #'placed-p))
       (unless (and (fits-p) (placed-p))
         (error "The window is ~{~d by ~d~} pixels and ~d by ~d cells, not ~d by ~d and ~d by ~d."
                (glfw:get-framebuffer-size window)
@@ -555,23 +550,6 @@
 
 (defvar *done-file* nil "The marker file of the run in progress.")
 
-(defun %release (comp)
-  "Drop what COMP, destroyed, holds. GUI-INITIALIZE defines the window's GLFW
-   callbacks as closures over the compositor, and SBCL keeps every alien
-   callback it has made, so a compositor is never collected; emptied, it
-   keeps no atlas, grid, or panes from one run into the next."
-  (setf (lexter/panes::compositor-workspaces comp) '()
-        (panes:compositor-atlas comp) nil
-        (panes:compositor-display comp) nil
-        (panes:compositor-renderer comp) nil
-        (lexter/panes::compositor-palette-cache comp) nil
-        (lexter/panes::compositor-frame-stats comp) nil
-        (lexter/panes::compositor-focus-holder comp) nil
-        (lexter/panes::compositor-mouse-capture-pane comp) nil
-        (lexter/panes::compositor-layout-fn comp) nil)
-  (clrhash (lexter/panes::compositor-cursor-activity comp))
-  (clrhash (lexter/panes::compositor-cursor-places comp)))
-
 (defun %collect-garbage ()
   "A full collection, so that every run starts with the garbage of the runs
    before it collected."
@@ -601,7 +579,6 @@
                   (let ((*done-file* ,done))
                     ,@body))
              (gui:gui-destroy ,term)
-             (%release ,comp)
              (sb-posix:close ,pipe-fd)
              (ignore-errors (delete-file ,pipe))
              (ignore-errors (delete-file ,done))))))))

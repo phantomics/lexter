@@ -363,3 +363,6 @@
 (:id "LEXTER-O96" :kind :open-question :draft "LEXTER-DRAFT-xterm-reference-O1" :host "LEXTER-0035" :date "2026-11-26" :by "Andrew Sengul")
 (:id "LEXTER-O97" :kind :open-question :draft "LEXTER-DRAFT-xterm-reference-O2" :host "LEXTER-0035" :date "2026-11-26" :by "Andrew Sengul")
 (:id "LEXTER-O98" :kind :open-question :draft "LEXTER-DRAFT-xterm-reference-O3" :host "LEXTER-0035" :date "2026-11-26" :by "Andrew Sengul")
+(:id "LEXTER-0036" :kind :document :draft "LEXTER-DRAFT-compositor-repairs" :path "doc/Log.CompositorRepairs.md" :date "2026-11-27" :by "Andrew Sengul")
+(:id "LEXTER-D230" :kind :decision :draft "LEXTER-DRAFT-compositor-repairs-D1" :host "LEXTER-0036" :date "2026-11-27" :by "Andrew Sengul")
+(:id "LEXTER-D231" :kind :decision :draft "LEXTER-DRAFT-compositor-repairs-D2" :host "LEXTER-0036" :date "2026-11-27" :by "Andrew Sengul")

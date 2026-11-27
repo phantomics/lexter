@@ -697,7 +697,7 @@ Table: Files added or changed by step 2.
 - **The lost resize** of LEXTER-DRAFT-frame-costs-log-D10, a fault of the
   compositor's framebuffer callback outside this work, which the tool works
   around; to be repaired as its own change. Done in
-  [LEXTER-DRAFT-compositor-repairs](Log.CompositorRepairs.md), which also
+  [LEXTER-0036](Log.CompositorRepairs.md), which also
   removes the tool's workaround.
 - **Code references** to the code this step adds, pinned to the commit that
   holds it.
@@ -882,7 +882,7 @@ Table: Files added or changed by step 3.
   this work: a compositor's callbacks are closures that keep it for the life
   of the image. To be repaired as its own change, with a test that a
   destroyed compositor is collected. Done in
-  [LEXTER-DRAFT-compositor-repairs](Log.CompositorRepairs.md), whose tests
+  [LEXTER-0036](Log.CompositorRepairs.md), whose tests
   show a destroyed compositor no longer held by its window, and whose
   verification shows the heap steady without the tool's emptying of
   compositors, which it removes.
@@ -1072,7 +1072,7 @@ SUPER with NVIDIA's driver 470.256.02, xfwm4 4.18, and SBCL 2.3.4.
   (LEXTER-DRAFT-frame-costs-log-D10), and a stream read in one tick
   (LEXTER-DRAFT-frame-costs-log-D11), which LEXTER-0034's Frame Pacing and
   Idle Waiting takes up. The first two are done in
-  [LEXTER-DRAFT-compositor-repairs](Log.CompositorRepairs.md); the third is
+  [LEXTER-0036](Log.CompositorRepairs.md); the third is
   left to a plan of its own.
 - **llvmpipe's idle cost,** 30% of a CPU at 2.2 frames a second, not
   explained by these measurements.

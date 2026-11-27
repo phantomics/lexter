@@ -1,12 +1,16 @@
 ---
-id:            LEXTER-DRAFT-compositor-repairs
+id:            LEXTER-0036
 title:         "Compositor Repairs: Development Log"
 genre:         Log
 scope:         component
 project:       Lexter
 component:     panes
 language:      en
-status:        Draft
+status:        Implemented
+authors:
+  - Andrew Sengul
+approved-by:   Andrew Sengul
+reviewed:      2026-11-27
 provenance:
   assistant:   opencode
   session:     "Repairs of two faults the frame-cost measurement found: the compositor never collected, and a resize lost (2026-11-27)"
@@ -15,8 +19,8 @@ relates-to:
   - LEXTER-0034
   - LEXTER-0005
 decisions:
-  - LEXTER-DRAFT-compositor-repairs-D1
-  - LEXTER-DRAFT-compositor-repairs-D2
+  - LEXTER-D230
+  - LEXTER-D231
 ---
 
 # Compositor Repairs: Development Log
@@ -58,9 +62,9 @@ found a window of 1920 by 1200 pixels holding 240 by 73 cells, not 75
 
 ## Design Decisions
 
-### LEXTER-DRAFT-compositor-repairs-D1 — The GLFW callbacks are defined once, and find their compositor by its window
+### LEXTER-D230 — The GLFW callbacks are defined once, and find their compositor by its window
 
-**Status:** Proposed
+**Status:** Implemented
 
 **Context:** A GLFW callback must be a foreign function, which SBCL keeps
 for the life of the image. Defined in `gui-initialize`, a callback is made
@@ -87,9 +91,9 @@ compositor has a renderer.
   its callbacks, would still be kept, and every holder of a reference to a
   pane would have to be found.
 
-### LEXTER-DRAFT-compositor-repairs-D2 — A framebuffer's size is compared with the size the compositor will have
+### LEXTER-D231 — A framebuffer's size is compared with the size the compositor will have
 
-**Status:** Proposed
+**Status:** Implemented
 
 **Context:** A resize is applied at the compositor's next tick, so between
 two ticks the size the compositor has is not the size it will have.
@@ -110,18 +114,23 @@ so that the panes' backends are not told of a size they have.
 ## Implementation
 
 - **`src/panes/compositor.lisp`:** the table of windows,
-  `register-compositor-window`, `unregister-compositor-window`, and
-  `window-compositor`; the callbacks `compositor-key-callback`,
-  `compositor-char-callback`, `compositor-mouse-button-callback`,
-  `compositor-cursor-pos-callback`, `compositor-scroll-callback`,
-  `compositor-framebuffer-size-callback`, and `compositor-focus-callback`,
-  given to a window by `%set-compositor-callbacks`; `gui-initialize`
-  registers its compositor and `gui-destroy` removes it; and
-  `compositor-target-size` and `note-framebuffer-size`, with
-  `handle-compositor-resize` doing nothing but clearing a resize to the size
-  the compositor has. Loading the panes now reports one style warning where
-  it reported three: the closures' declarations of the window they ignored
-  are gone.
+  `src/panes/compositor.lisp:register-compositor-window@94ab8a8`,
+  `src/panes/compositor.lisp:unregister-compositor-window@94ab8a8`, and
+  `src/panes/compositor.lisp:window-compositor@94ab8a8`; the callbacks
+  `compositor-key-callback`, `compositor-char-callback`,
+  `compositor-mouse-button-callback`, `compositor-cursor-pos-callback`,
+  `compositor-scroll-callback`, `compositor-framebuffer-size-callback`, and
+  `compositor-focus-callback`, defined by top-level forms of
+  `src/panes/compositor.lisp@94ab8a8` and given to a window by
+  `src/panes/compositor.lisp:%set-compositor-callbacks@94ab8a8`;
+  `src/panes/compositor.lisp:gui-initialize@94ab8a8` registers its
+  compositor and `src/panes/compositor.lisp:gui-destroy@94ab8a8` removes it;
+  and `src/panes/compositor.lisp:compositor-target-size@94ab8a8` and
+  `src/panes/compositor.lisp:note-framebuffer-size@94ab8a8`, with
+  `src/panes/compositor.lisp:handle-compositor-resize@94ab8a8` doing nothing
+  but clearing a resize to the size the compositor has. Loading the panes
+  now reports one style warning where it reported three: the closures'
+  declarations of the window they ignored are gone.
 - **`tools/bench-frames.lisp`:** the tool's workarounds removed, the
   emptying of each run's compositor and the resize scheduled again by the
   placing of its window (LEXTER-DRAFT-frame-costs-log-D10,
@@ -184,6 +193,6 @@ Table: Files added or changed by the repairs.
 ## Outstanding Work
 
 - **Code references** to the code the repairs add, pinned to the commit that
-  holds them.
+  holds them. Done: they are pinned to `94ab8a8`.
 - **The Log of the GUI lifecycle,** LEXTER-0005, lists the registry of
   windows as outstanding; this repair builds it.

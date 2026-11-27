@@ -31,3 +31,5 @@
 # OSX folder metadata
 .DS_Store
 tools/ucd-cache/
+tools/bench-cache/
+tools/bench-results/*.log

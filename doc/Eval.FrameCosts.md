@@ -294,22 +294,66 @@ call for it, in a separate stage of work.
 
 ## Results
 
-Not yet taken. The results are added in an update of this document, with
-the revision measured, as tables of each stage's median and 95th percentile
-for each workload, size, and driver; the predicted damage and the measured
-area scaling; the scrolls found; the buffer ages reported; and the idle
-costs.
+The measurements are recorded in the Log of the frame-cost measurement
+(LEXTER-DRAFT-frame-costs-log), with the instruments, the tool, and the
+runs; its data are kept in tools/bench-results/, and
+tools/bench-tables.lisp prints every table from them. The Shared Scenario
+was run as that Log's LEXTER-DRAFT-frame-costs-log-D1 and
+LEXTER-DRAFT-frame-costs-log-D2 adjust it: the large size is the steward's
+screen, 1920 by 1200; the runs are trimmed; and W4 and W5's text is paced
+by the tool for the scrolls (LEXTER-DRAFT-frame-costs-log-D11), since cat
+gives Lexter a stream it parses whole in one tick.
+
+Table: The measurements that decide the options, at the large size; medians.
+
+| Measure | NVIDIA, compositor on | NVIDIA, compositor off | llvmpipe |
+|---|---|---|---|
+| GPU's time for the grid, typing | 0.12 ms | 0.41 ms | — (its queries do not measure it) |
+| Drawing a frame, by the wall clock | — | — | 10.2 ms, and 8.3 ms of swap |
+| The grid through a scissor of one row, of all | 0.05 of 0.08 ms (GPU) | 0.05 of 0.13 ms (GPU) | 6.1 of 19.3 ms (wall) |
+| The offscreen target's blit | 0.04 ms | 0.05 ms | 2.2 ms (query), 3.8 ms (wall) |
+| CPU's time for a full screen (W6): parsing, flushing | 6.1, 3.6 ms | 6.1, 3.6 ms | 6.2, 3.6 ms |
+| Typing latency, swap interval the driver's / 0 | 15.6 / 2.3 ms | 15.6 / 2.3 ms | 21.0 ms |
+| Parsing, W4 / W5 | 1.54 / 2.81 MB/s | 1.54 / 2.88 MB/s | 1.59 / 2.83 MB/s |
+| Frames drawn while a 20 MB stream arrives | 0 | 0 | 0 |
+| Idle: wake-ups a second, CPU | 930, 2% | 930, 2% | 890, 30% |
+| Buffer age | 1 | 2 | not offered |
+
+Scrolling by copying pixels draws about 2 rows a frame where partial redraw
+draws them all, when text moves a line a frame; at a screen a frame, or at
+the rate Lexter parses, it draws as many rows as partial redraw.
+
+
 
 ## Synthesis
 
-Not yet written; it waits for the Results. It will weigh each option
-against the Rubric and recommend one of these to the steward:
+Partial redraw on a persistent target saves, on the NVIDIA driver, the
+GPU's 0.1 to 1 ms of a 16.7 ms frame (G1), less a blit of 0.04 ms, and
+nothing of the CPU's time (G2), latency (G5), or throughput (G4). Against
+that it brings every case of G8: the first frame, resizing, workspace
+switches, palette and swatch-store changes, and an image that must equal a
+full redraw's after every frame (G6). On llvmpipe it would save up to 13 ms
+of a 19 ms frame, less a 2 to 4 ms blit; llvmpipe stands for a slow GPU, and
+no slow GPU Lexter runs on has been measured.
 
-- Phase 6 as planned, on a persistent target;
-- Phase 6 by buffer age, or with buffer age as an option over the target;
-- scrolling by copying pixels, with or without the rest of Phase 6;
-- none of them, if G1 is small beside G2 and the frame's interval;
+Partial redraw by buffer age saves the same without the blit where the
+driver offers it, as NVIDIA's does with ages of 1 and 2, and is not offered
+on llvmpipe under Xvfb (G7); it adds the bindings of GLX and EGL to G8.
 
-and whether frame pacing and idle waiting come first. The roadmap that
-follows the measurement is the steward's: Later Formats next, and Phase 6
-and Phase 7 considered after them.
+Scrolling by copying pixels saves only when text moves a line or so a
+frame, and only GPU time, which on NVIDIA is negligible.
+
+Frame pacing and idle waiting bear on every driver. A stream is parsed
+whole in one tick and drawn in no frame until it ends (G4); the swap's wait
+for vertical blank, 13.3 ms of each frame, holds the one dispatcher loop
+that serves every window (G5); with the swap interval at 0, four frames in
+five are never seen; and the dispatcher wakes 930 times a second at idle
+(G3).
+
+Recommendation. None of the three redraw options now: Phase 6 is
+deferred until a target whose GPU is slow, such as a Raspberry Pi driving a
+small screen, is measured with tools/bench-frames.lisp; the damage it
+would draw by is already kept (LEXTER-D113, LEXTER-D145). Frame pacing and
+idle waiting come first, as their own plan. The measurement also found two
+faults outside its scope, a compositor never collected and a resize lost,
+which are repaired as their own changes.

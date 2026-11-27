@@ -46,6 +46,7 @@ Table: Documents in the LEXTER namespace.
 | [LEXTER-0034](Eval.FrameCosts.md) | Frame Costs: Trade-off Evaluation | Eval (tradeoff) | project | Accepted | — |
 | [LEXTER-0035](Plan.XtermReference.md) | The xterm Reference: Development Plan | Plan | component | Accepted | test-rig |
 | [LEXTER-DRAFT-cell-field-format](Survey.CellFieldFormat.md) | Cell Field Format: Survey | Survey | component | Deprecated | renderer |
+| [LEXTER-DRAFT-compositor-repairs](Log.CompositorRepairs.md) | Compositor Repairs: Development Log | Log | component | Draft | panes |
 | [LEXTER-DRAFT-data-structures-1e](Spec.DataStructures1e.md) | Data Structures, First Edition: Specification | Spec | project | Deprecated | — |
 | [LEXTER-DRAFT-frame-costs-log](Log.FrameCosts.md) | Frame Costs: Development Log | Log | project | Draft | — |
 | [LEXTER-DRAFT-mouse-reporting](Log.MouseReporting.md) | Mouse Reporting: Development Log | Log | component | Draft | vt |
@@ -283,6 +284,8 @@ Table: Decision, open-question, and memo records in the LEXTER namespace.
 | [LEXTER-D227](Plan.XtermReference.md#lexter-d227--deliberate-differences-are-reported-and-kept-on-a-list-of-their-own) | Decision | Deliberate differences are reported, and kept on a list of their own | Accepted | LEXTER-0035 |
 | [LEXTER-D228](Plan.XtermReference.md#lexter-d228--the-cursors-position-comes-from-a-cursor-position-report) | Decision | The cursor's position comes from a cursor position report | Accepted | LEXTER-0035 |
 | [LEXTER-D229](Plan.XtermReference.md#lexter-d229--the-parser-and-the-comparison-are-in-the-rigs-system-and-the-tool-drives-xterm) | Decision | The parser and the comparison are in the rig's system, and the tool drives xterm | Accepted | LEXTER-0035 |
+| [LEXTER-DRAFT-compositor-repairs-D1](Log.CompositorRepairs.md#lexter-draft-compositor-repairs-d1--the-glfw-callbacks-are-defined-once-and-find-their-compositor-by-its-window) | Decision | The GLFW callbacks are defined once, and find their compositor by its window | Proposed | LEXTER-DRAFT-compositor-repairs |
+| [LEXTER-DRAFT-compositor-repairs-D2](Log.CompositorRepairs.md#lexter-draft-compositor-repairs-d2--a-framebuffers-size-is-compared-with-the-size-the-compositor-will-have) | Decision | A framebuffer's size is compared with the size the compositor will have | Proposed | LEXTER-DRAFT-compositor-repairs |
 | [LEXTER-DRAFT-frame-costs-log-D1](Log.FrameCosts.md#lexter-draft-frame-costs-log-d1--the-large-size-is-a-window-of-1920-by-1200) | Decision | The large size is a window of 1920 by 1200 | Proposed | LEXTER-DRAFT-frame-costs-log |
 | [LEXTER-DRAFT-frame-costs-log-D2](Log.FrameCosts.md#lexter-draft-frame-costs-log-d2--the-runs-are-trimmed-and-each-is-limited-in-time) | Decision | The runs are trimmed, and each is limited in time | Proposed | LEXTER-DRAFT-frame-costs-log |
 | [LEXTER-DRAFT-frame-costs-log-D3](Log.FrameCosts.md#lexter-draft-frame-costs-log-d3--the-tools-workloads-reach-the-terminal-through-a-pipe-and-the-pty) | Decision | The tool's workloads reach the terminal through a pipe and the PTY | Proposed | LEXTER-DRAFT-frame-costs-log |

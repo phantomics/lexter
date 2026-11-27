@@ -13,8 +13,9 @@ approved-by:   Andrew Sengul
 reviewed:      2026-11-26
 provenance:
   assistant:   opencode
-  session:     "Phase 6's efficiency, the measurement step, and an xterm reference (2026-11-24 to 2026-11-26)"
+  session:     "Phase 6's efficiency, the measurement step, and an xterm reference (2026-11-24 to 2026-11-26); the measurement's results and departures (2026-11-27)"
 relates-to:
+  - LEXTER-DRAFT-frame-costs-log
   - LEXTER-0017
   - LEXTER-0016
   - LEXTER-0013
@@ -150,6 +151,16 @@ not made while measuring.
 Every option is judged against the same runs: each workload, at each size,
 on each driver, with the swap interval set to 0 and to 1 by the tool, and
 once with it left to the driver.
+
+The scenario below is as it was planned. The runs departed from it as the
+Log of the measurement (LEXTER-DRAFT-frame-costs-log) records: the large
+size was the steward's screen, 1920 by 1200, 240 by 75 cells, and 120 by 37
+at scale 2 (LEXTER-DRAFT-frame-costs-log-D1,
+LEXTER-DRAFT-frame-costs-log-D10); the runs were trimmed, the idle
+workloads at the large size only and the swap interval varied on NVIDIA
+only (LEXTER-DRAFT-frame-costs-log-D2); and the text of W4 and W5 was paced
+by the tool for the measurement of scrolls
+(LEXTER-DRAFT-frame-costs-log-D11).
 
 Table: The workloads.
 

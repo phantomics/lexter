@@ -24,6 +24,7 @@ decisions:
   - LEXTER-DRAFT-frame-pacing-log-D8
   - LEXTER-DRAFT-frame-pacing-log-D9
   - LEXTER-DRAFT-frame-pacing-log-D10
+  - LEXTER-DRAFT-frame-pacing-log-D11
 ---
 
 # Frame Pacing and Idle Waiting: Development Log
@@ -357,20 +358,28 @@ compositor without a window paces by 60 Hz.
 
 - **`src/panes/protocol.lisp`**, **`src/panes/vt-pane.lisp`**, and
   **`src/tn3270-pane/tn3270-pane.lisp`:** `pane-process-output` with its
-  keys and second value (LEXTER-DRAFT-frame-pacing-log-D5).
+  keys and second value (`src/panes/protocol.lisp:pane-process-output@788dc5d`,
+  and its methods in `src/panes/vt-pane.lisp@788dc5d` and
+  `src/tn3270-pane/tn3270-pane.lisp@788dc5d`;
+  LEXTER-DRAFT-frame-pacing-log-D5).
 - **`src/panes/profile.lisp`:** the settings `frame-rate` and
-  `drawing-share`.
+  `drawing-share`, in `src/panes/profile.lisp:pane-profile@788dc5d`.
 - **`src/panes/compositor.lisp`:** the compositor's `monitor-refresh`,
   `last-frame`, `last-frame-cost`, `frame-pending`, `clock-moved`, and
-  `output-waiting`; `frame-interval-ns`, `compositor-frame-interval-ns`,
-  `compositor-next-frame-ns`, `compositor-frame-due-p`,
-  `compositor-read-deadline`, `%read-output`, `%note-frame-changes`, and
-  `%note-frame-drawn`; and `gui-tick`, which reads within the budget,
-  keeps what changed until a frame is due, and only then flushes, builds the
-  overlay list, and draws, recording the frame's drawing time.
+  `output-waiting`; `src/panes/compositor.lisp:frame-interval-ns@788dc5d`,
+  `src/panes/compositor.lisp:compositor-frame-interval-ns@788dc5d`,
+  `src/panes/compositor.lisp:compositor-next-frame-ns@788dc5d`,
+  `src/panes/compositor.lisp:compositor-frame-due-p@788dc5d`,
+  `src/panes/compositor.lisp:compositor-read-deadline@788dc5d`,
+  `src/panes/compositor.lisp:%read-output@788dc5d`,
+  `src/panes/compositor.lisp:%note-frame-changes@788dc5d`, and
+  `src/panes/compositor.lisp:%note-frame-drawn@788dc5d`; and
+  `src/panes/compositor.lisp:gui-tick@788dc5d`, which reads within the
+  budget, keeps what changed until a frame is due, and only then flushes,
+  builds the overlay list, and draws, recording the frame's drawing time.
 - **`src/panes/packages.lisp`:** the settings' readers and writers.
-- **`tools/bench-frames.lisp`:** `latencies` as
-  LEXTER-DRAFT-frame-pacing-log-D8 measures.
+- **`tools/bench-frames.lisp`:** `tools/bench-frames.lisp:latencies@788dc5d`
+  as LEXTER-DRAFT-frame-pacing-log-D8 measures.
 
 ### Tests
 
@@ -490,7 +499,7 @@ Table: Files added or changed by Phase 1.
   LEXTER-DRAFT-frame-pacing-O2 and LEXTER-DRAFT-frame-pacing-O5 settled;
   and Goal 1's last tenth of throughput, which the dispatcher's sleep takes.
 - **Code references** to the code this phase adds, pinned to the commit that
-  holds it.
+  holds it. Done: they are pinned to `788dc5d`.
 
 ## Update 2026-11-28 — The gate: one window with vertical sync
 
@@ -555,8 +564,37 @@ What the measurement shows:
   hides a tear's line; the observation does not show that windows at 0 do
   not tear.
 
+### LEXTER-DRAFT-frame-pacing-log-D11 — Tearing is judged by eye, by a bar that moves steadily
+
+**Status:** Proposed
+
+**Context:** W6's screens of random words hide a tear's line, and the tool
+cannot see the screen.
+
+**Decision:** A workload of the tool's own, W7, draws a vertical bar of four
+full blocks, as tall as the window, three cells further right at each frame,
+written as W6's screens are, a frame once the last is drawn; the steward
+watched it, with the desktop's compositor off, in a window of 1600 by 960
+pixels, for 20 seconds with the swap interval at 0 and then 20 at 1.
+
+**Alternatives:**
+- Tearing found by reading the screen back. Not possible from the
+  application: what it can read is its own buffer, before the swap.
+
+### The Test of Tearing
+
+Both runs drew 58 frames a second, their latency 16 ms at the median; the
+swap took 0.03 ms at its median at 0, and 0.04 ms at 1, its 95th percentile
+1.2 ms (`tools/bench-results/tearing-compositor-off.sexp`). The steward saw,
+at 0, tearing in about one bar in five; at 1, one tear and a few faint
+flickers. Frames paced by Lexter's clock, at 60 a second, drift against a
+display that refreshes at 59.95, so that a swap at 0 lands at any line of
+the display's scan.
+
 ### Outstanding Work
 
-- **A test of tearing** with an edge that moves steadily, should
-  LEXTER-DRAFT-frame-pacing-O1 rest on whether windows at 0 tear.
-- **LEXTER-DRAFT-frame-pacing-O1,** the steward's to settle.
+- **A test of tearing,** with an edge that moves steadily. Done
+  (LEXTER-DRAFT-frame-pacing-log-D11).
+- **LEXTER-DRAFT-frame-pacing-O1,** the steward's to settle. Done: settled
+  on 2026-11-28, a setting, `sync-to-monitor`, by default the swap interval
+  0 where a desktop compositor runs and 1 where none does, built in Phase 3.

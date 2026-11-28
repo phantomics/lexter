@@ -309,6 +309,19 @@ each frame, holding the loop. Three ways, each measurable after Phase 1:
 The first may suffice where a desktop compositor runs, which is the common
 case; the second is the one that holds without one.
 
+**Resolution:** 2026-11-28 — accepted, recorded at the steward's direction,
+from the measurements of Phase 1 and the gate
+([LEXTER-DRAFT-frame-pacing-log](Log.FramePacing.md)): no parsing threads,
+and no swap in a thread of its own. Paced frames already keep the swap's
+wait out of the loop for one window, whatever the swap interval, and no
+measured goal needs threads. Each window's swap interval follows a setting
+of the profile, `sync-to-monitor`, `:auto` by default: 0 where a desktop
+compositor runs, which presents frames whole, so that every window draws at
+the refresh rate; and 1 where none runs, since frames at 0 tear there, at
+the cost of several busy windows sharing the refresh. On X11 a compositor is
+known by the owner of the selection `_NET_WM_CM_S0`. The setting may also
+force the swap interval to 1 or to 0.
+
 ### LEXTER-DRAFT-frame-pacing-O2 — How does output arriving wake a waiting dispatcher?
 
 GLFW's wait ends on a window's event, its timeout, or `glfwPostEmptyEvent`
@@ -327,6 +340,8 @@ from any thread; it cannot wait on a PTY's or a socket's descriptor. Ways:
 
 If LEXTER-DRAFT-frame-pacing-O1 is answered with parsing threads, the
 parsing thread wakes the dispatcher itself, and this question goes with it.
+It was not (LEXTER-DRAFT-frame-pacing-O1, Resolution), so the question
+stands for Phase 2.
 
 ### LEXTER-DRAFT-frame-pacing-O3 — How large is the budget, and is a small write drawn at once?
 
@@ -401,6 +416,7 @@ wrapping what it sends. ORIGIN's repository would decide the first.
    dispatchers, with LEXTER-DRAFT-frame-pacing-O2 and
    LEXTER-DRAFT-frame-pacing-O5 settled, the second with Origin's steward.
    A Log records the phase.
-5. **Phase 3: the swap,** as LEXTER-DRAFT-frame-pacing-O1 is answered: a
-   setting of the profile for the swap interval, or parsing threads. A Log
-   records the phase, with the goals measured in full.
+5. **Phase 3: the swap,** as LEXTER-DRAFT-frame-pacing-O1 is answered: the
+   setting `sync-to-monitor`, the swap interval chosen by whether a desktop
+   compositor runs. A Log records the phase, with the goals measured in
+   full.

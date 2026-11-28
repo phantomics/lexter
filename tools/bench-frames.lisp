@@ -35,6 +35,9 @@
 ;;;;   w4  cat of a generated file of 20 MB of plain text.
 ;;;;   w5  cat of a generated file of 20 MB with SGR colours in most words.
 ;;;;   w6  Full screens drawn by cursor addressing, one for each frame.
+;;;;   w7  A vertical bar, four cells wide and as tall as the window, moving
+;;;;       three cells a frame, for the eye to judge tearing by: a tear shows
+;;;;       as a step in the bar's edge (LEXTER-DRAFT-frame-pacing-log).
 ;;;;
 ;;;; The tool writes w2, w3, and w6 to a named pipe that cat reads in the
 ;;;; terminal, so that they reach Lexter through the PTY
@@ -93,7 +96,12 @@
   "Each size: its name, columns, rows, and pixel scale. The large size is
    the steward's screen, 1920 by 1200 (LEXTER-DRAFT-frame-costs-log-D1).")
 
-(defparameter *workloads* '(:w1 :w2 :w3 :w4 :w5 :w6))
+(defparameter *workloads* '(:w1 :w2 :w3 :w4 :w5 :w6)
+  "The workloads of the Shared Scenario. W7, the test of tearing, is run by
+   name.")
+
+(defparameter *bar-frames* 1200
+  "The frames W7 draws, 20 seconds at 60 a second.")
 
 (defparameter *seed* 34
   "The seed of every generated file and stream.")
@@ -209,6 +217,23 @@
                     :do (push (octets (string char)) items))
               (push (octets " ") items))
     (coerce (subseq (nreverse items) 0 *typed-characters*) 'vector)))
+
+(defun moving-bar (cols rows)
+  "W7's items: *BAR-FRAMES* frames, each erasing every row and drawing a bar
+   of four full blocks in it, three cells right of the last frame's, wrapping
+   at the window's edge; the first hides the cursor."
+  (coerce
+   (loop :for frame :below *bar-frames*
+         :for column := (mod (* 3 frame) (- cols 4))
+         :collect (octets
+                   (with-output-to-string (out)
+                     (when (zerop frame) (esc out "?25l"))
+                     (dotimes (row rows)
+                       (esc out (1+ row) ";1H")
+                       (esc out "2K")
+                       (esc out (1+ row) ";" (1+ column) "H")
+                       (write-string (make-string 4 :initial-element (code-char #x2588)) out)))))
+   'vector))
 
 (defun full-screens (cols rows)
   "W6's items: *SCREENS* screens of COLS by ROWS, each drawn row by row by
@@ -591,7 +616,7 @@
   (multiple-value-bind (command args)
       (ecase workload
         (:w1 (values "/bin/sh" '("-i")))
-        ((:w2 :w3 :w6) (values "cat" (list (namestring pipe))))
+        ((:w2 :w3 :w6 :w7) (values "cat" (list (namestring pipe))))
         ((:w4 :w5) (values "/bin/sh"
                            (list "-c" "read go < \"$2\"; cat \"$0\"; : > \"$1\"; exec sleep 1000000"
                                  (namestring (stream-file workload)) (namestring done-file)
@@ -618,11 +643,12 @@
                                                 :deadline deadline)))
              (setf (slot-value feeder 'pending) (blinking-text))
              feeder))
-      ((:w3 :w6) (make-instance 'feeder :kind :items :stats stats :stop stop :fd fd
-                                        :items (if (eq workload :w3)
-                                                   (typed-characters)
-                                                   (full-screens cols rows))
-                                        :deadline deadline))
+      ((:w3 :w6 :w7) (make-instance 'feeder :kind :items :stats stats :stop stop :fd fd
+                                            :items (case workload
+                                                     (:w3 (typed-characters))
+                                                     (:w6 (full-screens cols rows))
+                                                     (:w7 (moving-bar cols rows)))
+                                            :deadline deadline))
       ((:w4 :w5) (let ((feeder (make-instance 'feeder :kind :stream :stats stats :stop stop
                                                       :fd fd :done-file done-file
                                                       :deadline deadline)))

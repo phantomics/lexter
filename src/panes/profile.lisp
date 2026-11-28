@@ -173,6 +173,8 @@ Writers check the value against the setting's type."
                          :documentation "Seconds a blinking cursor blinks after activity before it rests; 0 blinks for ever.")
    (frame-rate         :type (or null (real (0))) :default nil
                        :documentation "Frames a second at most, which may lower the display's refresh rate but never raise it; NIL for the display's (LEXTER-DRAFT-frame-pacing-O4).")
+   (sync-to-monitor    :type (member :auto t nil) :default :auto
+                       :documentation "Whether frames wait for vertical blank: T always, NIL never, and :AUTO where no desktop compositor presents windows, where frames that did not wait would tear (LEXTER-DRAFT-frame-pacing-O1).")
    (drawing-share      :type (real (0) 1) :default 1/10
                        :documentation "While output is still waiting, the share of a window's time its frames may take: a frame is due no sooner than the last frame's drawing time divided by it, so that a stream keeps most of its rate of parsing (LEXTER-DRAFT-frame-pacing-log).")))
 

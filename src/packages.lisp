@@ -538,7 +538,8 @@
            #:gui-destroy
            #:gui-window
            #:gui-alive-p
-           #:run-gui-loop))
+           #:run-gui-loop
+           #:desktop-compositing-p))
 
 (defpackage #:lexter/demo
   (:use #:cl #:lexter/pcf #:lexter/atlas #:lexter/grid #:lexter/renderer #:lexter/surface)

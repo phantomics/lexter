@@ -132,7 +132,13 @@
   ;; and whether output was still waiting when the last tick stopped reading:
   ;; while it is, frames are spaced by their cost (DRAWING-SHARE)
   (last-frame-cost 0 :type fixnum)
-  (output-waiting nil :type boolean))
+  (output-waiting nil :type boolean)
+  ;; The swap interval applied to the window, NIL before one is; and whether
+  ;; a desktop compositor presented windows when last asked, and when that
+  ;; was (LEXTER-DRAFT-frame-pacing-O1)
+  (swap-interval nil :type (or null (integer 0 1)))
+  (compositing nil :type boolean)
+  (compositing-checked nil :type (or null fixnum)))
 
 (defmethod own-profile ((comp compositor))
   (compositor-profile comp))
@@ -699,6 +705,51 @@
         (compositor-clock-moved comp) nil))
 
 ;;; --------------------------------------------------------------------------
+;;; Vertical sync (LEXTER-DRAFT-frame-pacing-O1)
+;;; --------------------------------------------------------------------------
+;;;
+;;; A window's frames wait for vertical blank as the setting SYNC-TO-MONITOR
+;;; says: always, never, or, by default, where no desktop compositor presents
+;;; windows, since there frames that do not wait tear. Paced frames do not
+;;; hold the loop in the swap either way (LEXTER-DRAFT-frame-pacing-log). A
+;;; compositor may be switched on or off while a terminal runs, so whether
+;;; one runs is asked again every few seconds.
+
+(defconstant +compositing-check-ns+ 2000000000
+  "How long the answer to whether a desktop compositor runs is kept.")
+
+(defun swap-interval-for (setting compositing)
+  "The swap interval for the SYNC-TO-MONITOR SETTING, T, NIL, or :AUTO, while
+   a desktop compositor runs or not, as COMPOSITING says: 1 to wait for
+   vertical blank, 0 not to."
+  (ecase setting
+    ((t) 1)
+    ((nil) 0)
+    (:auto (if compositing 0 1))))
+
+(defun %compositing-p (comp now)
+  "Whether a desktop compositor runs, as COMP last found within
+   +COMPOSITING-CHECK-NS+ of NOW, or asks again."
+  (let ((checked (compositor-compositing-checked comp)))
+    (when (or (null checked) (>= (- now checked) +compositing-check-ns+))
+      (setf (compositor-compositing comp) (and (desktop-compositing-p) t)
+            (compositor-compositing-checked comp) now))
+    (compositor-compositing comp)))
+
+(defun compositor-wanted-swap-interval (comp now)
+  "The swap interval COMP's setting SYNC-TO-MONITOR asks for at NOW."
+  (let ((setting (%compositor-setting comp 'sync-to-monitor)))
+    (swap-interval-for setting (and (eq setting :auto) (%compositing-p comp now)))))
+
+(defun %apply-swap-interval (comp now)
+  "Give COMP's window, whose context is current, the swap interval its
+   setting asks for, when it has not got it."
+  (let ((wanted (compositor-wanted-swap-interval comp now)))
+    (unless (eql wanted (compositor-swap-interval comp))
+      (glfw:swap-interval wanted)
+      (setf (compositor-swap-interval comp) wanted))))
+
+;;; --------------------------------------------------------------------------
 ;;; Main loop
 ;;; --------------------------------------------------------------------------
 
@@ -772,6 +823,9 @@
                  (let ((draw (or needs-render (%overlays-changed-p comp))))
                    (when stats (lexter/frame-stats:mark-stage stats :overlays))
                    (when draw
+                     ;; 5d. The swap interval its setting asks for
+                     ;; (LEXTER-DRAFT-frame-pacing-O1)
+                     (%apply-swap-interval comp now)
                      ;; 6. Render, in the blink phase of the cursor's clock
                      ;; (LEXTER-D94), with the overlay list over the grid
                      (lexter/renderer:render-frame (compositor-renderer comp)
@@ -966,6 +1020,9 @@ new context current, so the atlas/renderer GL objects belong to it."
                 ;; The display's rate, which frames are paced by
                 ;; (LEXTER-DRAFT-frame-pacing-O4)
                 (compositor-monitor-refresh comp) (%primary-monitor-refresh))
+          ;; Whether frames wait for vertical blank, from the first
+          ;; (LEXTER-DRAFT-frame-pacing-O1)
+          (%apply-swap-interval comp (lexter/frame-stats:now-ns))
           ;; The window's events reach this compositor through the callbacks
           ;; defined once for every compositor's window
           (register-compositor-window comp win)

@@ -170,3 +170,43 @@ it."
     (lexter/panes::%note-frame-drawn comp 1020000000)
     (is-false (lexter/panes::compositor-frame-pending comp))
     (is-false (lexter/panes::compositor-clock-moved comp))))
+
+;;; ------------------------------------------------------------
+;;; Vertical sync  (LEXTER-DRAFT-frame-pacing-O1)
+;;; ------------------------------------------------------------
+
+(def-test frames-wait-for-vertical-blank-where-no-compositor-presents-them ()
+  "LEXTER-DRAFT-frame-pacing-O1: the setting sync-to-monitor gives a swap
+interval of 1, waiting for vertical blank, when T; of 0 when NIL; and, when
+:AUTO, 1 where no desktop compositor runs, since frames that do not wait
+tear there, and 0 where one does."
+  (is (= 1 (lexter/panes::swap-interval-for t nil)))
+  (is (= 1 (lexter/panes::swap-interval-for t t)))
+  (is (= 0 (lexter/panes::swap-interval-for nil nil)))
+  (is (= 0 (lexter/panes::swap-interval-for nil t)))
+  (is (= 1 (lexter/panes::swap-interval-for :auto nil)))
+  (is (= 0 (lexter/panes::swap-interval-for :auto t))))
+
+(def-test a-compositor-s-sync-setting-gives-its-swap-interval ()
+  "LEXTER-DRAFT-frame-pacing-O1: a compositor's sync-to-monitor setting,
+:AUTO by default, gives the swap interval it wants; :AUTO follows whether a
+desktop compositor was found to run."
+  (let ((comp (make-test-compositor)))
+    (is (eq :auto (lexter/panes::%compositor-setting comp 'lexter/panes:sync-to-monitor)))
+    (setf (lexter/panes::compositor-compositing comp) t
+          (lexter/panes::compositor-compositing-checked comp) 1000000000)
+    (is (= 0 (lexter/panes::compositor-wanted-swap-interval comp 1000000000)))
+    (setf (lexter/panes:compositor-sync-to-monitor comp) t)
+    (is (= 1 (lexter/panes::compositor-wanted-swap-interval comp 1000000000)))
+    (setf (lexter/panes:compositor-sync-to-monitor comp) nil)
+    (is (= 0 (lexter/panes::compositor-wanted-swap-interval comp 1000000000)))))
+
+(def-test whether-a-compositor-runs-is-kept-for-two-seconds ()
+  "LEXTER-DRAFT-frame-pacing-O1: whether a desktop compositor runs is asked
+again only after two seconds, so that a frame does not ask the display
+server, and a compositor switched on or off is followed within them."
+  (let ((comp (make-test-compositor)))
+    (setf (lexter/panes::compositor-compositing comp) nil
+          (lexter/panes::compositor-compositing-checked comp) 1000000000)
+    (is (= 1 (lexter/panes::compositor-wanted-swap-interval comp (+ 1000000000 1999999999))))
+    (is (= 1000000000 (lexter/panes::compositor-compositing-checked comp)))))

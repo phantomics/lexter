@@ -79,6 +79,12 @@
    #:workspace-frame-rate
    #:compositor-frame-rate
    #:profile-frame-rate
+   #:sync-to-monitor
+   #:pane-sync-to-monitor
+   #:workspace-sync-to-monitor
+   #:compositor-sync-to-monitor
+   #:profile-sync-to-monitor
+   #:compositor-swap-interval
    #:drawing-share
    #:pane-drawing-share
    #:workspace-drawing-share

@@ -53,6 +53,34 @@
    "Return true if OBJECT still has a live window/session."))
 
 ;;; --------------------------------------------------------------------------
+;;; The desktop's compositor (LEXTER-DRAFT-frame-pacing-O1)
+;;; --------------------------------------------------------------------------
+
+(defun desktop-compositing-p ()
+  "True when a desktop compositor presents windows, so that a frame drawn
+   without waiting for vertical blank does not tear. On X11, when the
+   selection _NET_WM_CM_S<screen> has an owner, as a compositing manager
+   takes it; on the other platforms GLFW runs on, Wayland, macOS, and
+   Windows, whose desktops always composite, true. GLFW must be
+   initialized."
+  (let ((get-display (cffi:foreign-symbol-pointer "glfwGetX11Display")))
+    (if (or (null get-display)
+            (null (cffi:foreign-symbol-pointer "XGetSelectionOwner")))
+        t
+        (let ((display (cffi:foreign-funcall-pointer get-display () :pointer)))
+          (if (cffi:null-pointer-p display)
+              t
+              (let* ((screen (cffi:foreign-funcall "XDefaultScreen" :pointer display :int))
+                     (atom (cffi:foreign-funcall "XInternAtom"
+                                                 :pointer display
+                                                 :string (format nil "_NET_WM_CM_S~d" screen)
+                                                 :int 0
+                                                 :unsigned-long)))
+                (/= 0 (cffi:foreign-funcall "XGetSelectionOwner"
+                                            :pointer display :unsigned-long atom
+                                            :unsigned-long))))))))
+
+;;; --------------------------------------------------------------------------
 ;;; Dispatcher
 ;;; --------------------------------------------------------------------------
 

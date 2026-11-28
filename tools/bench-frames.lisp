@@ -344,11 +344,14 @@
                width height cols rows)))))
 
 (defun set-swap-interval (term swap)
-  "Set the swap interval of TERM's window to SWAP, 0 or 1, or leave it to
-   the driver for :DRIVER."
-  (unless (eq swap :driver)
-    (glfw:make-context-current (term:unix-terminal-window term))
-    (glfw:swap-interval swap)))
+  "Make TERM's frames wait for vertical blank, for SWAP 1, or not, for 0,
+   through its compositor's setting SYNC-TO-MONITOR, T or NIL, which Lexter
+   applies (LEXTER-DRAFT-frame-pacing-O1); :AUTO, or :DRIVER as the runs
+   before Lexter chose named it, leaves Lexter's own choice."
+  (let ((comp (term:unix-terminal-compositor term)))
+    (case swap
+      (0 (setf (panes:compositor-sync-to-monitor comp) nil))
+      (1 (setf (panes:compositor-sync-to-monitor comp) t)))))
 
 ;;; --------------------------------------------------------------------------
 ;;; What each run records of its setting
@@ -396,6 +399,7 @@
     (list :size size :cols cols :rows rows :scale scale
           :window (glfw:get-framebuffer-size (term:unix-terminal-window term))
           :swap swap :desktop-compositor desktop
+          :swap-interval (panes:compositor-swap-interval (term:unix-terminal-compositor term))
           :renderer (gl:get-string :renderer) :gl-version (gl:get-string :version)
           :refresh (refresh-rate) :revision (revision)
           :date (multiple-value-bind (s m h d mo y) (get-decoded-time)
@@ -663,7 +667,7 @@
    before it collected."
   (sb-ext:gc :full t))
 
-(defmacro with-run ((term comp workload size &key (swap :driver) pipe-fd (x 0)) &body body)
+(defmacro with-run ((term comp workload size &key (swap :auto) pipe-fd (x 0)) &body body)
   "Run BODY with TERM bound to an initialized terminal for WORKLOAD at SIZE,
    placed X pixels right of the work area's corner, its swap interval SWAP,
    and COMP to its compositor; PIPE-FD to the pipe's descriptor; and release
@@ -787,7 +791,7 @@
      (when (member (feeder-kind feeder) '(:items :typist))
        (list :latency (ms-summary (latencies stats (feeder-write-times feeder))))))))
 
-(defun run-workload (workload size &key (swap :driver) (limit *default-limit*) desktop out)
+(defun run-workload (workload size &key (swap :auto) (limit *default-limit*) desktop out)
   "Run WORKLOAD at SIZE, its swap interval SWAP, stopping after LIMIT seconds
    at most; print what it measured, append it to the file OUT when given,
    and return it as a plist."
@@ -833,7 +837,7 @@
 ;;; first window's workload decides when the run ends; the second's runs
 ;;; until then, or until its own end.
 
-(defun run-pair (workload-a workload-b &key (swap :driver) (limit *default-limit*) desktop out)
+(defun run-pair (workload-a workload-b &key (swap :auto) (limit *default-limit*) desktop out)
   "Run WORKLOAD-A in one window and WORKLOAD-B in another, side by side, in
    one dispatcher loop, both with the swap interval SWAP, or, when SWAP is a
    list of two, each with its own, until WORKLOAD-A is done or LIMIT seconds
@@ -908,9 +912,10 @@
   "The runs by which the frame-pacing plan measures each phase, before and
    after (LEXTER-DRAFT-frame-pacing-D4), for the driver and desktop at hand:
    *PACING-WORKLOADS* at the large size, and *PACING-PAIRS*, with the swap
-   interval the driver's and, but on llvmpipe, 0."
+   interval Lexter chooses (LEXTER-DRAFT-frame-pacing-O1) and, but on
+   llvmpipe, 0. Before Phase 3 of the plan, the first was the driver's."
   (let* ((llvmpipe (search "llvmpipe" (probe-renderer)))
-         (swaps (if llvmpipe '(:driver) '(:driver 0)))
+         (swaps (if llvmpipe '(:auto) '(:auto 0)))
          (desktop (or desktop (desktop-compositor))))
     (format t "~&Pacing set: ~:[a hardware driver~;llvmpipe~], swap ~{~(~a~)~^, ~}, desktop compositor ~(~a~)~%"
             llvmpipe swaps desktop)
@@ -1119,7 +1124,7 @@
                                                   :items (stream-chunks workload rate
                                                                         (panes:compositor-rows comp))
                                                   :deadline (+ (fs:now-ns) (round (* limit 1d9)))))
-                   (setting (setting term size :driver (or desktop (desktop-compositor))))
+                   (setting (setting term size :auto (or desktop (desktop-compositor))))
                    (old nil) (entering '()) (predicted '())
                    (observer
                      (make-instance
@@ -1177,7 +1182,7 @@
                          +glx-back-buffer-age+ value)
     (cffi:mem-ref value :unsigned-int)))
 
-(defun run-buffer-age (size &key (swap :driver) (limit 60) desktop out)
+(defun run-buffer-age (size &key (swap :auto) (limit 60) desktop out)
   "Type w3's characters at SIZE, and after each frame's swap query the age
    of the back buffer; report whether GLX_EXT_buffer_age is offered and the
    ages it reported."
@@ -1213,14 +1218,14 @@
 
 (defun run-matrix (&key (limit *default-limit*) desktop out)
   "Every run and mode of the trimmed Shared Scenario for the driver and
-   desktop at hand: on llvmpipe, the swap interval left to the driver, and
-   elsewhere each of the driver's, 0, and 1; the idle workloads at the large
+   desktop at hand: on llvmpipe, the swap interval Lexter chooses, and
+   elsewhere each of Lexter's choice, 0, and 1; the idle workloads at the large
    size only (LEXTER-DRAFT-frame-costs-log-D2); then the area at every size,
    the scrolls of w4's and w5's text at every size, a line and a screen a
    frame, and as many bytes a frame as the run of that workload at that size
    parsed in a refresh; and the buffer age at the large size."
   (let* ((llvmpipe (search "llvmpipe" (probe-renderer)))
-         (swaps (if llvmpipe '(:driver) '(:driver 0 1)))
+         (swaps (if llvmpipe '(:auto) '(:auto 0 1)))
          (desktop (or desktop (desktop-compositor))))
     (format t "~&Matrix: ~:[a hardware driver~;llvmpipe~], swap ~{~(~a~)~^, ~}, desktop compositor ~(~a~)~%"
             llvmpipe swaps desktop)
@@ -1232,7 +1237,7 @@
           (dolist (size (mapcar #'first *sizes*))
             (let ((result (run-workload workload size :swap swap :limit limit
                                                       :desktop desktop :out out)))
-              (when (eq swap :driver)
+              (when (eq swap :auto)
                 ;; A virtual X server reports no refresh rate: 60 Hz, the
                 ;; frame interval of LEXTER-0034's rubric
                 (setf (gethash (list workload size) rates)
@@ -1256,7 +1261,8 @@
 
   --workload W   w1 .. w6, or all (default all)
   --size S       small, medium, large, large-2x, or all (default all)
-  --swap N       driver, 0, 1, or all (default driver); in the pair mode,
+  --swap N       auto, 0, 1, or all (default auto: Lexter's choice, which was
+                 the driver's before it chose); in the pair mode,
                  A/B gives each window its own, as 1/0
   --limit SECS   the most a run may take (default 120)
   --mode M       run (default), area, scrolls, buffer-age, or pair
@@ -1284,9 +1290,11 @@
   (let ((workloads (%choices (%option args "--workload") *workloads*))
         (sizes (%choices (%option args "--size") (mapcar #'first *sizes*)))
         (swaps (let ((s (%option args "--swap")))
-                 (flet ((one (s) (if (string= s "driver") :driver (parse-integer s))))
-                   (cond ((null s) '(:driver))
-                         ((string= s "all") '(:driver 0 1))
+                 (flet ((one (s) (cond ((string= s "driver") :driver)
+                                       ((string= s "auto") :auto)
+                                       (t (parse-integer s)))))
+                   (cond ((null s) '(:auto))
+                         ((string= s "all") '(:auto 0 1))
                          ;; In the pair mode, each window's: 1/0
                          ((find #\/ s)
                           (let ((at (position #\/ s)))

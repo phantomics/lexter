@@ -12,7 +12,7 @@ approved-by:   Andrew Sengul
 reviewed:      2026-11-26
 provenance:
   assistant:   opencode
-  session:     "Frame pacing, Phase 0: the tool and the baseline (2026-11-28); Phase 1: budgets and due frames (2026-11-28); Phase 3: the swap (2026-11-28); Phase 2: idle waiting (2026-11-28); the mailbox wake of Origin (2026-11-28)"
+  session:     "Frame pacing, Phase 0: the tool and the baseline (2026-11-28); Phase 1: budgets and due frames (2026-11-28); Phase 3: the swap (2026-11-28); Phase 2: idle waiting (2026-11-28); the mailbox wake of Origin (2026-11-28); frames paced at the display's own rate (2026-11-28)"
 relates-to:
   - LEXTER-0038
   - LEXTER-0037
@@ -40,6 +40,7 @@ decisions:
   - LEXTER-D275
   - LEXTER-D276
   - LEXTER-D277
+  - LEXTER-DRAFT-frame-pacing-log-D22
 ---
 
 # Frame Pacing and Idle Waiting: Development Log
@@ -1165,9 +1166,11 @@ Table: Files added or changed by Phase 2.
 - **The frame interval from the display's own rate:** GLFW gives a monitor's
   refresh as a whole number, 60 where the display refreshes at 59.95, so
   that paced frames now and then fall two in one refresh, and the swap
-  waits.
+  waits. Done: the update "Frames paced at the display's own rate" below.
 - **The stream's frames beside a typist,** fewer than in Phase 3 with the
-  compositor on, to be understood.
+  compositor on, to be understood. Done: lost to swaps that waited for the
+  next refresh, and regained with frames paced at the display's own rate
+  (the same update).
 - **The blink clock,** which wakes an idle window twice a second whether or
   not anything blinks.
 - **Changes made from other threads,** as to a function pane, which no
@@ -1243,3 +1246,144 @@ Table: Files changed by this update.
 
 - **Code references** to the code this update changes, pinned to the commit
   that holds it. Done: pinned to `b1fcec4`.
+
+## Update 2026-11-28 — Frames paced at the display's own rate
+
+This update records a follow-up to Phase 2, at the steward's direction:
+frames are paced at the display's refresh rate as XRandR gives it, not as
+GLFW rounds it. The code of Phase 2 and of the mailbox's wake is as the
+updates above leave it.
+
+### Problem
+
+GLFW gives a video mode's refresh rate as a whole number. On X11 it takes
+the rate of the XRandR mode, its pixel clock over its total pixels, and
+rounds it: the display measured, 154 MHz over 2080 by 1235 pixels,
+refreshes at 59.950 Hz, and GLFW says 60. Frames paced at 60 a second, as
+Phase 2's waiting lets them be, fell now and then two in one refresh: the
+swap's 95th percentile was 2.1 ms with the desktop's compositor on and
+4.2 ms with it off, and a stream beside a typist drew fewer frames than in
+Phase 3 (Phase 2's update, Outstanding Work).
+
+### Design Decisions
+
+### LEXTER-DRAFT-frame-pacing-log-D22 — A compositor paces its frames at the XRandR mode's rate, unrounded
+
+**Status:** Proposed
+
+**Context:** LEXTER-O102's Resolution paces frames at the primary monitor's
+video-mode refresh rate, read when the window is made (LEXTER-D265). GLFW
+opens libXrandr privately, so that Lexter cannot call it through GLFW's
+symbols; GLFW gives the XRandR CRTC of a monitor by `glfwGetX11Adapter`.
+
+**Decision:** `monitor-refresh-rate`, in `lexter/gui`, computes a monitor's
+rate as GLFW does, from its CRTC's current XRandR mode, without rounding:
+the pixel clock over the horizontal total times the vertical total, the
+vertical total doubled for a double-scanned mode and halved for an
+interlaced one, as `xrandr` computes it. It opens libXrandr itself and
+finds its functions when called. Where GLFW runs on no X11 display, or
+XRandR cannot say, it gives GLFW's whole number, and 0 where that is
+unknown, as under Xvfb, where a compositor keeps 60 Hz as before. The
+compositor's `monitor-refresh` holds a real number. The tool records the
+rate a run was paced at, `:monitor-refresh`, beside GLFW's.
+
+**Alternatives:**
+- Pacing a little below GLFW's rate. Not chosen: it guesses, and leaves
+  frames slower than the display wherever the rate is exact.
+- The rate measured from the swaps' times, as `GLX_OML_sync_control` would
+  give it. Not chosen: an extension of GLX that NVIDIA's driver does not
+  offer, and a wait for vertical blank to learn from.
+
+### Implementation
+
+- **`src/gui.lisp`:** `mode-refresh-rate`, `monitor-refresh-rate`, and the
+  XRandR structures they read.
+- **`src/panes/compositor.lisp`:** `%primary-monitor-refresh` by
+  `monitor-refresh-rate`; the compositor's `monitor-refresh`, a real.
+- **`src/packages.lisp`:** the exports.
+- **`tools/bench-frames.lisp`:** the record's `:monitor-refresh`, and its
+  report.
+
+### Tests
+
+One test in the suite `pacing`, `tests/test-pacing.lisp`, 5 checks: a
+mode's rate from its pixel clock and totals, 59.95017 Hz for the display
+measured and frames 16,680,519 ns apart, a double-scanned and an
+interlaced mode, and a mode with no totals. With the rate rounded as GLFW
+rounds it, the test fails.
+
+### Measurements
+
+The plan's set (LEXTER-D260) on the NVIDIA driver, with the desktop's
+compositor on and off; every run was paced at 59.95017 Hz. llvmpipe under
+Xvfb, which reports no rate, is paced as before, and was not measured
+again. The data are in
+`tools/bench-results/pacing-refresh-nvidia-compositor-on.sexp` and
+`tools/bench-results/pacing-refresh-nvidia-compositor-off.sexp`.
+
+Table: Phase 2, paced at GLFW's 60 Hz, beside this update, paced at 59.950 Hz, the swap interval Lexter chooses, at the large size, the desktop's compositor on / off; medians, with 95th percentiles after a slash, ms.
+
+| Measure | Paced at 60 Hz | Paced at 59.950 Hz |
+|---|---|---|
+| W3's swap | 0.03/2.15 / 0.08/4.16 | 0.03/0.04 / 0.08/1.70 |
+| W3's latency | 16.7/19.0 / 16.7/17.1 | 16.8/16.8 / 16.8/16.9 |
+| W6's swap | 0.02/0.07 / 0.06/3.25 | 0.02/0.04 / 0.06/1.87 |
+| W6's latency | 16.5/19.0 / 16.5/18.3 | 16.5/18.1 / 16.5/18.2 |
+| Frames a second: W3, W6 | 59.7, 59.1 / 59.7, 58.9 | 59.7, 59.7 / 59.6, 59.2 |
+| W4: frames a second while output arrived; longest without a frame | 29.5; 127 / 32.0; 58 | 31.5; 56 / 31.1; 158 |
+| W4, W5: MB parsed a second | 1.40, 2.50 / 1.40, 2.52 | 1.37, 2.48 / 1.36, 2.46 |
+| Typing beside a stream: latency, max | 7.7/19.0, 67 / 12.8/30.5, 73 | 7.4/17.5, 59 / 10.5/27.7, 71 |
+| Typing beside a stream: the stream's frames a second | 34.9 / 20.8 | 42.5 / 19.2 |
+| Two full screens: frames a second, each; latency | 55.4–55.7; 16.6/23.4–16.7/24.9 / 29.2–30.0 | 59.3–59.5; 16.6/17.7–16.7/17.3 / 29.9–30.1 |
+| W1: wake-ups a second, CPU | 2, 0.2% / 2, 0.1% | 2, 0.1% / 2, 0.1% |
+
+What the measurement shows:
+
+- **With a compositor, the swap no longer waits.** W3's swap takes 0.04 ms
+  at its 95th percentile, where it took 2.15, and its latency 16.8 ms at
+  its 95th percentile, where it took 19.0.
+- **Two windows gain most.** Two full screens in one loop draw 59.3 to 59.5
+  frames a second each, where they drew 55.4 to 55.7, their latency at its
+  95th percentile 17.3 to 17.7 ms against 23.4 to 24.9; and a stream beside
+  a typist draws 42.5 frames a second, where Phase 2 drew 34.9 and Phase 3
+  43.8. The frames a stream lost in Phase 2 were lost to swaps that waited
+  for the next refresh.
+- **Without a compositor, the swap waits less.** With the swap interval at
+  1, W3's swap takes 1.7 ms at its 95th percentile, against 4.2: Lexter's
+  clock and the display's still drift, so that a frame begun just before
+  vertical blank waits for it.
+- **Throughput as before.** W4 and W5 parse at 1.36 to 1.37 and 2.46 to
+  2.48 MB a second, against 1.40 and 2.50 to 2.52, 88 to 89% of the
+  baseline's rates, within the runs' spread; they draw more frames, 457 for
+  W4 against 419 with the compositor on.
+
+### Verification
+
+- **The suite.** `(lexter-tests:run-all-tests :skip-slow t)` runs 1185
+  checks: 1179 pass and 6 fail, the reproduction tests of LEXTER-O25 and
+  LEXTER-O34, as before.
+- **The fixtures.** `tools/check-fixtures.lisp` matches every fixture on the
+  NVIDIA driver and the pinned llvmpipe.
+- **The rate read.** `monitor-refresh-rate` gives 59.95017 Hz for the
+  display, where GLFW gives 60, and 0 under Xvfb.
+
+### Files
+
+Table: Files changed by this update.
+
+| File | Action | Description |
+|---|---|---|
+| `src/gui.lisp` | Modified | The display's rate from XRandR |
+| `src/panes/compositor.lisp` | Modified | Frames paced at it |
+| `src/packages.lisp` | Modified | Exports |
+| `tests/test-pacing.lisp` | Modified | The test of a mode's rate |
+| `tools/bench-frames.lisp` | Modified | The rate a run was paced at |
+| `tools/bench-results/pacing-refresh-*.sexp` | **New** | This update's measurements |
+
+### Outstanding Work
+
+- **Code references** to the code this update changes, pinned to the commit
+  that holds it.
+- **The swap's wait without a compositor,** 1.7 ms at its 95th percentile:
+  frames timed by vertical blank itself, rather than by Lexter's clock,
+  would remove it.

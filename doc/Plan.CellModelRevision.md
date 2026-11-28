@@ -12,7 +12,7 @@ approved-by:   Andrew Sengul
 reviewed:      2026-11-19
 provenance:
   assistant:   opencode
-  session:     "Cell model revision plan (2026-11-02); widths, history, and rows (2026-11-17); swatch ranges built (2026-11-17); the gate's questions settled (2026-11-18); SpecOps manifests as the descriptor (2026-11-18)"
+  session:     "Cell model revision plan (2026-11-02); widths, history, and rows (2026-11-17); swatch ranges built (2026-11-17); the gate's questions settled (2026-11-18); SpecOps manifests as the descriptor (2026-11-18); Phase 6 deferred (2026-11-28)"
 relates-to:
   - LEXTER-0018
   - LEXTER-0016
@@ -2197,6 +2197,18 @@ The offscreen target works everywhere but overturns LEXTER-D39 and costs a
 full-window blit per frame; the buffer-age extensions need no extra target
 but depend on the platform and are reached outside GLFW's portable API.
 
+**Resolution:** 2026-11-28 — deferred, recorded at the steward's direction,
+with Phase 6. The measurement of a frame's costs
+([LEXTER-0034](Eval.FrameCosts.md), Synthesis) found that partial redraw,
+by either route, saves on the NVIDIA driver only the GPU's 0.1 to 1 ms of a
+16.7 ms frame, and brings every case of a frame that must equal a full
+redraw's; frame pacing and idle waiting, which bore on every driver, came
+first and are built ([LEXTER-0038](Plan.FramePacing.md),
+[LEXTER-0039](Log.FramePacing.md)). The question, and Phase 6, wait until
+a target whose GPU is slow, such as a Raspberry Pi driving a small screen,
+is measured with `tools/bench-frames.lisp`; the damage partial redraw would
+draw by is kept meanwhile (LEXTER-D113, LEXTER-D145).
+
 ### LEXTER-O65 — Where does the grid live, and which route do kernels take?
 
 The Lisp heap with records offset by 16 bytes, foreign memory, or mapped GPU
@@ -2408,7 +2420,8 @@ Table: Prior systems and what this plan draws from each.
    void and effects, each as its own step when what it waits for is settled
    (see Later Formats). A Log records each.
 9. **Phase 6, optional: partial redraw**, after
-   LEXTER-O64 is settled.
+   LEXTER-O64 is settled. Deferred, with LEXTER-O64, until a target whose
+   GPU is slow is measured (LEXTER-O64, Resolution).
 10. **Phase 7, conditional: eviction within a range**, if the steward adds
     it to the fallback of LEXTER-D123.
 11. **The second edition specified.** A specification of the new data model,

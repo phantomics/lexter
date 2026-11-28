@@ -21,6 +21,7 @@
    #:pane-handle-scroll
    #:pane-process-output
    #:pane-bytes-processed
+   #:pane-descriptor
    #:pane-resize
    #:pane-dirty-p
    #:pane-mark-dirty
@@ -120,6 +121,7 @@
    #:vt-pane-backend-alive-p
    #:vt-pane-backend-destroy
    #:vt-pane-backend-resize
+   #:vt-pane-backend-descriptor
    #:vt-pane-write-string
    ;; VT pane shared state
    #:*key-sequences*
@@ -208,4 +210,5 @@
    #:gui-destroy
    #:gui-window
    #:gui-alive-p
+   #:gui-next-deadline
    #:run-gui-loop))

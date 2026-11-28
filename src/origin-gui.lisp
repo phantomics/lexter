@@ -112,29 +112,59 @@ Returns T if alive, NIL if dead (clean exit or crash)."
 ;;; Main-thread loop
 ;;; -----------------------------------------------------------------------
 
-(defun run-main-loop (&key autostart (poll-interval 0.001))
+(defvar *wake-lock* (sb-thread:make-mutex :name "lexter dispatcher wake")
+  "Held while the dispatcher is woken, and while GLFW is terminated, so that
+   no thread posts GLFW an event once it is.")
+
+(defvar *glfw-live* nil
+  "True from GLFW's initialization by RUN-MAIN-LOOP until its termination.")
+
+(defun %wake-main-loop ()
+  "Wake the dispatcher from its wait, from any thread: Origin's mailbox calls
+   this when a command is sent (LEXTER-DRAFT-frame-pacing-O5)."
+  (sb-thread:with-mutex (*wake-lock*)
+    (when *glfw-live*
+      (ignore-errors (lexter/gui:post-empty-event)))))
+
+(defun %make-gui-mailbox ()
+  "The dispatcher's mailbox, which wakes it when a command is sent, where
+   Origin's mailbox takes a wake function; else one that does not, whose
+   commands wait for the dispatcher's next wake, LONGEST-WAIT at most."
+  (handler-case
+      (apply #'origin:make-mailbox
+             (list :executor-thread sb-thread:*current-thread*
+                   :wake #'%wake-main-loop))
+    (program-error ()
+      (origin:make-mailbox :executor-thread sb-thread:*current-thread*))))
+
+(defun run-main-loop (&key autostart (longest-wait 0.5))
   "Block the calling thread as the cooperative GUI dispatcher.
 
 Owns GLFW initialization/termination for the image's lifetime.
 Registers the cooperative executor with Origin, drains the command
-mailbox each iteration, polls GLFW events, ticks all live GUI objects,
-and reaps dead ones (whose status the supervisor then picks up).
+mailbox each iteration, processes GLFW events, ticks all live GUI objects,
+and reaps dead ones (whose status the supervisor then picks up). Between
+iterations it waits until an object needs a tick, an event, output, or a
+command sent, and LONGEST-WAIT seconds at most, so that a command sent to a
+mailbox that cannot wake it waits no longer (LEXTER-DRAFT-frame-pacing-D3,
+LEXTER-DRAFT-frame-pacing-O5).
 
 AUTOSTART is a list of process names to (ORIGIN:START ...) once the
-loop is up.  POLL-INTERVAL is the sleep between iterations (default 1ms).
+loop is up.
 
 Call STOP-MAIN-LOOP from any thread to exit."
-  (setf *gui-mailbox* (origin:make-mailbox
-                        :executor-thread sb-thread:*current-thread*)
+  (setf *gui-mailbox* (%make-gui-mailbox)
         (car *gui-running*) t
         *gui-objects* nil)
   (glfw:initialize)
+  (sb-thread:with-mutex (*wake-lock*)
+    (setf *glfw-live* t))
   (origin:register-cooperative-executor
    :start #'%gui-start
    :stop #'%gui-stop
    :mailbox *gui-mailbox*)
   (unwind-protect
-       (progn
+       (lexter/gui:with-descriptor-watcher (#'%wake-main-loop)
          ;; Autostart named processes once the executor is registered.
          (dolist (name (mapcar #'%canonical-name
                                (if (listp autostart) autostart (list autostart))))
@@ -144,10 +174,12 @@ Call STOP-MAIN-LOOP from any thread to exit."
          ;; Main loop
          (loop :while (car *gui-running*)
                :do
-               ;; 1. Drain command mailbox (start/stop requests from other threads)
+               ;; 1. Process GLFW events (one call for ALL windows), waiting
+               ;; first until there is work
+               (lexter/gui:wait-for-work (mapcar #'cdr *gui-objects*)
+                                         :longest longest-wait)
+               ;; 2. Drain command mailbox (start/stop requests from other threads)
                (origin:execute-pending *gui-mailbox*)
-               ;; 2. Poll GLFW events (one call for ALL windows)
-               (glfw:poll-events)
                ;; 3. Tick each live GUI object
                (setf *gui-objects*
                      (loop :for (name . obj) :in *gui-objects*
@@ -156,9 +188,7 @@ Call STOP-MAIN-LOOP from any thread to exit."
                            :else
                              :do (handler-case
                                      (lexter/gui:gui-destroy obj)
-                                   (error () nil))))
-               ;; 4. Yield
-               (sleep poll-interval)))
+                                   (error () nil))))))
     ;; Cleanup: destroy any survivors, unregister executor, terminate GLFW.
     (dolist (cell *gui-objects*)
       (handler-case (lexter/gui:gui-destroy (cdr cell))
@@ -166,11 +196,14 @@ Call STOP-MAIN-LOOP from any thread to exit."
     (setf *gui-objects* nil)
     (origin:unregister-cooperative-executor)
     (setf *gui-mailbox* nil)
+    (sb-thread:with-mutex (*wake-lock*)
+      (setf *glfw-live* nil))
     (glfw:terminate)))
 
 (defun stop-main-loop ()
   "Request the main loop to exit.  Safe to call from any thread."
-  (setf (car *gui-running*) nil))
+  (setf (car *gui-running*) nil)
+  (%wake-main-loop))
 
 ;;; -----------------------------------------------------------------------
 ;;; Terminal registration (Approach B -- replaces Approach A's define-terminal)

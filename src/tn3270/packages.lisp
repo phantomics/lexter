@@ -12,6 +12,7 @@
    #:client-connect
    #:client-disconnect
    #:client-connected-p
+   #:client-descriptor
    #:client-poll
    #:client-send-aid
    ;; Screen model

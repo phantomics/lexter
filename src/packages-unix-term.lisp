@@ -34,4 +34,5 @@
            #:gui-destroy
            #:gui-window
            #:gui-alive-p
+           #:gui-next-deadline
            #:run-gui-loop))

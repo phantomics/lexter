@@ -252,13 +252,22 @@
   "Poll the 3270 client for incoming data, once a tick. A poll processes
    all that has arrived; a 3270 host sends a screen at a time and waits for
    the terminal, so the poll is not bounded by the budget of
-   LEXTER-DRAFT-frame-pacing-D1."
+   LEXTER-DRAFT-frame-pacing-D1. A poll that processed data says more may be
+   waiting, since the client reads a buffer at most, and bytes left in its
+   socket's stream do not make the descriptor readable; the next poll finds
+   none or takes them (LEXTER-DRAFT-frame-pacing-O2)."
   (declare (ignore deadline reads))
   (let ((client (tn3270-pane-client pane)))
     (unless client
       (return-from lexter/panes:pane-process-output (values nil nil)))
-    (let ((result (lexter/tn3270:client-poll client :timeout 0)))
-      (values (eq result :data) nil))))
+    (let ((data (eq (lexter/tn3270:client-poll client :timeout 0) :data)))
+      (values data data))))
+
+(defmethod lexter/panes:pane-descriptor ((pane tn3270-pane))
+  "The 3270 connection's socket descriptor, while it is connected."
+  (let ((client (tn3270-pane-client pane)))
+    (when client
+      (lexter/tn3270:client-descriptor client))))
 
 ;;; --------------------------------------------------------------------------
 ;;; Dirty check

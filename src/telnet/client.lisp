@@ -102,6 +102,13 @@
     (setf (telnet-client-socket client) nil
           (telnet-client-stream client) nil)))
 
+(defun telnet-descriptor (client)
+  "The descriptor of CLIENT's socket, while it is connected, or NIL."
+  (let ((socket (telnet-client-socket client)))
+    (when socket
+      #+sbcl (sb-bsd-sockets:socket-file-descriptor (usocket:socket socket))
+      #-sbcl nil)))
+
 (defun telnet-connected-p (client)
   "Return T if the client is connected."
   (and (telnet-client-socket client)

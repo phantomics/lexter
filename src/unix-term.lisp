@@ -115,6 +115,9 @@ thread, after GLFW:INITIALIZE."
   "Advance TERM by one frame. Returns T while it is alive."
   (gui-tick (unix-terminal-compositor term)))
 
+(defmethod gui-next-deadline ((term unix-terminal))
+  (gui-next-deadline (unix-terminal-compositor term)))
+
 (defmethod gui-destroy ((term unix-terminal))
   "Release TERM's PTY, renderer, and window. Idempotent."
   (gui-destroy (unix-terminal-compositor term))

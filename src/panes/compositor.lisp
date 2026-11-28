@@ -138,7 +138,15 @@
   ;; was (LEXTER-DRAFT-frame-pacing-O1)
   (swap-interval nil :type (or null (integer 0 1)))
   (compositing nil :type boolean)
-  (compositing-checked nil :type (or null fixnum)))
+  (compositing-checked nil :type (or null fixnum))
+  ;; Waiting (LEXTER-DRAFT-frame-pacing-D3): whether an event has come since
+  ;; the overlay list was last built, which may change it; the panes whose
+  ;; last read stopped with output still waiting; and the panes that have
+  ;; processed output since their descriptors were last armed
+  ;; (LEXTER-DRAFT-frame-pacing-O2)
+  (input-pending nil :type boolean)
+  (panes-waiting (make-hash-table :test 'eq))
+  (panes-read (make-hash-table :test 'eq)))
 
 (defmethod own-profile ((comp compositor))
   (compositor-profile comp))
@@ -521,33 +529,41 @@
   "The compositor of WINDOW's events, or NIL."
   (values (gethash (cffi:pointer-address window) *window-compositors*)))
 
-(glfw:def-key-callback compositor-key-callback (window key scancode action mods)
+(defun %event-compositor (window)
+  "The compositor of WINDOW's events, or NIL, noting that an event came,
+   which may change its overlay list (LEXTER-DRAFT-frame-pacing-D3)."
   (let ((comp (window-compositor window)))
+    (when comp
+      (setf (compositor-input-pending comp) t))
+    comp))
+
+(glfw:def-key-callback compositor-key-callback (window key scancode action mods)
+  (let ((comp (%event-compositor window)))
     (when comp
       (handle-compositor-key comp key scancode action mods))))
 
 (glfw:def-char-callback compositor-char-callback (window codepoint)
-  (let ((comp (window-compositor window)))
+  (let ((comp (%event-compositor window)))
     (when comp
       (handle-compositor-char comp codepoint))))
 
 (glfw:def-mouse-button-callback compositor-mouse-button-callback (window button action mod-keys)
-  (let ((comp (window-compositor window)))
+  (let ((comp (%event-compositor window)))
     (when comp
       (handle-compositor-mouse-button comp button action mod-keys))))
 
 (glfw:def-cursor-pos-callback compositor-cursor-pos-callback (window x y)
-  (let ((comp (window-compositor window)))
+  (let ((comp (%event-compositor window)))
     (when comp
       (handle-compositor-cursor-pos comp x y))))
 
 (glfw:def-scroll-callback compositor-scroll-callback (window x y)
-  (let ((comp (window-compositor window)))
+  (let ((comp (%event-compositor window)))
     (when comp
       (handle-compositor-scroll comp x y))))
 
 (glfw:def-framebuffer-size-callback compositor-framebuffer-size-callback (window width height)
-  (let ((comp (window-compositor window)))
+  (let ((comp (%event-compositor window)))
     (when (and comp (note-framebuffer-size comp width height)
                (compositor-renderer comp))
       (gl:viewport 0 0 width height)
@@ -555,7 +571,7 @@
 
 (glfw:def-window-focus-callback compositor-focus-callback (window focusedp)
   ;; A pane has the focus only while its window does (LEXTER-D144)
-  (let ((comp (window-compositor window)))
+  (let ((comp (%event-compositor window)))
     (when comp
       (setf (compositor-window-focused comp) (and focusedp t)))))
 
@@ -679,16 +695,39 @@
    starve another (LEXTER-DRAFT-frame-pacing-D1). Returns true when any
    output was processed, and a second value, true when it stopped at
    DEADLINE with output still waiting."
-  (let ((any nil))
+  (let ((any nil)
+        (waiting-panes (compositor-panes-waiting comp))
+        (read-panes (compositor-panes-read comp)))
     (loop
       (let ((more nil))
         (dolist (ws (compositor-workspaces comp))
           (dolist (pane (workspace-panes ws))
             (multiple-value-bind (processed waiting) (pane-process-output pane :reads 1)
-              (when processed (setf any t))
-              (when waiting (setf more t)))))
+              (when processed
+                (setf any t
+                      (gethash pane read-panes) t))
+              (if waiting
+                  (setf more t
+                        (gethash pane waiting-panes) t)
+                  (remhash pane waiting-panes)))))
         (cond ((not more) (return (values any nil)))
               ((>= (lexter/frame-stats:now-ns) deadline) (return (values any t))))))))
+
+(defun %arm-descriptors (comp now)
+  "Arm the descriptor of every live pane of COMP whose last read found no
+   more output waiting, so that the watcher wakes the dispatcher when more
+   arrives; quietly, when the pane has processed nothing since it was last
+   armed, as when its descriptor is readable at its end
+   (LEXTER-DRAFT-frame-pacing-O2)."
+  (let ((waiting-panes (compositor-panes-waiting comp))
+        (read-panes (compositor-panes-read comp)))
+    (dolist (ws (compositor-workspaces comp))
+      (dolist (pane (workspace-panes ws))
+        (unless (gethash pane waiting-panes)
+          (let ((fd (pane-descriptor pane)))
+            (when (and fd (pane-alive-p pane))
+              (watch-descriptor fd :quiet (not (gethash pane read-panes)) :now now)
+              (remhash pane read-panes))))))))
 
 (defun %note-frame-changes (comp &key changed clock-moved)
   "Keep, until COMP's next frame is drawn, that something CHANGED, and that
@@ -703,6 +742,53 @@
         (compositor-last-frame-cost comp) cost
         (compositor-frame-pending comp) nil
         (compositor-clock-moved comp) nil))
+
+;;; --------------------------------------------------------------------------
+;;; Waiting (LEXTER-DRAFT-frame-pacing-D3)
+;;; --------------------------------------------------------------------------
+;;;
+;;; Between ticks the dispatcher waits until a compositor next needs one: at
+;;; once while output is waiting; when its next frame is due while a change
+;;; or an event waits for a frame; else at the next turn of the blink clock or
+;;; of a cursor's blinking in the active workspace. Output arriving wakes the
+;;; dispatcher through the descriptor watcher.
+
+(defun %seconds-until (ns now)
+  (max 0 (/ (- ns now) 1d9)))
+
+(defun compositor-next-deadline (comp now clock)
+  "The seconds until COMP next needs a tick, at NOW, by LEXTER/FRAME-STATS:NOW-NS,
+   and CLOCK, by GLFW's clock, as GUI-NEXT-DEADLINE gives it: 0 before its
+   first tick, while output is waiting, and while a resize waits; when its
+   next frame is due, while a change or an event waits for a frame; else
+   when the blink clock next turns, or the cursor of a pane of the active
+   workspace next changes its phase (LEXTER-D94, LEXTER-D147)."
+  (cond ((or (zerop (compositor-last-tick-time comp))
+             (compositor-output-waiting comp)
+             (compositor-resize-pending comp))
+         0)
+        ((or (compositor-frame-pending comp) (compositor-input-pending comp))
+         (%seconds-until (compositor-next-frame-ns comp) now))
+        (t
+         (let* ((since-tick (max 0d0 (- clock (compositor-last-tick-time comp))))
+                (least (max 0d0 (- (%compositor-setting comp 'blink-interval)
+                                   (compositor-cursor-blink-time comp)
+                                   since-tick)))
+                (ws (active-workspace comp)))
+           (when ws
+             (dolist (pane (workspace-panes ws))
+               (let ((activity (gethash pane (compositor-cursor-activity comp))))
+                 (when activity
+                   (let ((change (lexter/overlays:cursor-phase-change-in
+                                  (- clock activity)
+                                  (pane-blink-interval pane)
+                                  (pane-cursor-blink-timeout pane))))
+                     (when change
+                       (setf least (min least change))))))))
+           least))))
+
+(defmethod gui-next-deadline ((comp compositor))
+  (compositor-next-deadline comp (lexter/frame-stats:now-ns) (glfw:get-time)))
 
 ;;; --------------------------------------------------------------------------
 ;;; Vertical sync (LEXTER-DRAFT-frame-pacing-O1)
@@ -779,6 +865,9 @@
         (setf (compositor-output-waiting comp)
               (nth-value 1 (%read-output comp (compositor-read-deadline
                                                comp (lexter/frame-stats:now-ns)))))
+        ;; 1a. The descriptors read dry are watched again
+        ;; (LEXTER-DRAFT-frame-pacing-O2)
+        (%arm-descriptors comp (lexter/frame-stats:now-ns))
         (when stats
           (lexter/frame-stats:note-output-bytes
            stats (- (%compositor-bytes-processed comp) bytes-before))
@@ -820,6 +909,7 @@
                  ;; as when a cursor moves or the focus changes, is drawn
                  (when ws
                    (%build-overlays comp ws))
+                 (setf (compositor-input-pending comp) nil)
                  (let ((draw (or needs-render (%overlays-changed-p comp))))
                    (when stats (lexter/frame-stats:mark-stage stats :overlays))
                    (when draw

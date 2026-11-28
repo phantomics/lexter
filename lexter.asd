@@ -20,6 +20,7 @@
                (:file "src/shaders")
                (:file "src/frame-stats")
                (:file "src/renderer")
+               (:file "src/watcher")
                (:file "src/gui")
                (:file "src/styles")
                (:file "src/model")
@@ -103,7 +104,8 @@
                              (:file "test-font-demo")
                              (:file "test-frame-stats")
                              (:file "test-compositor")
-                             (:file "test-pacing"))))
+                             (:file "test-pacing")
+                             (:file "test-waiting"))))
   :perform (asdf:test-op (o s)
              (uiop:symbol-call '#:lexter-tests '#:run-all-tests)))
 

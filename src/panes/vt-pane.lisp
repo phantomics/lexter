@@ -118,6 +118,12 @@
 (defgeneric vt-pane-backend-destroy (pane)
   (:documentation "Tear down the backend connection."))
 
+(defgeneric vt-pane-backend-descriptor (pane)
+  (:documentation "The descriptor the backend's output arrives on, or NIL.")
+  (:method (pane)
+    (declare (ignore pane))
+    nil))
+
 (defgeneric vt-pane-backend-resize (pane cols rows)
   (:documentation "Notify the backend of a terminal size change."))
 
@@ -420,6 +426,9 @@
              (return (values t t))))
           (t
            (return (values processed nil))))))))
+
+(defmethod pane-descriptor ((pane vt-pane))
+  (vt-pane-backend-descriptor pane))
 
 (defmethod pane-resize ((pane vt-pane) new-width new-height)
   "Resize terminal screen and notify backend.

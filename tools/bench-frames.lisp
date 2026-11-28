@@ -541,6 +541,42 @@
              (%stop feeder))))))
     t))
 
+(defmethod gui:gui-next-deadline ((feeder feeder))
+  "When FEEDER next needs a tick (LEXTER-DRAFT-frame-pacing-D3): at once while
+   it has bytes to write, or the item it wrote has been shown, or its run is
+   done; while it waits for the terminal, no later than its run's end, and
+   when the idle workloads end; a stream written, every 50 ms, to see that
+   it has ended."
+  (with-slots (stats kind items index pending written target frames-at-write
+               start idle-ns deadline)
+      feeder
+    (let* ((now (fs:now-ns))
+           (until-end (max 0 (/ (- deadline now) 1d9))))
+      (flet ((unwritten-p () (and pending (< written (length pending)))))
+        (if (zerop until-end)
+            0
+            (ecase kind
+              (:idle
+               (if (unwritten-p)
+                   0
+                   (min until-end (max 0 (/ (- (+ start idle-ns) now) 1d9)))))
+              (:items
+               (if (or (>= index (length items))
+                       (null pending)
+                       (unwritten-p)
+                       (and (>= (fs:frame-stats-byte-totals stats) target)
+                            (> (fs:frame-stats-frames stats) frames-at-write)))
+                   0
+                   until-end))
+              (:typist
+               (with-slots (thread typed) feeder
+                 (if (or (null thread)
+                         (and typed (>= (fs:frame-stats-byte-totals stats) (length items))))
+                     0
+                     until-end)))
+              (:stream
+               (if (unwritten-p) 0 (min until-end 0.05)))))))))
+
 (defmethod gui:gui-destroy ((feeder feeder))
   feeder)
 
@@ -1041,6 +1077,10 @@
         (when (> now frames)
           (setf frames now)
           (funcall fn))))))
+
+(defmethod gui:gui-next-deadline ((observer observer))
+  (with-slots (term) observer
+    (gui:gui-next-deadline term)))
 
 (defmethod gui:gui-destroy ((observer observer))
   observer)

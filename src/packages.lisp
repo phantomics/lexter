@@ -233,6 +233,7 @@
            #:cursor-colour
            #:add-cursor
            #:cursor-phase-on-p
+           #:cursor-phase-change-in
            ;; Highlights (LEXTER-O88)
            #:highlight-columns
            #:add-highlight
@@ -539,7 +540,18 @@
            #:gui-window
            #:gui-alive-p
            #:run-gui-loop
-           #:desktop-compositing-p))
+           #:desktop-compositing-p
+           ;; Waiting (LEXTER-DRAFT-frame-pacing-D3, LEXTER-DRAFT-frame-pacing-O2)
+           #:gui-next-deadline
+           #:wait-seconds
+           #:wait-for-work
+           #:post-empty-event
+           #:watch-descriptor
+           #:unwatch-descriptor
+           #:descriptor-armed-p
+           #:start-descriptor-watcher
+           #:stop-descriptor-watcher
+           #:with-descriptor-watcher))
 
 (defpackage #:lexter/demo
   (:use #:cl #:lexter/pcf #:lexter/atlas #:lexter/grid #:lexter/renderer #:lexter/surface)

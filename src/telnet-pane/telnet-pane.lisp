@@ -103,6 +103,12 @@
     (when client
       (lexter/telnet:telnet-disconnect client))))
 
+(defmethod lexter/panes:vt-pane-backend-descriptor ((pane telnet-pane))
+  "The telnet connection's socket descriptor, while it is connected."
+  (let ((client (telnet-pane-client pane)))
+    (when client
+      (lexter/telnet:telnet-descriptor client))))
+
 (defmethod lexter/panes:vt-pane-backend-resize ((pane telnet-pane) cols rows)
   "Notify the telnet server of a terminal size change via NAWS."
   (let ((client (telnet-pane-client pane)))

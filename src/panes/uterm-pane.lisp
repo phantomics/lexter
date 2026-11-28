@@ -56,6 +56,12 @@
   (when (uterm-pane-pty pane)
     (lexter/pty:pty-close (uterm-pane-pty pane))))
 
+(defmethod vt-pane-backend-descriptor ((pane uterm-pane))
+  "The PTY's master descriptor, while it is open."
+  (let ((pty (uterm-pane-pty pane)))
+    (when (and pty (>= (lexter/pty:pty-master-fd pty) 0))
+      (lexter/pty:pty-master-fd pty))))
+
 (defmethod vt-pane-backend-resize ((pane uterm-pane) cols rows)
   "Notify the PTY of a terminal size change."
   (when (uterm-pane-pty pane)

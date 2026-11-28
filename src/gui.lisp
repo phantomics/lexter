@@ -11,6 +11,10 @@
 ;;;; Lexter remains single-threaded: all of an object's work (I/O, parsing,
 ;;;; rendering) happens on the dispatcher's thread, in the same call stack, once
 ;;;; per tick. The only thing hoisted out of the object is the loop itself.
+;;;; Between ticks the dispatcher waits until the earliest time an object
+;;;; needs one, or an event; one thread, the descriptor watcher, wakes it when
+;;;; output arrives, and touches nothing else (watcher.lisp,
+;;;; LEXTER-DRAFT-frame-pacing-D3, LEXTER-DRAFT-frame-pacing-O2).
 ;;;;
 ;;;; GLFW initialization and termination are owned by the *caller* of
 ;;;; RUN-GUI-LOOP (the standalone entry-point wrappers today; an Origin
@@ -52,6 +56,16 @@
   (:documentation
    "Return true if OBJECT still has a live window/session."))
 
+(defgeneric gui-next-deadline (object)
+  (:documentation
+   "The seconds until OBJECT next needs a tick, as its last tick left it: 0 for
+    at once, a positive real, or NIL for not until something happens, an event
+    or output on a descriptor it has armed (LEXTER-DRAFT-frame-pacing-D3).
+    The default, 0, keeps the loop running for an object that does not say.")
+  (:method (object)
+    (declare (ignore object))
+    0))
+
 ;;; --------------------------------------------------------------------------
 ;;; The desktop's compositor (LEXTER-DRAFT-frame-pacing-O1)
 ;;; --------------------------------------------------------------------------
@@ -84,11 +98,40 @@
 ;;; Dispatcher
 ;;; --------------------------------------------------------------------------
 
+(cffi:defcfun ("glfwWaitEventsTimeout" %wait-events-timeout) :void
+  (timeout :double))
+
+(defun post-empty-event ()
+  "Wake a dispatcher waiting for GLFW's events. May be called from any thread
+   while GLFW is initialized."
+  (glfw:post-empty-event))
+
+(defun wait-seconds (deadlines &optional longest)
+  "How long a dispatcher waits whose objects' GUI-NEXT-DEADLINEs are
+   DEADLINES: 0 when any is 0, else the least of them, or NIL when none gives
+   one; LONGEST at most, when given."
+  (let ((least longest))
+    (dolist (deadline deadlines least)
+      (when deadline
+        (setf least (if least (min least deadline) deadline))))))
+
+(defun wait-for-work (objects &key longest)
+  "Process GLFW's events, for every window, waiting first until the earliest
+   time any of OBJECTS needs a tick, an event, or an empty event posted, as
+   the descriptor watcher posts when output arrives; LONGEST seconds at most
+   when given (LEXTER-DRAFT-frame-pacing-D3)."
+  (let ((wait (wait-seconds (mapcar #'gui-next-deadline objects) longest)))
+    (cond ((null wait) (glfw:wait-events))
+          ((<= wait 0) (glfw:poll-events))
+          (t (%wait-events-timeout (coerce wait 'double-float))))))
+
 (defun run-gui-loop (objects &key stop-flag)
   "Main-thread dispatcher for a set of GUI OBJECTS.
 
-OBJECTS is a list of already-GUI-INITIALIZEd objects. Each iteration polls GLFW
-once (servicing every window's callbacks), then ticks every live object in turn.
+OBJECTS is a list of already-GUI-INITIALIZEd objects. Each iteration processes
+GLFW's events once (servicing every window's callbacks), waiting first until an
+object needs a tick or output arrives (WAIT-FOR-WORK), then ticks every live
+object in turn.
 An object whose GUI-TICK returns NIL is GUI-DESTROYed and dropped from the active
 set. The loop returns when no live objects remain, or when STOP-FLAG -- a list
 whose CAR is checked each iteration -- has a NIL car. The list of survivors (live
@@ -96,17 +139,17 @@ objects still present when a STOP-FLAG stop occurred) is returned so the caller
 can tear them down.
 
 This function assumes GLFW:INITIALIZE has already been called and does NOT call
-GLFW:TERMINATE; GLFW lifetime is the caller's responsibility."
+GLFW:TERMINATE; GLFW lifetime is the caller's responsibility. The descriptor
+watcher runs while it does."
   (let ((live (copy-list objects)))
-    (loop :while (and live
-                      (or (null stop-flag) (car stop-flag)))
-          :do (glfw:poll-events)
-              (setf live
-                    (loop :for obj :in live
-                          :if (gui-tick obj)
-                            :collect obj
-                          :else
-                            :do (gui-destroy obj)))
-              ;; Small sleep to avoid burning CPU when idle.
-              (sleep 0.001))
+    (with-descriptor-watcher (#'post-empty-event)
+      (loop :while (and live
+                        (or (null stop-flag) (car stop-flag)))
+            :do (wait-for-work live)
+                (setf live
+                      (loop :for obj :in live
+                            :if (gui-tick obj)
+                              :collect obj
+                            :else
+                              :do (gui-destroy obj)))))
     live))

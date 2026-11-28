@@ -9,6 +9,7 @@
    #:telnet-connect
    #:telnet-disconnect
    #:telnet-connected-p
+   #:telnet-descriptor
    #:telnet-read
    #:telnet-write
    #:telnet-write-string

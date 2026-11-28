@@ -123,6 +123,12 @@
     Returns T if any output was processed, and a second value, T when it
     stopped at a limit and more output may be waiting."))
 
+(defgeneric pane-descriptor (pane)
+  (:documentation
+   "The descriptor PANE's output arrives on, which the descriptor watcher
+    watches while the pane waits for output (LEXTER-DRAFT-frame-pacing-O2),
+    or NIL for a pane with none."))
+
 (defgeneric pane-bytes-processed (pane)
   (:documentation
    "The bytes of output PANE has processed since it was made, which frame
@@ -230,6 +236,10 @@
   (declare (ignore deadline reads))
   (values nil nil))
 
+(defmethod pane-descriptor ((pane pane))
+  "Default: no descriptor."
+  nil)
+
 (defmethod pane-bytes-processed ((pane pane))
   "Default: none counted."
   0)
@@ -250,6 +260,12 @@
 (defmethod pane-destroy ((pane pane))
   "Default: nothing to clean up."
   nil)
+
+(defmethod pane-destroy :before ((pane pane))
+  "Every pane: the watcher forgets its descriptor before it is closed."
+  (let ((fd (pane-descriptor pane)))
+    (when fd
+      (unwatch-descriptor fd))))
 
 (defmethod pane-alive-p ((pane pane))
   "Default: always alive (for static panes like function-pane)."

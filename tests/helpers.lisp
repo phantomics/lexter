@@ -610,3 +610,67 @@ in the files RELATIVE-PATHS, read as text: a line that begins with
                                     (length line))))
                       (push (cons (string-downcase (subseq line start end)) relative)
                             found)))))))
+
+;;; ============================================================
+;;; The descriptor watcher  (LEXTER-DRAFT-frame-pacing-O2)
+;;; ============================================================
+;;;
+;;; The watcher keeps the image's set of descriptors, and its thread, in
+;;; global state, which a thread of its own reads; the fixture gives each
+;;; test an empty set and no thread, and puts back what it found.
+
+(defvar *pipes* nil "The pipes WITH-CLEAN-WATCHER's MAKE-TEST-PIPE made.")
+
+(defun make-test-pipe ()
+  "A pipe, as (read-end . write-end), closed when WITH-CLEAN-WATCHER ends."
+  (multiple-value-bind (in out) (sb-posix:pipe)
+    (push in *pipes*)
+    (push out *pipes*)
+    (cons in out)))
+
+(defun write-test-byte (pipe)
+  "Write a byte into PIPE."
+  (let ((buf (octets "x")))
+    (sb-sys:with-pinned-objects (buf)
+      (sb-posix:write (cdr pipe) (sb-sys:vector-sap buf) 1))))
+
+(defun read-test-bytes (pipe)
+  "Read what PIPE holds, up to 64 bytes."
+  (let ((buf (make-array 64 :element-type '(unsigned-byte 8))))
+    (sb-sys:with-pinned-objects (buf)
+      (sb-posix:read (car pipe) (sb-sys:vector-sap buf) 64))))
+
+(defmacro with-clean-watcher (() &body body)
+  "Run BODY with the descriptor watcher's set of descriptors empty and its
+thread stopped, stopping any thread BODY starts and closing the pipes it
+makes, and then put back the set the image had."
+  (let ((saved (gensym "SAVED")))
+    `(let ((,saved lexter/gui::*watched*)
+           (*pipes* '()))
+       (assert (zerop lexter/gui::*watcher-users*))
+       (setf lexter/gui::*watched* (make-hash-table))
+       (unwind-protect (progn ,@body)
+         (loop :while (plusp lexter/gui::*watcher-users*)
+               :do (lexter/gui:stop-descriptor-watcher))
+         (dolist (fd *pipes*) (ignore-errors (sb-posix:close fd)))
+         (setf lexter/gui::*watched* ,saved)))))
+
+(defclass descriptor-pane (scripted-pane)
+  ((descriptor :initarg :descriptor :initform nil)
+   (alive :initform t :accessor descriptor-pane-alive))
+  (:documentation "A scripted pane whose backend's output arrives on DESCRIPTOR,
+   alive while ALIVE is true."))
+
+(defmethod lexter/panes:vt-pane-backend-descriptor ((pane descriptor-pane))
+  (slot-value pane 'descriptor))
+
+(defmethod lexter/panes:vt-pane-backend-alive-p ((pane descriptor-pane))
+  (descriptor-pane-alive pane))
+
+(defun make-descriptor-pane (descriptor &key (reads 1))
+  "A scripted pane, as MAKE-SCRIPTED-PANE makes, whose descriptor is
+DESCRIPTOR."
+  (let ((pane (make-instance 'descriptor-pane :width 5 :height 2 :descriptor descriptor
+                                              :output (loop :repeat reads :collect (octets "abc")))))
+    (lexter/panes:pane-initialize pane (make-test-atlas))
+    pane))

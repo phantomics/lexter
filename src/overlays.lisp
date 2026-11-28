@@ -247,6 +247,16 @@
         ((and (plusp timeout) (>= since timeout)) t)
         (t (evenp (floor since interval)))))
 
+(defun cursor-phase-change-in (since interval timeout)
+  "The seconds until a blinking cursor's phase next changes, SINCE seconds
+   after its pane's last activity, by CURSOR-PHASE-ON-P's rule; NIL when it
+   has come to rest. The time it rests at is counted as a change, though the
+   cursor may be shown already (LEXTER-DRAFT-frame-pacing-D3)."
+  (cond ((minusp since) (- since))
+        ((and (plusp timeout) (>= since timeout)) nil)
+        (t (let ((next (* interval (1+ (floor since interval)))))
+             (- (if (plusp timeout) (min next timeout) next) since)))))
+
 ;;; --------------------------------------------------------------------------
 ;;; Damage (LEXTER-D145)
 ;;; --------------------------------------------------------------------------

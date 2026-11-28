@@ -65,6 +65,13 @@
     (when (client-on-disconnect client)
       (funcall (client-on-disconnect client)))))
 
+(defun client-descriptor (client)
+  "The descriptor of CLIENT's socket, while it is connected, or NIL."
+  (let ((socket (client-socket client)))
+    (when socket
+      #+sbcl (sb-bsd-sockets:socket-file-descriptor (usocket:socket socket))
+      #-sbcl nil)))
+
 (defun client-connected-p (client)
   "Return T if client is connected."
   (and (client-socket client) t))

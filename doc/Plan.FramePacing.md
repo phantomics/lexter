@@ -1,11 +1,15 @@
 ---
-id:            LEXTER-DRAFT-frame-pacing
+id:            LEXTER-0038
 title:         "Frame Pacing and Idle Waiting: Development Plan"
 genre:         Plan
 scope:         project
 project:       Lexter
 language:      en
-status:        Draft
+status:        Implemented
+authors:
+  - Andrew Sengul
+approved-by:   Andrew Sengul
+reviewed:      2026-11-28
 provenance:
   assistant:   opencode
   session:     "Frame pacing and idle waiting, after the frame-cost measurement and the compositor's repairs (2026-11-27)"
@@ -16,17 +20,17 @@ relates-to:
   - LEXTER-0005
   - LEXTER-0028
 decisions:
-  - LEXTER-DRAFT-frame-pacing-D1
-  - LEXTER-DRAFT-frame-pacing-D2
-  - LEXTER-DRAFT-frame-pacing-D3
-  - LEXTER-DRAFT-frame-pacing-D4
-  - LEXTER-DRAFT-frame-pacing-D5
+  - LEXTER-D252
+  - LEXTER-D253
+  - LEXTER-D254
+  - LEXTER-D255
+  - LEXTER-D256
 open-questions:
-  - LEXTER-DRAFT-frame-pacing-O1
-  - LEXTER-DRAFT-frame-pacing-O2
-  - LEXTER-DRAFT-frame-pacing-O3
-  - LEXTER-DRAFT-frame-pacing-O4
-  - LEXTER-DRAFT-frame-pacing-O5
+  - LEXTER-O99
+  - LEXTER-O100
+  - LEXTER-O101
+  - LEXTER-O102
+  - LEXTER-O103
 cites:
   - title:    "Alacritty source"
     locator:  "github.com/alacritty/alacritty, alacritty_terminal/src/event_loop.rs: the PTY reader thread, which parses under the terminal's lock at most MAX_LOCKED_READ, 65,535 bytes, at a time, and sends a Wakeup event to redraw"
@@ -114,9 +118,9 @@ measured them.
 
 ## Settled Decisions
 
-### LEXTER-DRAFT-frame-pacing-D1 — A pane reads output within a budget, not until none is waiting
+### LEXTER-D252 — A pane reads output within a budget, not until none is waiting
 
-**Status:** Accepted
+**Status:** Implemented
 
 **Context:** A terminal pane's `pane-process-output` loops while its
 backend has bytes, so the tick's length is the output's, unbounded. A frame
@@ -125,7 +129,7 @@ can be drawn only between ticks' reading.
 **Decision:** A pane reads and parses output until none is waiting or a
 budget is spent, and leaves the rest for the next tick. The budget is given
 by the compositor for each tick, as the time left until its next frame is
-due (LEXTER-DRAFT-frame-pacing-D2), at least a minimum that keeps parsing
+due (LEXTER-D253), at least a minimum that keeps parsing
 moving, and is checked after each read, so that a read of a buffer, 4 KB,
 is the most it overruns. Bytes read count against the budget by the clock,
 not by their number, since the same bytes cost more in a wider window (the
@@ -141,9 +145,9 @@ budget, each in turn, so that one busy pane does not starve another.
   needs the flush and the overlay list, which the tick does after reading;
   drawing from inside a pane's reading would turn the tick inside out.
 
-### LEXTER-DRAFT-frame-pacing-D2 — A frame is drawn when it is due, at most once a refresh
+### LEXTER-D253 — A frame is drawn when it is due, at most once a refresh
 
-**Status:** Accepted
+**Status:** Implemented
 
 **Context:** A compositor draws a frame at every tick that finds something
 changed, as often as the loop runs: never while a stream holds the tick,
@@ -152,25 +156,25 @@ and hundreds of times a second when the swap does not wait.
 **Decision:** Each compositor keeps the time of its last frame, and draws a
 frame only when something changed and a frame is due: when a refresh
 interval has passed since the last. Until then, its ticks read output
-(LEXTER-DRAFT-frame-pacing-D1) and keep their changes; the frame then draws
+(LEXTER-D252) and keep their changes; the frame then draws
 them all. A change after an idle spell, such as a key's echo, finds a frame
 already due, and is drawn at once. The refresh interval is the display's
-(LEXTER-DRAFT-frame-pacing-O4).
+(LEXTER-O102).
 
 **Alternatives:**
 - Frames paced only by the swap's wait for vertical blank. Rejected: the
-  wait holds the loop (LEXTER-DRAFT-frame-pacing-O1), and with the swap
+  wait holds the loop (LEXTER-O99), and with the swap
   interval at 0, or where a driver does not wait, nothing paces them.
 - A delay after each change before drawing, as kitty's `repaint_delay` and
   foot's `delayed-render-lower` give. Not chosen as the rule: a delay after
   each change adds to every echo's latency; due frames add nothing to the
   first change after an idle spell. A short delay may still serve a
   full-screen program's update that arrives in several writes
-  (LEXTER-DRAFT-frame-pacing-O3).
+  (LEXTER-O101).
 
-### LEXTER-DRAFT-frame-pacing-D3 — The dispatchers wait for the earliest time an object needs a tick
+### LEXTER-D254 — The dispatchers wait for the earliest time an object needs a tick
 
-**Status:** Accepted
+**Status:** Implemented
 
 **Context:** Both dispatchers sleep a millisecond between rounds, whatever
 their objects need. A compositor knows when it next needs a tick: at once,
@@ -186,7 +190,7 @@ One function of `lexter/gui`, `wait-for-work`, waits with
 given, or an event; `run-gui-loop` and Origin's dispatcher both call it in
 place of their sleep. What wakes the wait when output arrives, or when
 Origin sends its dispatcher a command, is
-LEXTER-DRAFT-frame-pacing-O2 and LEXTER-DRAFT-frame-pacing-O5.
+LEXTER-O100 and LEXTER-O103.
 
 **Alternatives:**
 - Each dispatcher computing its own wait. Rejected: the two would drift,
@@ -194,9 +198,9 @@ LEXTER-DRAFT-frame-pacing-O2 and LEXTER-DRAFT-frame-pacing-O5.
 - A longer fixed sleep. Rejected: it adds its length to every echo's
   latency, and still wakes for nothing.
 
-### LEXTER-DRAFT-frame-pacing-D4 — Each phase is measured before and after, with the tool of the measurement
+### LEXTER-D255 — Each phase is measured before and after, with the tool of the measurement
 
-**Status:** Accepted
+**Status:** Implemented
 
 **Context:** The faults were found, and the goals are stated, in the
 measurements of `tools/bench-frames.lisp`. The suite runs without a
@@ -214,9 +218,9 @@ clock the tests give.
 **Alternatives:**
 - The suite alone. Rejected: what the plan changes is timing on a display.
 
-### LEXTER-DRAFT-frame-pacing-D5 — Pacing changes when frames are drawn, never what they draw
+### LEXTER-D256 — Pacing changes when frames are drawn, never what they draw
 
-**Status:** Accepted
+**Status:** Implemented
 
 **Context:** The fixtures check what a frame draws, by its cell and pixel
 checksums (LEXTER-D108, LEXTER-D112), and partial redraw is deferred
@@ -236,13 +240,13 @@ and the damage it would draw by stays recorded (LEXTER-D113, LEXTER-D145).
 A compositor's tick, once the plan is built:
 
 1. Read output, every pane in turn, within the budget: the time until the
-   next frame is due, or a minimum (LEXTER-DRAFT-frame-pacing-D1).
+   next frame is due, or a minimum (LEXTER-D252).
 2. Apply a pending resize.
 3. If a frame is due and something changed (output, a resize, a blink, the
    overlay list), flush, build the overlay list, draw, and swap
-   (LEXTER-DRAFT-frame-pacing-D2); the swap as LEXTER-DRAFT-frame-pacing-O1
+   (LEXTER-D253); the swap as LEXTER-O99
    settles.
-4. Report the next deadline (LEXTER-DRAFT-frame-pacing-D3): now, if output
+4. Report the next deadline (LEXTER-D254): now, if output
    is still waiting or a changed frame is due; else the frame's due time if
    something changed; else the next blink; else none.
 
@@ -260,7 +264,7 @@ earliest deadline, or an event, or output arriving.
   would take up as work of its own; DEC's synchronized updates, mode 2026,
   which tell a terminal when a program's update is whole, and which foot
   and alacritty honour: a later step, once frames are drawn mid-stream at
-  all (LEXTER-DRAFT-frame-pacing-O3).
+  all (LEXTER-O101).
 
 ## Tensions and Risks
 
@@ -275,7 +279,7 @@ earliest deadline, or an event, or output arriving.
   end of what is waiting, and a short delay for small writes, soften it;
   synchronized updates are the cure (Scope and Non-Goals).
 - **Tearing.** Frames drawn with the swap interval at 0 tear where no
-  desktop compositor presents them (LEXTER-DRAFT-frame-pacing-O1).
+  desktop compositor presents them (LEXTER-O99).
 - **Threads.** A thread that parses output, or waits for it, meets state
   that only the main thread has touched: the screen model, read by the
   flush; and the VT handler's callback, which sets the window's title
@@ -283,17 +287,17 @@ earliest deadline, or an event, or output arriving.
   which GLFW allows only on the main thread.
 - **Origin.** Origin's dispatcher is Lexter's code, in its bridge, but its
   mailbox is Origin's; waking it may need a change in Origin's repository
-  (LEXTER-DRAFT-frame-pacing-O5).
+  (LEXTER-O103).
 
 ## Open Questions
 
-### LEXTER-DRAFT-frame-pacing-O1 — How is the swap's wait kept out of the loop?
+### LEXTER-O99 — How is the swap's wait kept out of the loop?
 
 With the swap interval at 1, the swap waits for vertical blank, 13.3 ms of
 each frame, holding the loop. Three ways, each measurable after Phase 1:
 
 - **The swap interval at 0, frames timed by the refresh interval**
-  (LEXTER-DRAFT-frame-pacing-D2). The swap never waits, and the loop reads
+  (LEXTER-D253). The swap never waits, and the loop reads
   output between frames. Simplest; frames tear where no desktop compositor
   presents them. kitty offers both, as `sync_to_monitor`; Lexter could make
   it a setting of the compositor's profile.
@@ -322,7 +326,7 @@ the cost of several busy windows sharing the refresh. On X11 a compositor is
 known by the owner of the selection `_NET_WM_CM_S0`. The setting may also
 force the swap interval to 1 or to 0.
 
-### LEXTER-DRAFT-frame-pacing-O2 — How does output arriving wake a waiting dispatcher?
+### LEXTER-O100 — How does output arriving wake a waiting dispatcher?
 
 GLFW's wait ends on a window's event, its timeout, or `glfwPostEmptyEvent`
 from any thread; it cannot wait on a PTY's or a socket's descriptor. Ways:
@@ -338,9 +342,9 @@ from any thread; it cannot wait on a PTY's or a socket's descriptor. Ways:
 - **A short timeout,** a few milliseconds, as a fallback. Simple; wakes
   hundreds of times a second at idle, which Goal 4 rules out.
 
-If LEXTER-DRAFT-frame-pacing-O1 is answered with parsing threads, the
+If LEXTER-O99 is answered with parsing threads, the
 parsing thread wakes the dispatcher itself, and this question goes with it.
-It was not (LEXTER-DRAFT-frame-pacing-O1, Resolution), so the question
+It was not (LEXTER-O99, Resolution), so the question
 stands for Phase 2.
 
 **Resolution:** 2026-11-28 — accepted, recorded at the steward's direction:
@@ -355,10 +359,10 @@ more until the main thread has read it and asks for it again. It touches no
 state of Lexter's but its set of descriptors, and GLFW keeps its own waiting
 on every platform.
 
-### LEXTER-DRAFT-frame-pacing-O3 — How large is the budget, and is a small write drawn at once?
+### LEXTER-O101 — How large is the budget, and is a small write drawn at once?
 
 The budget runs to the next frame's due time
-(LEXTER-DRAFT-frame-pacing-D1), with a minimum: how small may it be, and
+(LEXTER-D252), with a minimum: how small may it be, and
 does a tick that is already late read at all? And does a small write, such
 as an echo, wait for anything? kitty processes less than a kilobyte
 pending at once, at most once a delay; foot delays a frame by up to half a
@@ -372,7 +376,7 @@ echo, it is read at once, without delay; and no delay of the frame, as
 foot's, is made in Phase 1, until W6 has been measured for half-drawn
 updates.
 
-### LEXTER-DRAFT-frame-pacing-O4 — Which refresh interval does a compositor keep?
+### LEXTER-O102 — Which refresh interval does a compositor keep?
 
 The display's refresh rate comes from the monitor's video mode, which GLFW
 gives for a monitor, not for a window; a window may span two monitors of
@@ -385,7 +389,7 @@ the refresh rate of the primary monitor's video mode; 60 Hz where it
 reports none, as a virtual X server does; and a setting of the profile,
 `frame-rate`, that may lower it but never raise it.
 
-### LEXTER-DRAFT-frame-pacing-O5 — How does Origin's dispatcher wake for a command?
+### LEXTER-O103 — How does Origin's dispatcher wake for a command?
 
 Origin's dispatcher drains a mailbox of commands, such as starting a
 terminal, at each round (`src/origin-gui.lisp:run-main-loop@94ab8a8`). A
@@ -418,21 +422,21 @@ command is sent; the change is made in Origin's code, by its steward.
 
 1. **Phase 0: the baseline and the tool.** The tool measures the frames
    drawn while a stream arrives, and two windows in one loop
-   (LEXTER-DRAFT-frame-pacing-D4); the baseline is measured at the
+   (LEXTER-D255); the baseline is measured at the
    revision the plan starts from, where the Log of the measurement's runs do
    not already give it. A Log records the phase.
 2. **Phase 1: budgets and due frames,** in the one thread
-   (LEXTER-DRAFT-frame-pacing-D1, LEXTER-DRAFT-frame-pacing-D2), for
+   (LEXTER-D252, LEXTER-D253), for
    terminal, telnet, and TN3270 panes, with the swap interval at 0 and at
-   the driver's, both measured; LEXTER-DRAFT-frame-pacing-O3 and
-   LEXTER-DRAFT-frame-pacing-O4 settled first. A Log records the phase.
-3. **Gate.** LEXTER-DRAFT-frame-pacing-O1 settled from Phase 1's
+   the driver's, both measured; LEXTER-O101 and
+   LEXTER-O102 settled first. A Log records the phase.
+3. **Gate.** LEXTER-O99 settled from Phase 1's
    measurements.
-4. **Phase 2: idle waiting** (LEXTER-DRAFT-frame-pacing-D3), in both
-   dispatchers, with LEXTER-DRAFT-frame-pacing-O2 and
-   LEXTER-DRAFT-frame-pacing-O5 settled, the second with Origin's steward.
+4. **Phase 2: idle waiting** (LEXTER-D254), in both
+   dispatchers, with LEXTER-O100 and
+   LEXTER-O103 settled, the second with Origin's steward.
    A Log records the phase.
-5. **Phase 3: the swap,** as LEXTER-DRAFT-frame-pacing-O1 is answered: the
+5. **Phase 3: the swap,** as LEXTER-O99 is answered: the
    setting `sync-to-monitor`, the swap interval chosen by whether a desktop
    compositor runs. A Log records the phase, with the goals measured in
    full.

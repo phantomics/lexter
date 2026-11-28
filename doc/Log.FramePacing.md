@@ -10,7 +10,7 @@ provenance:
   assistant:   opencode
   session:     "Frame pacing, Phase 0: the tool and the baseline (2026-11-28); Phase 1: budgets and due frames (2026-11-28); Phase 3: the swap (2026-11-28); Phase 2: idle waiting (2026-11-28); the mailbox wake of Origin (2026-11-28)"
 relates-to:
-  - LEXTER-DRAFT-frame-pacing
+  - LEXTER-0038
   - LEXTER-0037
   - LEXTER-0034
   - ORIGIN-DRAFT-mailbox-wake
@@ -41,20 +41,20 @@ decisions:
 # Frame Pacing and Idle Waiting: Development Log
 
 This document chronicles the plan of frame pacing and idle waiting
-([LEXTER-DRAFT-frame-pacing](Plan.FramePacing.md)), phase by phase, as its
+([LEXTER-0038](Plan.FramePacing.md)), phase by phase, as its
 roadmap lays them out:
 
 0. **The baseline and the tool.**
 1. **Budgets and due frames.**
 2. **Idle waiting.**
-3. **The swap,** as the plan's LEXTER-DRAFT-frame-pacing-O1 is answered;
+3. **The swap,** as the plan's LEXTER-O99 is answered;
    built before Phase 2, at the steward's direction.
 
 This first part records Phase 0: what the benchmark tool,
 `tools/bench-frames.lisp`, gained to measure the plan's goals, and the
 baseline it measured before any of Lexter is changed. Each later phase is a
 dated update, measured with the same runs
-(LEXTER-DRAFT-frame-pacing-D4).
+(LEXTER-D255).
 
 ## Problem
 
@@ -134,7 +134,7 @@ evaluation's.
 **Status:** Proposed
 
 **Context:** Each phase is measured before and after
-(LEXTER-DRAFT-frame-pacing-D4). The matrix of the measurement takes about
+(LEXTER-D255). The matrix of the measurement takes about
 half an hour for each setting, and most of it bears on partial redraw.
 
 **Decision:** The tool's option `--pacing` runs the plan's set for the
@@ -235,9 +235,9 @@ Table: Files added or changed by Phase 0.
 
 ## Outstanding Work
 
-- **Phase 1, budgets and due frames** (LEXTER-DRAFT-frame-pacing-D1,
-  LEXTER-DRAFT-frame-pacing-D2), with LEXTER-DRAFT-frame-pacing-O3 and
-  LEXTER-DRAFT-frame-pacing-O4 answered. Done in Phase 1 (the update below).
+- **Phase 1, budgets and due frames** (LEXTER-D252,
+  LEXTER-D253), with LEXTER-O101 and
+  LEXTER-O102 answered. Done in Phase 1 (the update below).
 - **Code references** to the code this phase adds, pinned to the commit that
   holds it. Done: they are pinned to `d7a3b5e`.
 
@@ -245,8 +245,8 @@ Table: Files added or changed by Phase 0.
 
 This update records Phase 1: a compositor reads output within a budget, the
 panes in turn, and draws a frame only when one is due
-(LEXTER-DRAFT-frame-pacing-D1, LEXTER-DRAFT-frame-pacing-D2), with the
-answers of LEXTER-DRAFT-frame-pacing-O3 and LEXTER-DRAFT-frame-pacing-O4.
+(LEXTER-D252, LEXTER-D253), with the
+answers of LEXTER-O101 and LEXTER-O102.
 Its first measurement found the tool's latency wrong for paced frames, and
 streams parsing at 76% of their rate on the NVIDIA driver and 10% on
 llvmpipe; the tool was corrected, the steward set a share of drawing while
@@ -255,7 +255,7 @@ output waits, and Phase 1 was measured again.
 ### Problem
 
 A tick read every pane's output until none was waiting, and drew a frame
-whenever something had changed (Problem of LEXTER-DRAFT-frame-pacing). The
+whenever something had changed (Problem of LEXTER-0038). The
 baseline drew 0.1 frames a second while a stream arrived, stalled a second
 window for 10 seconds, and drew 310 to 332 frames a second of typing with
 the swap interval at 0.
@@ -272,7 +272,7 @@ measurement raised it; the rest were made while building and measuring.
 **Context:** `pane-process-output` read until no output was waiting, and
 returned whether it had processed any. The budget, and the panes' taking
 turns, need it to stop sooner, and the compositor to know whether it
-stopped with output left (LEXTER-DRAFT-frame-pacing-D1).
+stopped with output left (LEXTER-D252).
 
 **Decision:** The generic function takes two keys: `deadline`, a time of
 the monotonic clock of frame statistics
@@ -353,7 +353,7 @@ Phase 1 was measured again.
 
 **Status:** Proposed
 
-**Context:** LEXTER-DRAFT-frame-pacing-O4 takes the primary monitor's
+**Context:** LEXTER-O102 takes the primary monitor's
 video mode, 60 Hz where it reports none, and a `frame-rate` setting that
 may lower it.
 
@@ -462,7 +462,7 @@ What Phase 1 shows, against the plan's goals:
   With the swap interval at 0 they draw 55 frames a second each.
 - **Goal 6, met.** Every fixture matches.
 
-For the gate of LEXTER-DRAFT-frame-pacing-O1: with one window, paced frames
+For the gate of LEXTER-O99: with one window, paced frames
 take the swap's wait out of the loop whatever the swap interval; with two
 windows and the driver's swap interval, the swaps still divide the refresh
 between them. The swap interval at 0, with frames paced, serves two
@@ -504,11 +504,11 @@ Table: Files added or changed by Phase 1.
 
 ### Outstanding Work
 
-- **The gate:** LEXTER-DRAFT-frame-pacing-O1, settled from these
+- **The gate:** LEXTER-O99, settled from these
   measurements. Measured further, with the swap interval set for each window
   of a pair (the update below).
-- **Phase 2, idle waiting** (LEXTER-DRAFT-frame-pacing-D3), with
-  LEXTER-DRAFT-frame-pacing-O2 and LEXTER-DRAFT-frame-pacing-O5 settled;
+- **Phase 2, idle waiting** (LEXTER-D254), with
+  LEXTER-O100 and LEXTER-O103 settled;
   and Goal 1's last tenth of throughput, which the dispatcher's sleep takes.
 - **Code references** to the code this phase adds, pinned to the commit that
   holds it. Done: they are pinned to `788dc5d`.
@@ -516,7 +516,7 @@ Table: Files added or changed by Phase 1.
 ## Update 2026-11-28 — The gate: one window with vertical sync
 
 This update records a measurement for the gate of
-LEXTER-DRAFT-frame-pacing-O1, at the steward's direction: two windows in one
+LEXTER-O99, at the steward's direction: two windows in one
 loop, each with a swap interval of its own, to see whether the driver's wait
 for vertical blank on one window alone keeps both windows at the refresh
 rate, as both windows at 0 do, while sparing the other window's swap. Phase
@@ -607,7 +607,7 @@ the display's scan.
 
 - **A test of tearing,** with an edge that moves steadily. Done
   (LEXTER-DRAFT-frame-pacing-log-D11).
-- **LEXTER-DRAFT-frame-pacing-O1,** the steward's to settle. Done: settled
+- **LEXTER-O99,** the steward's to settle. Done: settled
   on 2026-11-28, a setting, `sync-to-monitor`, by default the swap interval
   0 where a desktop compositor runs and 1 where none does, built in Phase 3.
 
@@ -615,7 +615,7 @@ the display's scan.
 
 This update records Phase 3, built before Phase 2 at the steward's
 direction: each window's swap interval follows a setting of the profile,
-`sync-to-monitor`, as LEXTER-DRAFT-frame-pacing-O1's Resolution settles it,
+`sync-to-monitor`, as LEXTER-O99's Resolution settles it,
 0 where a desktop compositor runs and 1 where none does. Phase 1's code is
 as the updates above leave it.
 
@@ -799,9 +799,9 @@ Table: Files added or changed by Phase 3.
 
 ### Outstanding Work
 
-- **Phase 2, idle waiting** (LEXTER-DRAFT-frame-pacing-D3), with the
-  watcher thread of LEXTER-DRAFT-frame-pacing-O2's Resolution and Origin's
-  mailbox waking the dispatcher, by LEXTER-DRAFT-frame-pacing-O5's, made in
+- **Phase 2, idle waiting** (LEXTER-D254), with the
+  watcher thread of LEXTER-O100's Resolution and Origin's
+  mailbox waking the dispatcher, by LEXTER-O103's, made in
   Origin's code by its steward; and Goal 1's last tenth of throughput.
   Done: the update below.
 - **Vertical sync on one window,** a further value of `sync-to-monitor`,
@@ -814,9 +814,9 @@ Table: Files added or changed by Phase 3.
 
 This update records Phase 2, built after Phase 3 at the steward's
 direction: the dispatchers wait until an object next needs a tick
-(LEXTER-DRAFT-frame-pacing-D3), and one thread wakes them when output
-arrives, as LEXTER-DRAFT-frame-pacing-O2's Resolution settles. Origin's
-mailbox is to wake its dispatcher, as LEXTER-DRAFT-frame-pacing-O5's
+(LEXTER-D254), and one thread wakes them when output
+arrives, as LEXTER-O100's Resolution settles. Origin's
+mailbox is to wake its dispatcher, as LEXTER-O103's
 Resolution settles, by a change in Origin's code that its steward makes;
 the steward chose its shape, a wake function given to `make-mailbox` as
 `:wake`. Phase 3's code is as the update above leaves it.
@@ -837,7 +837,7 @@ building and measuring.
 
 **Status:** Proposed
 
-**Context:** LEXTER-DRAFT-frame-pacing-O2's Resolution: one thread waits on
+**Context:** LEXTER-O100's Resolution: one thread waits on
 every pane's descriptor and posts GLFW an empty event, and does not post
 again for the same bytes. A descriptor may hold bytes that a tick, limited
 by its budget, leaves unread.
@@ -933,7 +933,7 @@ pane's read checks the stream's buffer, and stops only when it is empty.
 
 **Status:** Proposed
 
-**Context:** LEXTER-DRAFT-frame-pacing-O5's Resolution: Origin's mailbox
+**Context:** LEXTER-O103's Resolution: Origin's mailbox
 wakes the dispatcher when a command is sent. Until Origin's change lands, a
 command waits for the dispatcher's next wake, and with no window open the
 dispatcher would wait for ever.
@@ -1154,7 +1154,7 @@ Table: Files added or changed by Phase 2.
 ### Outstanding Work
 
 - **Origin's mailbox,** taking `:wake` and calling it when a command is
-  sent, in Origin's code by its steward (LEXTER-DRAFT-frame-pacing-O5);
+  sent, in Origin's code by its steward (LEXTER-O103);
   Lexter's bridge passes it once `make-mailbox` takes it. Done: the update
   below.
 - **W5's rate,** 89 to 90% of the baseline's, at the edge of Goal 1.
@@ -1175,7 +1175,7 @@ Table: Files added or changed by Phase 2.
 
 ## Update 2026-11-28 — Origin's mailbox wakes the dispatcher
 
-This update records Lexter's side of LEXTER-DRAFT-frame-pacing-O5: Origin's
+This update records Lexter's side of LEXTER-O103: Origin's
 mailbox now takes a wake function, `:wake`, and calls it after each command
 is queued, outside its lock, ignoring an error it signals
 (ORIGIN-DRAFT-mailbox-wake, at ORIGIN's revision `a73df37`). Phase 2's code

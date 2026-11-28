@@ -47,9 +47,9 @@ Table: Documents in the LEXTER namespace.
 | [LEXTER-0035](Plan.XtermReference.md) | The xterm Reference: Development Plan | Plan | component | Accepted | test-rig |
 | [LEXTER-0036](Log.CompositorRepairs.md) | Compositor Repairs: Development Log | Log | component | Implemented | panes |
 | [LEXTER-0037](Log.FrameCosts.md) | Frame Costs: Development Log | Log | project | Implemented | — |
+| [LEXTER-0038](Plan.FramePacing.md) | Frame Pacing and Idle Waiting: Development Plan | Plan | project | Implemented | — |
 | [LEXTER-DRAFT-cell-field-format](Survey.CellFieldFormat.md) | Cell Field Format: Survey | Survey | component | Deprecated | renderer |
 | [LEXTER-DRAFT-data-structures-1e](Spec.DataStructures1e.md) | Data Structures, First Edition: Specification | Spec | project | Deprecated | — |
-| [LEXTER-DRAFT-frame-pacing](Plan.FramePacing.md) | Frame Pacing and Idle Waiting: Development Plan | Plan | project | Draft | — |
 | [LEXTER-DRAFT-frame-pacing-log](Log.FramePacing.md) | Frame Pacing and Idle Waiting: Development Log | Log | project | Draft | — |
 | [LEXTER-DRAFT-mouse-reporting](Log.MouseReporting.md) | Mouse Reporting: Development Log | Log | component | Draft | vt |
 
@@ -308,11 +308,11 @@ Table: Decision, open-question, and memo records in the LEXTER namespace.
 | [LEXTER-D249](Log.FrameCosts.md#lexter-d249--a-frame-scrolled-by-copying-draws-the-rows-outside-the-moved-run-or-its-damage-when-that-is-less) | Decision | A frame scrolled by copying draws the rows outside the moved run, or its damage when that is less | Implemented | LEXTER-0037 |
 | [LEXTER-D250](Log.FrameCosts.md#lexter-d250--without-a-refresh-rate-the-paced-rate-is-a-sixtieth-of-a-seconds-parsing) | Decision | Without a refresh rate, the paced rate is a sixtieth of a second's parsing | Implemented | LEXTER-0037 |
 | [LEXTER-D251](Log.FrameCosts.md#lexter-d251--the-measurements-are-kept-as-data-and-their-tables-printed-by-a-tool) | Decision | The measurements are kept as data, and their tables printed by a tool | Implemented | LEXTER-0037 |
-| [LEXTER-DRAFT-frame-pacing-D1](Plan.FramePacing.md#lexter-draft-frame-pacing-d1--a-pane-reads-output-within-a-budget-not-until-none-is-waiting) | Decision | A pane reads output within a budget, not until none is waiting | Accepted | LEXTER-DRAFT-frame-pacing |
-| [LEXTER-DRAFT-frame-pacing-D2](Plan.FramePacing.md#lexter-draft-frame-pacing-d2--a-frame-is-drawn-when-it-is-due-at-most-once-a-refresh) | Decision | A frame is drawn when it is due, at most once a refresh | Accepted | LEXTER-DRAFT-frame-pacing |
-| [LEXTER-DRAFT-frame-pacing-D3](Plan.FramePacing.md#lexter-draft-frame-pacing-d3--the-dispatchers-wait-for-the-earliest-time-an-object-needs-a-tick) | Decision | The dispatchers wait for the earliest time an object needs a tick | Accepted | LEXTER-DRAFT-frame-pacing |
-| [LEXTER-DRAFT-frame-pacing-D4](Plan.FramePacing.md#lexter-draft-frame-pacing-d4--each-phase-is-measured-before-and-after-with-the-tool-of-the-measurement) | Decision | Each phase is measured before and after, with the tool of the measurement | Accepted | LEXTER-DRAFT-frame-pacing |
-| [LEXTER-DRAFT-frame-pacing-D5](Plan.FramePacing.md#lexter-draft-frame-pacing-d5--pacing-changes-when-frames-are-drawn-never-what-they-draw) | Decision | Pacing changes when frames are drawn, never what they draw | Accepted | LEXTER-DRAFT-frame-pacing |
+| [LEXTER-D252](Plan.FramePacing.md#lexter-d252--a-pane-reads-output-within-a-budget-not-until-none-is-waiting) | Decision | A pane reads output within a budget, not until none is waiting | Implemented | LEXTER-0038 |
+| [LEXTER-D253](Plan.FramePacing.md#lexter-d253--a-frame-is-drawn-when-it-is-due-at-most-once-a-refresh) | Decision | A frame is drawn when it is due, at most once a refresh | Implemented | LEXTER-0038 |
+| [LEXTER-D254](Plan.FramePacing.md#lexter-d254--the-dispatchers-wait-for-the-earliest-time-an-object-needs-a-tick) | Decision | The dispatchers wait for the earliest time an object needs a tick | Implemented | LEXTER-0038 |
+| [LEXTER-D255](Plan.FramePacing.md#lexter-d255--each-phase-is-measured-before-and-after-with-the-tool-of-the-measurement) | Decision | Each phase is measured before and after, with the tool of the measurement | Implemented | LEXTER-0038 |
+| [LEXTER-D256](Plan.FramePacing.md#lexter-d256--pacing-changes-when-frames-are-drawn-never-what-they-draw) | Decision | Pacing changes when frames are drawn, never what they draw | Implemented | LEXTER-0038 |
 | [LEXTER-DRAFT-frame-pacing-log-D1](Log.FramePacing.md#lexter-draft-frame-pacing-log-d1--a-run-reports-what-it-drew-while-output-arrived) | Decision | A run reports what it drew while output arrived | Proposed | LEXTER-DRAFT-frame-pacing-log |
 | [LEXTER-DRAFT-frame-pacing-log-D2](Log.FramePacing.md#lexter-draft-frame-pacing-log-d2--two-windows-of-100-by-75-cells-side-by-side-in-one-loop) | Decision | Two windows of 100 by 75 cells, side by side, in one loop | Proposed | LEXTER-DRAFT-frame-pacing-log |
 | [LEXTER-DRAFT-frame-pacing-log-D3](Log.FramePacing.md#lexter-draft-frame-pacing-log-d3--in-a-pair-the-typist-types-from-a-thread-of-its-own-on-a-schedule) | Decision | In a pair, the typist types from a thread of its own, on a schedule | Proposed | LEXTER-DRAFT-frame-pacing-log |
@@ -439,6 +439,11 @@ Table: Decision, open-question, and memo records in the LEXTER namespace.
 | [LEXTER-O96](Plan.XtermReference.md#lexter-o96--how-does-the-dump-write-wide-characters-blanks-default-colours-and-the-cursor) | Open question | How does the dump write wide characters, blanks, default colours, and the cursor? | — | LEXTER-0035 |
 | [LEXTER-O97](Plan.XtermReference.md#lexter-o97--should-the-tool-run-live-programs-in-both-terminals) | Open question | Should the tool run live programs in both terminals? | — | LEXTER-0035 |
 | [LEXTER-O98](Plan.XtermReference.md#lexter-o98--should-the-differences-become-a-regression-test) | Open question | Should the differences become a regression test? | — | LEXTER-0035 |
+| [LEXTER-O99](Plan.FramePacing.md#lexter-o99--how-is-the-swaps-wait-kept-out-of-the-loop) | Open question | How is the swap's wait kept out of the loop? | — | LEXTER-0038 |
+| [LEXTER-O100](Plan.FramePacing.md#lexter-o100--how-does-output-arriving-wake-a-waiting-dispatcher) | Open question | How does output arriving wake a waiting dispatcher? | — | LEXTER-0038 |
+| [LEXTER-O101](Plan.FramePacing.md#lexter-o101--how-large-is-the-budget-and-is-a-small-write-drawn-at-once) | Open question | How large is the budget, and is a small write drawn at once? | — | LEXTER-0038 |
+| [LEXTER-O102](Plan.FramePacing.md#lexter-o102--which-refresh-interval-does-a-compositor-keep) | Open question | Which refresh interval does a compositor keep? | — | LEXTER-0038 |
+| [LEXTER-O103](Plan.FramePacing.md#lexter-o103--how-does-origins-dispatcher-wake-for-a-command) | Open question | How does Origin's dispatcher wake for a command? | — | LEXTER-0038 |
 | [LEXTER-DRAFT-cell-field-format-O1](Survey.CellFieldFormat.md#lexter-draft-cell-field-format-o1--is-index-0-transparent-in-tile-mode) | Open question | Is index 0 transparent in tile mode? | — | LEXTER-DRAFT-cell-field-format |
 | [LEXTER-DRAFT-cell-field-format-O2](Survey.CellFieldFormat.md#lexter-draft-cell-field-format-o2--which-scales-and-cell-sizes-does-tile-mode-support) | Open question | Which scales and cell sizes does tile mode support? | — | LEXTER-DRAFT-cell-field-format |
 | [LEXTER-DRAFT-cell-field-format-O3](Survey.CellFieldFormat.md#lexter-draft-cell-field-format-o3--should-the-wide-bits-become-a-tile-position) | Open question | Should the wide bits become a tile position? | — | LEXTER-DRAFT-cell-field-format |
@@ -451,8 +456,3 @@ Table: Decision, open-question, and memo records in the LEXTER namespace.
 | [LEXTER-DRAFT-cell-field-format-O10](Survey.CellFieldFormat.md#lexter-draft-cell-field-format-o10--how-is-a-surfaces-geometry-kept-consistent-with-its-cells) | Open question | How is a surface's geometry kept consistent with its cells? | — | LEXTER-DRAFT-cell-field-format |
 | [LEXTER-DRAFT-cell-field-format-O11](Survey.CellFieldFormat.md#lexter-draft-cell-field-format-o11--should-masks-have-targets-and-in-which-encoding) | Open question | Should masks have targets, and in which encoding? | — | LEXTER-DRAFT-cell-field-format |
 | [LEXTER-DRAFT-cell-field-format-O12](Survey.CellFieldFormat.md#lexter-draft-cell-field-format-o12--how-does-a-mask-apply-to-a-wide-display-glyph) | Open question | How does a mask apply to a wide display glyph? | — | LEXTER-DRAFT-cell-field-format |
-| [LEXTER-DRAFT-frame-pacing-O1](Plan.FramePacing.md#lexter-draft-frame-pacing-o1--how-is-the-swaps-wait-kept-out-of-the-loop) | Open question | How is the swap's wait kept out of the loop? | — | LEXTER-DRAFT-frame-pacing |
-| [LEXTER-DRAFT-frame-pacing-O2](Plan.FramePacing.md#lexter-draft-frame-pacing-o2--how-does-output-arriving-wake-a-waiting-dispatcher) | Open question | How does output arriving wake a waiting dispatcher? | — | LEXTER-DRAFT-frame-pacing |
-| [LEXTER-DRAFT-frame-pacing-O3](Plan.FramePacing.md#lexter-draft-frame-pacing-o3--how-large-is-the-budget-and-is-a-small-write-drawn-at-once) | Open question | How large is the budget, and is a small write drawn at once? | — | LEXTER-DRAFT-frame-pacing |
-| [LEXTER-DRAFT-frame-pacing-O4](Plan.FramePacing.md#lexter-draft-frame-pacing-o4--which-refresh-interval-does-a-compositor-keep) | Open question | Which refresh interval does a compositor keep? | — | LEXTER-DRAFT-frame-pacing |
-| [LEXTER-DRAFT-frame-pacing-O5](Plan.FramePacing.md#lexter-draft-frame-pacing-o5--how-does-origins-dispatcher-wake-for-a-command) | Open question | How does Origin's dispatcher wake for a command? | — | LEXTER-DRAFT-frame-pacing |

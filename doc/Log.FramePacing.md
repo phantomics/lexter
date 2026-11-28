@@ -8,11 +8,12 @@ language:      en
 status:        Draft
 provenance:
   assistant:   opencode
-  session:     "Frame pacing, Phase 0: the tool and the baseline (2026-11-28); Phase 1: budgets and due frames (2026-11-28); Phase 3: the swap (2026-11-28); Phase 2: idle waiting (2026-11-28)"
+  session:     "Frame pacing, Phase 0: the tool and the baseline (2026-11-28); Phase 1: budgets and due frames (2026-11-28); Phase 3: the swap (2026-11-28); Phase 2: idle waiting (2026-11-28); the mailbox wake of Origin (2026-11-28)"
 relates-to:
   - LEXTER-DRAFT-frame-pacing
   - LEXTER-DRAFT-frame-costs-log
   - LEXTER-0034
+  - ORIGIN-DRAFT-mailbox-wake
 decisions:
   - LEXTER-DRAFT-frame-pacing-log-D1
   - LEXTER-DRAFT-frame-pacing-log-D2
@@ -34,6 +35,7 @@ decisions:
   - LEXTER-DRAFT-frame-pacing-log-D18
   - LEXTER-DRAFT-frame-pacing-log-D19
   - LEXTER-DRAFT-frame-pacing-log-D20
+  - LEXTER-DRAFT-frame-pacing-log-D21
 ---
 
 # Frame Pacing and Idle Waiting: Development Log
@@ -970,38 +972,54 @@ shell, as before, so that the dispatcher waits for them as for any program.
 ### Implementation
 
 - **`src/watcher.lisp`** (new): the watcher's set of descriptors,
-  `watch-descriptor`, `unwatch-descriptor`, `descriptor-armed-p`,
-  `next-quiet-delay`, its thread, `start-descriptor-watcher`,
-  `stop-descriptor-watcher`, and `with-descriptor-watcher`
+  `src/watcher.lisp:watch-descriptor@d763494`,
+  `src/watcher.lisp:unwatch-descriptor@d763494`,
+  `src/watcher.lisp:descriptor-armed-p@d763494`,
+  `src/watcher.lisp:next-quiet-delay@d763494`, its thread,
+  `src/watcher.lisp:%watch@d763494`,
+  `src/watcher.lisp:start-descriptor-watcher@d763494`,
+  `src/watcher.lisp:stop-descriptor-watcher@d763494`, and
+  `src/watcher.lisp:with-descriptor-watcher@d763494`
   (LEXTER-DRAFT-frame-pacing-log-D15, LEXTER-DRAFT-frame-pacing-log-D16).
-- **`src/gui.lisp`:** `gui-next-deadline`, `wait-seconds`, `wait-for-work`,
-  `post-empty-event`, and `run-gui-loop`, which waits in place of its sleep,
-  with the watcher started (LEXTER-DRAFT-frame-pacing-log-D17).
-- **`src/overlays.lisp`:** `cursor-phase-change-in`.
-- **`src/panes/protocol.lisp`:** `pane-descriptor`, and a `pane-destroy`
-  method before every pane's, which removes its descriptor.
+- **`src/gui.lisp`:** `src/gui.lisp:gui-next-deadline@d763494`,
+  `src/gui.lisp:wait-seconds@d763494`, `src/gui.lisp:wait-for-work@d763494`,
+  `src/gui.lisp:post-empty-event@d763494`, and `src/gui.lisp:run-gui-loop@d763494`,
+  which waits in place of its sleep, with the watcher started
+  (LEXTER-DRAFT-frame-pacing-log-D17).
+- **`src/overlays.lisp`:** `src/overlays.lisp:cursor-phase-change-in@d763494`.
+- **`src/panes/protocol.lisp`:** `src/panes/protocol.lisp:pane-descriptor@d763494`,
+  and a `pane-destroy` method before every pane's, which removes its
+  descriptor.
 - **`src/panes/vt-pane.lisp`**, **`src/panes/uterm-pane.lisp`**,
   **`src/telnet-pane/telnet-pane.lisp`**, **`src/telnet/client.lisp`:**
-  `vt-pane-backend-descriptor`, the PTY's master descriptor and the telnet
-  socket's, by `telnet-descriptor`.
+  `src/panes/vt-pane.lisp:vt-pane-backend-descriptor@d763494`, the PTY's master
+  descriptor and the telnet socket's, by
+  `src/telnet/client.lisp:telnet-descriptor@d763494`.
 - **`src/tn3270-pane/tn3270-pane.lisp`**, **`src/tn3270/client.lisp`:** the
-  TN3270 pane's descriptor, by `client-descriptor`, and its second value
+  TN3270 pane's descriptor, by `src/tn3270/client.lisp:client-descriptor@d763494`,
+  and its second value, in `src/tn3270-pane/tn3270-pane.lisp@d763494`
   (LEXTER-DRAFT-frame-pacing-log-D18).
 - **`src/panes/compositor.lisp`:** the compositor's `input-pending`,
-  `panes-waiting`, and `panes-read`; `%read-output`, which keeps them;
-  `%arm-descriptors`, called in `gui-tick` after reading;
-  `%event-compositor`, by which every callback marks an event;
-  `compositor-next-deadline` and its `gui-next-deadline` method.
-- **`src/unix-term.lisp`:** the standalone terminal's `gui-next-deadline`.
-- **`src/origin-gui.lisp`:** `%wake-main-loop`, `%make-gui-mailbox`,
-  `run-main-loop` with `:longest-wait`, and `stop-main-loop`
+  `panes-waiting`, and `panes-read`; `src/panes/compositor.lisp:%read-output@d763494`,
+  which keeps them; `src/panes/compositor.lisp:%arm-descriptors@d763494`, called
+  in `src/panes/compositor.lisp:gui-tick@d763494` after reading;
+  `src/panes/compositor.lisp:%event-compositor@d763494`, by which every callback
+  marks an event; `src/panes/compositor.lisp:compositor-next-deadline@d763494`
+  and its `gui-next-deadline` method.
+- **`src/unix-term.lisp`:** the standalone terminal's `gui-next-deadline`,
+  in `src/unix-term.lisp@d763494`.
+- **`src/origin-gui.lisp`:** `src/origin-gui.lisp:%wake-main-loop@d763494`,
+  `src/origin-gui.lisp:%make-gui-mailbox@d763494`,
+  `src/origin-gui.lisp:run-main-loop@d763494` with `:longest-wait`, and
+  `src/origin-gui.lisp:stop-main-loop@d763494`
   (LEXTER-DRAFT-frame-pacing-log-D19).
 - **`src/packages.lisp`**, **`src/panes/packages.lisp`**,
   **`src/packages-unix-term.lisp`**, **`src/telnet/packages.lisp`**,
   **`src/tn3270/packages.lisp`**, **`lexter.asd`:** the exports and the new
   files.
 - **`tools/bench-frames.lisp`:** the feeder's and the observer's
-  `gui-next-deadline` (LEXTER-DRAFT-frame-pacing-log-D20).
+  `gui-next-deadline`, in `tools/bench-frames.lisp@d763494`
+  (LEXTER-DRAFT-frame-pacing-log-D20).
 
 ### Tests
 
@@ -1137,7 +1155,8 @@ Table: Files added or changed by Phase 2.
 
 - **Origin's mailbox,** taking `:wake` and calling it when a command is
   sent, in Origin's code by its steward (LEXTER-DRAFT-frame-pacing-O5);
-  Lexter's bridge passes it once `make-mailbox` takes it.
+  Lexter's bridge passes it once `make-mailbox` takes it. Done: the update
+  below.
 - **W5's rate,** 89 to 90% of the baseline's, at the edge of Goal 1.
 - **The frame interval from the display's own rate:** GLFW gives a monitor's
   refresh as a whole number, 60 where the display refreshes at 59.95, so
@@ -1152,4 +1171,71 @@ Table: Files added or changed by Phase 2.
   unless the thread posts an empty event; and a `run-gui-loop` stop flag
   set from another thread, seen as late.
 - **Code references** to the code this phase adds, pinned to the commit that
-  holds it.
+  holds it. Done: they are pinned to `d763494`.
+
+## Update 2026-11-28 — Origin's mailbox wakes the dispatcher
+
+This update records Lexter's side of LEXTER-DRAFT-frame-pacing-O5: Origin's
+mailbox now takes a wake function, `:wake`, and calls it after each command
+is queued, outside its lock, ignoring an error it signals
+(ORIGIN-DRAFT-mailbox-wake, at ORIGIN's revision `a73df37`). Phase 2's code
+is as the update above leaves it.
+
+### Design Decisions
+
+### LEXTER-DRAFT-frame-pacing-log-D21 — The bridge's mailbox always has its wake function
+
+**Status:** Proposed
+
+**Context:** Lexter's bridge made its mailbox with `:wake` where Origin's
+`make-mailbox` took it, and without it where it did not
+(LEXTER-DRAFT-frame-pacing-log-D19). Origin's `make-mailbox` now takes it
+(ORIGIN-DRAFT-mailbox-wake-D1).
+
+**Decision:** `%make-gui-mailbox` makes the mailbox with `:wake` alone,
+`%wake-main-loop`; an Origin without the keyword is no longer provided for.
+The dispatcher's half-second cap stays, as a safeguard should a wake be
+missed.
+
+**Alternatives:**
+- Keeping the fallback. Not chosen: Lexter's federated Origin is the one
+  that takes the keyword, and the fallback would hide a mailbox that does
+  not wake.
+
+### Measurements
+
+A script started `run-main-loop` with a terminal of a shell, idle, and sent
+the dispatcher, from another thread, ten empty commands by
+`run-on-executor` at irregular times, 0.2 to 0.8 s apart; then ten more
+with the mailbox's wake function taken away; then stopped the terminal by
+`origin:stop`.
+
+Table: A command sent to Origin's idle dispatcher, from send to return, ms.
+
+| Command | Median | Longest |
+|---|---|---|
+| Empty, the mailbox waking the dispatcher | 0.10 | 3.5 |
+| Empty, the mailbox not waking it | 239 | 310 |
+| `origin:stop`, waking (Phase 2, not waking: 76–84) | 16–19 | — |
+
+Without the wake a command waits for the dispatcher's next turn of the
+blink clock, half a second at most; with it, a tenth of a millisecond.
+
+### Verification
+
+- **The test systems.** `lexter/origin-tests` gives its same 23 passes and
+  28 failures; Origin's `origin-tests`, at `a73df37`, 299 checks, all pass.
+- `lexter/origin` compiles without warnings.
+
+### Files
+
+Table: Files changed by this update.
+
+| File | Action | Description |
+|---|---|---|
+| `src/origin-gui.lisp` | Modified | The mailbox always made with `:wake` |
+
+### Outstanding Work
+
+- **Code references** to the code this update changes, pinned to the commit
+  that holds it.

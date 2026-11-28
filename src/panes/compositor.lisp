@@ -124,7 +124,7 @@
   ;; primary monitor's video mode, read when the window is made; the time of
   ;; the last frame, by LEXTER/FRAME-STATS:NOW-NS, or NIL before the first;
   ;; and whether something has changed since it, and the blink clock moved
-  (monitor-refresh 0 :type (integer 0))
+  (monitor-refresh 0 :type (real 0))
   (last-frame    nil :type (or null fixnum))
   (frame-pending nil :type boolean)
   (clock-moved   nil :type boolean)
@@ -651,9 +651,9 @@
     (round 1000000000 rate)))
 
 (defun %primary-monitor-refresh ()
-  "The refresh rate of the primary monitor's video mode, or 0."
-  (or (ignore-errors
-       (getf (glfw:get-video-mode (glfw:get-primary-monitor)) '%cl-glfw3::refresh-rate))
+  "The refresh rate of the primary monitor's video mode, as exactly as the
+   platform gives it (MONITOR-REFRESH-RATE), or 0."
+  (or (ignore-errors (monitor-refresh-rate (glfw:get-primary-monitor)))
       0))
 
 (defun compositor-frame-interval-ns (comp)

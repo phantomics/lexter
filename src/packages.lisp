@@ -541,6 +541,8 @@
            #:gui-alive-p
            #:run-gui-loop
            #:desktop-compositing-p
+           #:monitor-refresh-rate
+           #:mode-refresh-rate
            ;; Waiting (LEXTER-DRAFT-frame-pacing-D3, LEXTER-DRAFT-frame-pacing-O2)
            #:gui-next-deadline
            #:wait-seconds

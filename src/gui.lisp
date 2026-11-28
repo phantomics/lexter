@@ -56,6 +56,125 @@
   (:documentation
    "Return true if OBJECT still has a live window/session."))
 
+;;; --------------------------------------------------------------------------
+;;; The display's refresh rate (LEXTER-0039)
+;;; --------------------------------------------------------------------------
+;;;
+;;; GLFW gives a video mode's refresh rate as a whole number: on X11 it
+;;; rounds the rate of the XRandR mode, its dot clock over its total pixels,
+;;; so that a display at 59.95 Hz is said to be at 60, and frames paced at 60
+;;; fall now and then two in one refresh. The rate is computed here as GLFW
+;;; computes it, without the rounding. GLFW opens libXrandr privately, so it
+;;; is opened again, and its functions are found when they are called.
+
+(cffi:defcstruct xrr-screen-resources
+  (timestamp :unsigned-long)
+  (config-timestamp :unsigned-long)
+  (ncrtc :int)
+  (crtcs :pointer)
+  (noutput :int)
+  (outputs :pointer)
+  (nmode :int)
+  (modes :pointer))
+
+(cffi:defcstruct xrr-mode-info
+  (id :unsigned-long)
+  (width :unsigned-int)
+  (height :unsigned-int)
+  (dot-clock :unsigned-long)
+  (hsync-start :unsigned-int)
+  (hsync-end :unsigned-int)
+  (htotal :unsigned-int)
+  (hskew :unsigned-int)
+  (vsync-start :unsigned-int)
+  (vsync-end :unsigned-int)
+  (vtotal :unsigned-int)
+  (name :pointer)
+  (name-length :unsigned-int)
+  (mode-flags :unsigned-long))
+
+(cffi:defcstruct xrr-crtc-info
+  (timestamp :unsigned-long)
+  (x :int)
+  (y :int)
+  (width :unsigned-int)
+  (height :unsigned-int)
+  (mode :unsigned-long))
+
+(defconstant +rr-interlace+ #x10)
+(defconstant +rr-double-scan+ #x20)
+
+(defun mode-refresh-rate (dot-clock htotal vtotal &optional (flags 0))
+  "The refresh rate, in hertz, of a video mode whose pixel clock runs at
+   DOT-CLOCK a second over HTOTAL by VTOTAL pixels, with the XRandR mode
+   FLAGS: a double-scanned mode draws each line twice, an interlaced one
+   half its lines a field. 0 when a total is 0."
+  (let ((lines (* vtotal
+                  (if (logtest flags +rr-double-scan+) 2 1)
+                  (if (logtest flags +rr-interlace+) 1/2 1))))
+    (if (or (zerop htotal) (zerop lines))
+        0
+        (/ dot-clock (* htotal lines 1d0)))))
+
+(defun %xrandr-function (name)
+  "The address of libXrandr's function NAME, opening the library when it is
+   not open; NIL when it cannot be."
+  (or (cffi:foreign-symbol-pointer name)
+      (progn (ignore-errors (cffi:load-foreign-library "libXrandr.so.2"))
+             (cffi:foreign-symbol-pointer name))))
+
+(defun %xrandr-refresh-rate (monitor)
+  "The refresh rate of MONITOR's current XRandR mode, or NIL when GLFW runs
+   on no X11 display or XRandR cannot say."
+  (let ((get-display (cffi:foreign-symbol-pointer "glfwGetX11Display"))
+        (get-adapter (cffi:foreign-symbol-pointer "glfwGetX11Adapter")))
+    (when (and get-display get-adapter)
+      (let ((display (cffi:foreign-funcall-pointer get-display () :pointer))
+            (crtc (cffi:foreign-funcall-pointer get-adapter () :pointer monitor :unsigned-long))
+            (get-resources (%xrandr-function "XRRGetScreenResourcesCurrent"))
+            (free-resources (%xrandr-function "XRRFreeScreenResources"))
+            (get-crtc (%xrandr-function "XRRGetCrtcInfo"))
+            (free-crtc (%xrandr-function "XRRFreeCrtcInfo")))
+        (when (and (not (cffi:null-pointer-p display)) (plusp crtc)
+                   get-resources free-resources get-crtc free-crtc)
+          (let ((resources (cffi:foreign-funcall-pointer
+                            get-resources ()
+                            :pointer display
+                            :unsigned-long (cffi:foreign-funcall "XDefaultRootWindow"
+                                                                 :pointer display :unsigned-long)
+                            :pointer)))
+            (unless (cffi:null-pointer-p resources)
+              (unwind-protect
+                   (let ((info (cffi:foreign-funcall-pointer get-crtc ()
+                                                             :pointer display :pointer resources
+                                                             :unsigned-long crtc :pointer)))
+                     (unless (cffi:null-pointer-p info)
+                       (unwind-protect
+                            (let ((mode (cffi:foreign-slot-value info '(:struct xrr-crtc-info) 'mode)))
+                              (cffi:with-foreign-slots ((nmode modes) resources
+                                                        (:struct xrr-screen-resources))
+                                (loop :for i :below nmode
+                                      :for m := (cffi:mem-aptr modes '(:struct xrr-mode-info) i)
+                                      :when (= mode (cffi:foreign-slot-value
+                                                     m '(:struct xrr-mode-info) 'id))
+                                        :return (cffi:with-foreign-slots
+                                                    ((dot-clock htotal vtotal mode-flags) m
+                                                     (:struct xrr-mode-info))
+                                                  (let ((rate (mode-refresh-rate dot-clock htotal
+                                                                                 vtotal mode-flags)))
+                                                    (and (plusp rate) rate))))))
+                         (cffi:foreign-funcall-pointer free-crtc () :pointer info :void))))
+                (cffi:foreign-funcall-pointer free-resources () :pointer resources :void)))))))))
+
+(defun monitor-refresh-rate (monitor)
+  "The refresh rate of MONITOR's current video mode, in hertz: on X11 as
+   exactly as XRandR gives it, 59.95 where GLFW says 60; elsewhere, or when
+   XRandR cannot say, GLFW's whole number; 0 when unknown, as a virtual X
+   server reports. GLFW must be initialized."
+  (or (ignore-errors (%xrandr-refresh-rate monitor))
+      (ignore-errors (getf (glfw:get-video-mode monitor) '%cl-glfw3::refresh-rate))
+      0))
+
 (defgeneric gui-next-deadline (object)
   (:documentation
    "The seconds until OBJECT next needs a tick, as its last tick left it: 0 for

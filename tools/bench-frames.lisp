@@ -401,7 +401,9 @@
           :swap swap :desktop-compositor desktop
           :swap-interval (panes:compositor-swap-interval (term:unix-terminal-compositor term))
           :renderer (gl:get-string :renderer) :gl-version (gl:get-string :version)
-          :refresh (refresh-rate) :revision (revision)
+          :refresh (refresh-rate)
+          :monitor-refresh (panes::compositor-monitor-refresh (term:unix-terminal-compositor term))
+          :revision (revision)
           :date (multiple-value-bind (s m h d mo y) (get-decoded-time)
                   (format nil "~d-~2,'0d-~2,'0d ~2,'0d:~2,'0d:~2,'0d" y mo d h m s)))))
 
@@ -609,10 +611,11 @@
             (getf result :desktop-compositor))
     (format s "~&  ~a; ~a; revision ~a~%" (getf result :renderer) (getf result :gl-version)
             (getf result :revision))
-    (format s "~&  ~,1f s~:[~; (stopped at its limit)~], ~d ticks, ~d frames (~a a second; refresh ~d Hz), ~
+    (format s "~&  ~,1f s~:[~; (stopped at its limit)~], ~d ticks, ~d frames (~a a second; refresh ~d Hz, paced at ~,2f), ~
                ~d bytes (~a MB/s), ~d items~%"
             (getf result :seconds) (getf result :limited) (getf result :ticks) (getf result :frames)
             (%fmt (getf result :frames-per-second)) (getf result :refresh)
+            (or (getf result :monitor-refresh) 0)
             (getf result :bytes) (%fmt (getf result :mb-per-second)) (getf result :items))
     (when (getf result :output-seconds)
       (format s "~&  While output arrived: ~,2f s, ~d frames (~a a second), at most ~a ms without a frame~%"

@@ -139,6 +139,19 @@ rate but never raise it."
   (is (= (round 1000000000 30) (lexter/panes::frame-interval-ns 144 30)))
   (is (= (round 1000000000 60) (lexter/panes::frame-interval-ns 60 120))))
 
+(def-test a-mode-s-refresh-rate-is-its-pixel-clock-over-its-pixels ()
+  "LEXTER-0039: a video mode's refresh rate is its pixel clock over its total
+pixels, not rounded to a whole number as GLFW gives it, so that a display at
+59.95 Hz paces frames 16.68 ms apart, not 16.67; a double-scanned mode draws
+each line twice, and an interlaced one half its lines a field; a mode with no
+totals has no rate."
+  (let ((rate (lexter/gui:mode-refresh-rate 154000000 2080 1235)))
+    (is (< (abs (- rate 59.95017)) 1d-5))
+    (is (= 16680519 (lexter/panes::frame-interval-ns rate nil))))
+  (is (= 30 (lexter/gui:mode-refresh-rate 6000000 1000 100 #x20)))
+  (is (= 120 (lexter/gui:mode-refresh-rate 6000000 1000 100 #x10)))
+  (is (= 0 (lexter/gui:mode-refresh-rate 6000000 0 100))))
+
 (def-test a-compositor-s-frame-rate-setting-paces-its-frames ()
   "LEXTER-DRAFT-frame-pacing-O4: the frame-rate setting of a compositor's
 profile paces its frames."

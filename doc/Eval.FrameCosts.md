@@ -15,7 +15,7 @@ provenance:
   assistant:   opencode
   session:     "Phase 6's efficiency, the measurement step, and an xterm reference (2026-11-24 to 2026-11-26); the measurement's results and departures (2026-11-27)"
 relates-to:
-  - LEXTER-DRAFT-frame-costs-log
+  - LEXTER-0037
   - LEXTER-0017
   - LEXTER-0016
   - LEXTER-0013
@@ -153,14 +153,14 @@ on each driver, with the swap interval set to 0 and to 1 by the tool, and
 once with it left to the driver.
 
 The scenario below is as it was planned. The runs departed from it as the
-Log of the measurement (LEXTER-DRAFT-frame-costs-log) records: the large
+Log of the measurement (LEXTER-0037) records: the large
 size was the steward's screen, 1920 by 1200, 240 by 75 cells, and 120 by 37
-at scale 2 (LEXTER-DRAFT-frame-costs-log-D1,
-LEXTER-DRAFT-frame-costs-log-D10); the runs were trimmed, the idle
+at scale 2 (LEXTER-D232,
+LEXTER-D241); the runs were trimmed, the idle
 workloads at the large size only and the swap interval varied on NVIDIA
-only (LEXTER-DRAFT-frame-costs-log-D2); and the text of W4 and W5 was paced
+only (LEXTER-D233); and the text of W4 and W5 was paced
 by the tool for the measurement of scrolls
-(LEXTER-DRAFT-frame-costs-log-D11).
+(LEXTER-D242).
 
 Table: The workloads.
 
@@ -306,13 +306,13 @@ call for it, in a separate stage of work.
 ## Results
 
 The measurements are recorded in the Log of the frame-cost measurement
-(LEXTER-DRAFT-frame-costs-log), with the instruments, the tool, and the
+(LEXTER-0037), with the instruments, the tool, and the
 runs; its data are kept in tools/bench-results/, and
 tools/bench-tables.lisp prints every table from them. The Shared Scenario
-was run as that Log's LEXTER-DRAFT-frame-costs-log-D1 and
-LEXTER-DRAFT-frame-costs-log-D2 adjust it: the large size is the steward's
+was run as that Log's LEXTER-D232 and
+LEXTER-D233 adjust it: the large size is the steward's
 screen, 1920 by 1200; the runs are trimmed; and W4 and W5's text is paced
-by the tool for the scrolls (LEXTER-DRAFT-frame-costs-log-D11), since cat
+by the tool for the scrolls (LEXTER-D242), since cat
 gives Lexter a stream it parses whole in one tick.
 
 Table: The measurements that decide the options, at the large size; medians.

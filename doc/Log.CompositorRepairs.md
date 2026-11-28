@@ -15,7 +15,7 @@ provenance:
   assistant:   opencode
   session:     "Repairs of two faults the frame-cost measurement found: the compositor never collected, and a resize lost (2026-11-27)"
 relates-to:
-  - LEXTER-DRAFT-frame-costs-log
+  - LEXTER-0037
   - LEXTER-0034
   - LEXTER-0005
 decisions:
@@ -28,7 +28,7 @@ decisions:
 This document chronicles the repair of two faults of the compositor that
 the frame-cost measurement found
 ([LEXTER-0034](Eval.FrameCosts.md), and its Log,
-[LEXTER-DRAFT-frame-costs-log](Log.FrameCosts.md)): a compositor that is
+[LEXTER-0037](Log.FrameCosts.md)): a compositor that is
 never collected, and a resize that is lost. The third fault the measurement
 found, a stream read whole in one tick, is left to a plan of its own, on
 frame pacing and idle waiting.
@@ -43,7 +43,7 @@ callbacks, which SBCL keeps for the life of the image, in
 close over: so no compositor made in an image was ever collected, nor its
 atlas, its grid, its workspaces, and its panes, about 21 MB for each
 terminal of Unifont. The benchmark tool, making a terminal for each run,
-exhausted SBCL's heap after 26 runs (LEXTER-DRAFT-frame-costs-log-D17); a
+exhausted SBCL's heap after 26 runs (LEXTER-D248); a
 program that opens and closes terminals, as the Origin integration may,
 grows the same way. The callbacks' closures were also the reason the Log of
 the GUI lifecycle ([LEXTER-0005](Log.GUILifecycle.md), Outstanding Work)
@@ -58,7 +58,7 @@ compositor took the shrunk size, in a window of the restored one. xfwm4
 does this to a window that, with its title bar, does not fit the screen,
 when the window is then restored without the title bar; the benchmark tool
 found a window of 1920 by 1200 pixels holding 240 by 73 cells, not 75
-(LEXTER-DRAFT-frame-costs-log-D10).
+(LEXTER-D241).
 
 ## Design Decisions
 
@@ -133,8 +133,8 @@ so that the panes' backends are not told of a size they have.
   declarations of the window they ignored are gone.
 - **`tools/bench-frames.lisp`:** the tool's workarounds removed, the
   emptying of each run's compositor and the resize scheduled again by the
-  placing of its window (LEXTER-DRAFT-frame-costs-log-D10,
-  LEXTER-DRAFT-frame-costs-log-D17); each run still begins with a full
+  placing of its window (LEXTER-D241,
+  LEXTER-D248); each run still begins with a full
   collection.
 
 ### Tests

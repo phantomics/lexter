@@ -11,7 +11,7 @@ provenance:
   session:     "Frame pacing, Phase 0: the tool and the baseline (2026-11-28); Phase 1: budgets and due frames (2026-11-28); Phase 3: the swap (2026-11-28); Phase 2: idle waiting (2026-11-28); the mailbox wake of Origin (2026-11-28)"
 relates-to:
   - LEXTER-DRAFT-frame-pacing
-  - LEXTER-DRAFT-frame-costs-log
+  - LEXTER-0037
   - LEXTER-0034
   - ORIGIN-DRAFT-mailbox-wake
 decisions:
@@ -59,7 +59,7 @@ dated update, measured with the same runs
 ## Problem
 
 The plan states its goals in the measurements of the frame-cost
-measurement ([LEXTER-DRAFT-frame-costs-log](Log.FrameCosts.md)), and two of
+measurement ([LEXTER-0037](Log.FrameCosts.md)), and two of
 them in measurements that tool did not take: the frames drawn while a
 stream arrives, against the refresh rate (Goal 1), and two windows served by
 one loop (Goal 5). A typist that writes a character only once the last is
@@ -172,7 +172,7 @@ The set was run on revision `183561f`, whose source is that of the
 compositor's repairs ([LEXTER-0036](Log.CompositorRepairs.md)),
 with the tool's changes not yet committed: on the NVIDIA driver with the
 desktop's compositor on, with the panel hidden; with the compositor off,
-the panel quit (LEXTER-DRAFT-frame-costs-log-D16); and on llvmpipe under
+the panel quit (LEXTER-D247); and on llvmpipe under
 Xvfb. Its data are in `tools/bench-results/pacing-0-*.sexp`, and
 `tools/bench-tables.lisp` prints every table from them.
 

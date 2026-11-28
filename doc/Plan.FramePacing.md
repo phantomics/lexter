@@ -11,7 +11,7 @@ provenance:
   session:     "Frame pacing and idle waiting, after the frame-cost measurement and the compositor's repairs (2026-11-27)"
 relates-to:
   - LEXTER-0034
-  - LEXTER-DRAFT-frame-costs-log
+  - LEXTER-0037
   - LEXTER-0036
   - LEXTER-0005
   - LEXTER-0028
@@ -49,7 +49,7 @@ This plan takes up what the frame-cost evaluation
 and waiting while idle, which bear on every driver, where partial redraw
 would save under a millisecond a frame on the GPU Lexter is used with. Its
 measurements, recorded in the Log of the measurement
-([LEXTER-DRAFT-frame-costs-log](Log.FrameCosts.md)), are this plan's
+([LEXTER-0037](Log.FrameCosts.md)), are this plan's
 problem and its yardstick: the same tool, `tools/bench-frames.lisp`, measures
 each phase before and after.
 
@@ -377,7 +377,7 @@ updates.
 The display's refresh rate comes from the monitor's video mode, which GLFW
 gives for a monitor, not for a window; a window may span two monitors of
 different rates, and a virtual X server reports 0 (the Log of the
-measurement, LEXTER-DRAFT-frame-costs-log-D19). A setting of the profile
+measurement, LEXTER-D250). A setting of the profile
 may also want to cap it, for a device of little power.
 
 **Resolution:** 2026-11-28 — accepted, recorded at the steward's direction:

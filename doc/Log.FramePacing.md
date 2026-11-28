@@ -8,7 +8,7 @@ language:      en
 status:        Draft
 provenance:
   assistant:   opencode
-  session:     "Frame pacing, Phase 0: the tool and the baseline (2026-11-28); Phase 1: budgets and due frames (2026-11-28); Phase 3: the swap (2026-11-28)"
+  session:     "Frame pacing, Phase 0: the tool and the baseline (2026-11-28); Phase 1: budgets and due frames (2026-11-28); Phase 3: the swap (2026-11-28); Phase 2: idle waiting (2026-11-28)"
 relates-to:
   - LEXTER-DRAFT-frame-pacing
   - LEXTER-DRAFT-frame-costs-log
@@ -28,6 +28,12 @@ decisions:
   - LEXTER-DRAFT-frame-pacing-log-D12
   - LEXTER-DRAFT-frame-pacing-log-D13
   - LEXTER-DRAFT-frame-pacing-log-D14
+  - LEXTER-DRAFT-frame-pacing-log-D15
+  - LEXTER-DRAFT-frame-pacing-log-D16
+  - LEXTER-DRAFT-frame-pacing-log-D17
+  - LEXTER-DRAFT-frame-pacing-log-D18
+  - LEXTER-DRAFT-frame-pacing-log-D19
+  - LEXTER-DRAFT-frame-pacing-log-D20
 ---
 
 # Frame Pacing and Idle Waiting: Development Log
@@ -686,20 +692,26 @@ The runs of earlier phases, with `:driver`, are compared with this phase's
 
 ### Implementation
 
-- **`src/gui.lisp`:** `desktop-compositing-p`, exported from `lexter/gui`
-  (LEXTER-DRAFT-frame-pacing-log-D13).
+- **`src/gui.lisp`:** `src/gui.lisp:desktop-compositing-p@5ee83f0`,
+  exported from `lexter/gui` (LEXTER-DRAFT-frame-pacing-log-D13).
 - **`src/panes/profile.lisp`:** the setting `sync-to-monitor`, `:auto`, T,
-  or NIL, by default `:auto`.
+  or NIL, by default `:auto`, in `src/panes/profile.lisp:pane-profile@5ee83f0`.
 - **`src/panes/compositor.lisp`:** the compositor's `swap-interval`,
-  `compositing`, and `compositing-checked`; `+compositing-check-ns+`,
-  `swap-interval-for`, `%compositing-p`, `compositor-wanted-swap-interval`,
-  and `%apply-swap-interval`, called in `gui-tick` before a frame is drawn
-  and in `gui-initialize` when the window is made
+  `compositing`, and `compositing-checked`;
+  `src/panes/compositor.lisp:+compositing-check-ns+@5ee83f0`,
+  `src/panes/compositor.lisp:swap-interval-for@5ee83f0`,
+  `src/panes/compositor.lisp:%compositing-p@5ee83f0`,
+  `src/panes/compositor.lisp:compositor-wanted-swap-interval@5ee83f0`, and
+  `src/panes/compositor.lisp:%apply-swap-interval@5ee83f0`, called in
+  `src/panes/compositor.lisp:gui-tick@5ee83f0` before a frame is drawn and
+  in `gui-initialize` when the window is made
   (LEXTER-DRAFT-frame-pacing-log-D12).
 - **`src/packages.lisp`**, **`src/panes/packages.lisp`:** the exports, with
   the setting's readers and writers and `compositor-swap-interval`.
-- **`tools/bench-frames.lisp`:** `set-swap-interval` through the setting,
-  `--swap auto`, and the record's `:swap-interval`
+- **`tools/bench-frames.lisp`:**
+  `tools/bench-frames.lisp:set-swap-interval@5ee83f0` through the setting,
+  `--swap auto`, and the record's `:swap-interval`, in
+  `tools/bench-frames.lisp:setting@5ee83f0`
   (LEXTER-DRAFT-frame-pacing-log-D14).
 
 ### Tests
@@ -789,8 +801,355 @@ Table: Files added or changed by Phase 3.
   watcher thread of LEXTER-DRAFT-frame-pacing-O2's Resolution and Origin's
   mailbox waking the dispatcher, by LEXTER-DRAFT-frame-pacing-O5's, made in
   Origin's code by its steward; and Goal 1's last tenth of throughput.
+  Done: the update below.
 - **Vertical sync on one window,** a further value of `sync-to-monitor`,
   should a system without a compositor need it; the pair mode's `--swap
   A/B` measures it.
+- **Code references** to the code this phase adds, pinned to the commit that
+  holds it. Done: they are pinned to `5ee83f0`.
+
+## Update 2026-11-28 — Phase 2: idle waiting
+
+This update records Phase 2, built after Phase 3 at the steward's
+direction: the dispatchers wait until an object next needs a tick
+(LEXTER-DRAFT-frame-pacing-D3), and one thread wakes them when output
+arrives, as LEXTER-DRAFT-frame-pacing-O2's Resolution settles. Origin's
+mailbox is to wake its dispatcher, as LEXTER-DRAFT-frame-pacing-O5's
+Resolution settles, by a change in Origin's code that its steward makes;
+the steward chose its shape, a wake function given to `make-mailbox` as
+`:wake`. Phase 3's code is as the update above leaves it.
+
+### Problem
+
+Both dispatchers slept a millisecond between rounds, whatever their objects
+needed: an idle terminal ticked 930 times a second, and the sleep took a
+tenth of a stream's rate of parsing (Phase 1's update above).
+
+### Design Decisions
+
+The steward settled the shape of Origin's wake and the longest wait of its
+dispatcher (LEXTER-DRAFT-frame-pacing-log-D19); the rest were made while
+building and measuring.
+
+### LEXTER-DRAFT-frame-pacing-log-D15 — The main thread arms a descriptor once it has read it dry, and the watcher disarms it when it fires
+
+**Status:** Proposed
+
+**Context:** LEXTER-DRAFT-frame-pacing-O2's Resolution: one thread waits on
+every pane's descriptor and posts GLFW an empty event, and does not post
+again for the same bytes. A descriptor may hold bytes that a tick, limited
+by its budget, leaves unread.
+
+**Decision:** The watcher, in `lexter/gui`, keeps a set of descriptors,
+each armed or not. A compositor arms a live pane's descriptor after a tick
+whose reading found no more of the pane's output waiting; while output
+waits, the dispatcher does not wait, and the descriptor stays disarmed. The
+watcher's thread polls the armed descriptors and a pipe of its own, which
+wakes the poll when the set changes; when descriptors are readable it
+disarms them and calls its wake function once. The wake function is the
+dispatcher's: `run-gui-loop` and Origin's dispatcher start the watcher with
+one that posts GLFW an empty event, and stop it, joining its thread, before
+GLFW is terminated; the starts are counted. Destroying a pane removes its
+descriptor from the set before the backend closes it. Since `poll` reports
+a descriptor readable for as long as it is, bytes that arrive between the
+last read and the arming still wake the dispatcher.
+
+**Alternatives:**
+- The watcher posting for every readable descriptor at every poll. Not
+  chosen: while a tick has not yet read the bytes, it would post without
+  end.
+- The thread started at the first arming and left running. Not chosen: an
+  empty event posted after GLFW is terminated is an error.
+
+### LEXTER-DRAFT-frame-pacing-log-D16 — A descriptor that wakes the dispatcher and gives nothing waits longer each time
+
+**Status:** Proposed
+
+**Context:** A descriptor may be readable with nothing for the pane to
+process: the telnet client takes a connection the server closed as still
+connected, while its socket reads as at its end; a PTY whose child has
+exited reads as hung up, until the pane finds its child gone.
+
+**Decision:** A compositor arms a descriptor quietly when its pane has
+processed no output since the descriptor was last armed. A descriptor that
+fired and is armed quietly is left out of the watcher's poll for a delay:
+1 ms the first time, twice the last each time after, and 1 s at most; armed
+after its pane processed output, it is watched at once and its delay starts
+again. A pane whose backend is dead is not armed.
+
+**Alternatives:**
+- Making every backend close what has ended. Not chosen as the only
+  safeguard: a backend that does not would spin the loop.
+
+### LEXTER-DRAFT-frame-pacing-log-D17 — A compositor's next tick is at once, at its next frame, or at its next blink
+
+**Status:** Proposed
+
+**Context:** A compositor builds its overlay list only when a frame is due,
+so that a change of the overlay list alone, as a cursor's move or the focus
+changing between panes, is found only then; a cursor blinks in its own
+phase for five seconds after its pane's activity (LEXTER-D147); blinking
+text, by a steady clock (LEXTER-D94).
+
+**Decision:** `gui-next-deadline` gives, for a compositor: 0 before its
+first tick, while output waits, or while a resize waits; the time until its
+next frame is due, while a change is kept for a frame or an event has come
+since its overlay list was last built; else the time until the blink clock
+next turns, or a cursor of the active workspace next changes its phase,
+whichever is sooner. Each of the compositor's callbacks marks that an event
+has come; a frame's building of the overlay list clears it. The blink clock
+turns every half second, whether anything blinks or not, so that an idle
+window wakes twice a second, as Goal 4 allows. `wait-for-work` waits for
+the least deadline of its objects with `glfwWaitEventsTimeout`, called by
+CFFI, which `cl-glfw3` does not bind; with `glfwWaitEvents` when none gives
+one; and only polls when any gives 0.
+
+**Alternatives:**
+- The blink clock left out while nothing on the screen blinks. Not chosen
+  for this phase: it needs each pane to say whether it shows blinking text.
+- Every event drawing a frame. Not chosen: an event that changes nothing,
+  as the pointer moving over a pane without mouse reporting, would draw.
+
+### LEXTER-DRAFT-frame-pacing-log-D18 — A TN3270 poll that processed data says more may be waiting
+
+**Status:** Proposed
+
+**Context:** The TN3270 client reads its socket's stream until its buffer is
+full; bytes left in the stream's buffer do not make the descriptor readable,
+so that the watcher would not wake the dispatcher for them.
+
+**Decision:** The TN3270 pane's `pane-process-output` returns, as its second
+value, whether it processed data: the next round polls again, and finds
+nothing or takes the rest. The terminal panes need no change: a telnet
+pane's read checks the stream's buffer, and stops only when it is empty.
+
+**Alternatives:**
+- The client reading the stream dry. Not chosen: a change to the client's
+  framing of records, outside this plan.
+
+### LEXTER-DRAFT-frame-pacing-log-D19 — Origin's dispatcher gives its mailbox a wake function, and waits half a second at most
+
+**Status:** Proposed
+
+**Context:** LEXTER-DRAFT-frame-pacing-O5's Resolution: Origin's mailbox
+wakes the dispatcher when a command is sent. Until Origin's change lands, a
+command waits for the dispatcher's next wake, and with no window open the
+dispatcher would wait for ever.
+
+**Decision:** At the steward's direction: Lexter's bridge makes its mailbox
+with `:wake`, a function that posts GLFW an empty event while GLFW is
+initialized, guarded by a lock that GLFW's termination also takes; where
+Origin's `make-mailbox` does not yet take the keyword, it makes the mailbox
+without it. `run-main-loop` waits half a second at most, `:longest-wait`,
+in place of `:poll-interval`, which no caller passed; the cap stays once
+Origin wakes the dispatcher, as a safeguard. The loop waits, then drains
+the mailbox, then ticks; `stop-main-loop` wakes it.
+
+**Alternatives:**
+- The cap only until Origin's change lands. Not chosen by the steward.
+
+### LEXTER-DRAFT-frame-pacing-log-D20 — The tool's feeder and observer say when they next need a tick
+
+**Status:** Proposed
+
+**Context:** The tool's feeder and observer are objects of the dispatcher's
+loop; with `gui-next-deadline`'s default, 0, the loop would never wait, and
+the runs would measure nothing of Phase 2.
+
+**Decision:** The feeder needs a tick at once while it has bytes to write,
+when the item it wrote has been shown, and when its run is done; while it
+waits for the terminal, no later than its run's end, or the idle
+workloads' end; while a stream is written, every 50 ms. The observer gives
+its terminal's deadline. The streams are written by `cat` in the terminal's
+shell, as before, so that the dispatcher waits for them as for any program.
+
+**Alternatives:**
+- The feeders in threads of their own. Not chosen: the items' feeders write
+  when a frame has been drawn, which the loop knows.
+
+### Implementation
+
+- **`src/watcher.lisp`** (new): the watcher's set of descriptors,
+  `watch-descriptor`, `unwatch-descriptor`, `descriptor-armed-p`,
+  `next-quiet-delay`, its thread, `start-descriptor-watcher`,
+  `stop-descriptor-watcher`, and `with-descriptor-watcher`
+  (LEXTER-DRAFT-frame-pacing-log-D15, LEXTER-DRAFT-frame-pacing-log-D16).
+- **`src/gui.lisp`:** `gui-next-deadline`, `wait-seconds`, `wait-for-work`,
+  `post-empty-event`, and `run-gui-loop`, which waits in place of its sleep,
+  with the watcher started (LEXTER-DRAFT-frame-pacing-log-D17).
+- **`src/overlays.lisp`:** `cursor-phase-change-in`.
+- **`src/panes/protocol.lisp`:** `pane-descriptor`, and a `pane-destroy`
+  method before every pane's, which removes its descriptor.
+- **`src/panes/vt-pane.lisp`**, **`src/panes/uterm-pane.lisp`**,
+  **`src/telnet-pane/telnet-pane.lisp`**, **`src/telnet/client.lisp`:**
+  `vt-pane-backend-descriptor`, the PTY's master descriptor and the telnet
+  socket's, by `telnet-descriptor`.
+- **`src/tn3270-pane/tn3270-pane.lisp`**, **`src/tn3270/client.lisp`:** the
+  TN3270 pane's descriptor, by `client-descriptor`, and its second value
+  (LEXTER-DRAFT-frame-pacing-log-D18).
+- **`src/panes/compositor.lisp`:** the compositor's `input-pending`,
+  `panes-waiting`, and `panes-read`; `%read-output`, which keeps them;
+  `%arm-descriptors`, called in `gui-tick` after reading;
+  `%event-compositor`, by which every callback marks an event;
+  `compositor-next-deadline` and its `gui-next-deadline` method.
+- **`src/unix-term.lisp`:** the standalone terminal's `gui-next-deadline`.
+- **`src/origin-gui.lisp`:** `%wake-main-loop`, `%make-gui-mailbox`,
+  `run-main-loop` with `:longest-wait`, and `stop-main-loop`
+  (LEXTER-DRAFT-frame-pacing-log-D19).
+- **`src/packages.lisp`**, **`src/panes/packages.lisp`**,
+  **`src/packages-unix-term.lisp`**, **`src/telnet/packages.lisp`**,
+  **`src/tn3270/packages.lisp`**, **`lexter.asd`:** the exports and the new
+  files.
+- **`tools/bench-frames.lisp`:** the feeder's and the observer's
+  `gui-next-deadline` (LEXTER-DRAFT-frame-pacing-log-D20).
+
+### Tests
+
+New file `tests/test-waiting.lisp`, in the suite `pacing`, 17 tests and 54
+checks, with no GL and no display: a descriptor armed once until it fires,
+forgotten when unwatched, and watched after its delay when quiet, the delay
+doubling to 1 s; the watcher's thread, on pipes, waking once for a readable
+descriptor until it is armed again, taking a descriptor armed while it
+waits, and stopping with its last dispatcher; a pane read dry armed, and
+quietly when it gave nothing, a pane with output waiting and a dead pane
+not armed, and a pane destroyed forgotten; a cursor's next change of phase;
+the dispatcher's wait; and a compositor's next tick, at once, at its next
+frame, and at its next blink, and an event marking it. The fixture
+`with-clean-watcher`, in `tests/helpers.lisp`, gives each test an empty set
+and no thread, closes the pipes it makes, and puts back the image's set;
+the scripted pane with a descriptor, `descriptor-pane`, is there too.
+
+### Faults injected
+
+- A descriptor not disarmed when it fires: the tests of arming and of the
+  watcher's thread fail.
+- No delay for a quiet descriptor: the tests of the delay fail.
+- Every pane armed, waiting or dead: the tests of the panes' arming fail.
+- No cursor phase in the deadline: the tests of the cursor and of an idle
+  compositor fail.
+- An event not marked: the test of the event fails.
+- No removal on destroying a pane: its test fails.
+- A change or an event ignored by the deadline: the tests of the frame's
+  deadline fail.
+
+### Measurements
+
+The plan's set (LEXTER-DRAFT-frame-pacing-log-D4) on the three settings,
+as Phase 3; the data are in `tools/bench-results/pacing-2-*.sexp`. The
+dispatcher of Origin, which the tool does not run, was measured by a
+script: a terminal of a shell started by `run-main-loop`, idle for 10
+seconds after 3, and a command sent at the end.
+
+Table: The plan's goals after Phase 2, at the large size, beside Phase 3, with the swap interval Lexter chooses; medians, with 95th percentiles after a slash, ms.
+
+| Goal | Measure | Phase 3, NVIDIA, compositor on / off | Phase 2, NVIDIA, compositor on / off | Phase 3, llvmpipe | Phase 2, llvmpipe |
+|---|---|---|---|---|---|
+| 1 | W4: frames a second while output arrived | 31.9 / 30.7 | 29.5 / 32.0 | 4.9 | 4.9 |
+| 1 | W4: longest without a frame | 76 / 51 | 127 / 58 | 254 | 257 |
+| 1 | W4, W5: MB parsed a second | 1.30, 2.35 / 1.26, 2.29 | 1.40, 2.50 / 1.40, 2.52 | 1.30, 2.35 | 1.38, 2.50 |
+| 1 | W4, W5: of the baseline's rates, 1.54 and 2.81 | 84%, 84% / 82%, 81% | 91%, 89% / 91%, 90% | 84%, 84% | 90%, 89% |
+| 2 | Frames a second: W3, W6 | 57.6, 58.4 / 57.6, 58.1 | 59.7, 59.1 / 59.7, 58.9 | 44.4, 28.5 | 52.4, 31.4 |
+| 3 | W3's latency | 16.3/16.5 / 16.3/17.1 | 16.7/19.0 / 16.7/17.1 | 21.3/26.3 | 18.7/24.1 |
+| 3 | W3's swap | 0.04/0.05 / 0.08/2.34 | 0.03/2.15 / 0.08/4.16 | 8.4/9.3 | 8.0/9.2 |
+| 4 | W1: wake-ups a second | 932 / 931 | 2 / 2 | 890 | 2 |
+| 4 | W1: CPU | 2.1% / 2.2% | 0.2% / 0.1% | 29.5% | 26.4% |
+| 4 | Wake-ups a second while W3 is typed, and W4 streamed | 932, 88 / 927, 85 | 239, 15 / 249, 14 | 2299, 310 | 2708, 251 |
+| 5 | Typing beside a stream: latency, max | 7.6/19.8, 67 / 13.5/57.5, 88 | 7.7/19.0, 67 / 12.8/30.5, 73 | 17.2/28.4, 50 | 17.0/25.8, 43 |
+| 5 | Typing beside a stream: the stream's frames a second | 43.8 / 21.8 | 34.9 / 20.8 | 9.3 | 9.1 |
+| 5 | Two full screens: frames a second, each; latency | 55; 16.0–16.2 / 30; 29.6 | 55.4–55.7; 16.6–16.7 / 29.2–30.0; 27.2–32.2 | 31; 28.6–29.6 | 36.7; 24.6–26.2 |
+| 5 | Origin's dispatcher, idle: wake-ups a second, CPU | — | 2.5, 0.15% | — | — |
+
+What Phase 2 shows, against the plan's goals:
+
+- **Goal 4, met.** An idle terminal wakes twice a second, for its blink
+  clock, where it woke 930 times, and takes 0.1 to 0.2% of a core, where it
+  took 2%; as many as four times a second in the five seconds after
+  activity, while its cursor blinks in its own phase. Origin's dispatcher,
+  idle with a terminal, wakes 2.5 times a second. On llvmpipe the process
+  still takes 26% of a core: llvmpipe's own threads, at 101 switches a
+  second, and its two frames a second of 20 ms each.
+- **Goal 1, all but met.** Without the sleep, W4 parses at 91% of the
+  baseline's rate and W5 at 89 to 90%, against 81 to 84% in Phase 3; on
+  llvmpipe 90% and 89%. Frames while a stream arrives are as in Phase 3,
+  29.5 to 32 a second on the NVIDIA driver.
+- **Goal 2, met.** No workload draws more than 59.7 frames a second, the
+  display refreshing at 59.95; W3 and W6, which wait for each frame, now
+  draw near the rate, where the sleep held them at 57.6 to 58.4.
+- **Goal 3, as before.** W3's latency is 16.7 ms at its median, against
+  16.3: W3 types the moment a frame is drawn, and without the sleep its
+  character arrives sooner after the frame, to wait a whole frame interval,
+  16.7 ms at the 60 Hz GLFW reports. The swap's 95th percentile rose, to
+  2.1 ms with the compositor on and 4.2 off, as frames come at 59.7 a second
+  against a display at 59.95, so that two frames fall in one refresh now and
+  then. Typing at 20 characters a second, beside a stream, takes 7.7 ms at
+  its median.
+- **Goal 5, for both dispatchers.** Both wait; two full screens draw 55 to
+  56 frames a second each with a compositor, and 37 on llvmpipe, against
+  31. A stream beside a typist drew 34.9 frames a second with the
+  compositor on, against 43.8 in Phase 3, at the same rate of parsing; this
+  is not yet explained. A command sent to Origin's dispatcher took 76 to
+  84 ms, Origin's mailbox not yet waking it.
+- **Goal 6, met.** Every fixture matches.
+
+### Verification
+
+- **The suite.** `(lexter-tests:run-all-tests :skip-slow t)` runs 1180
+  checks: 1174 pass and 6 fail, the reproduction tests of LEXTER-O25 and
+  LEXTER-O34, as before; `pty-slow`'s two failures are those of LEXTER-O35,
+  awaiting LEXTER-D74.
+- **The fixtures.** `tools/check-fixtures.lisp` matches every fixture on the
+  NVIDIA driver and the pinned llvmpipe.
+- **The other test systems.** `lexter/mouse-tests` passes, 32 checks;
+  `lexter/origin-tests` gives its same 23 passes and 28 failures.
+- **Traces.** A terminal's ticks traced under `run-gui-loop` and under
+  Origin's dispatcher, idle: a tick at each turn of the blink clock and of
+  the cursor's phase, and none else. A first trial at the medium size woke
+  7 times a second, with the pointer, it seems, over the window; the traces
+  show no other cause.
+
+### Files
+
+Table: Files added or changed by Phase 2.
+
+| File | Action | Description |
+|---|---|---|
+| `src/watcher.lisp` | **New** | The descriptor watcher |
+| `src/gui.lisp` | Modified | `gui-next-deadline`, `wait-for-work`; `run-gui-loop` waits |
+| `src/overlays.lisp` | Modified | `cursor-phase-change-in` |
+| `src/panes/protocol.lisp` | Modified | `pane-descriptor`; the descriptor removed on destroying a pane |
+| `src/panes/vt-pane.lisp` | Modified | `vt-pane-backend-descriptor` |
+| `src/panes/uterm-pane.lisp` | Modified | The PTY's descriptor |
+| `src/telnet-pane/telnet-pane.lisp` | Modified | The telnet socket's descriptor |
+| `src/telnet/client.lisp` | Modified | `telnet-descriptor` |
+| `src/tn3270-pane/tn3270-pane.lisp` | Modified | The TN3270 socket's descriptor; the second value |
+| `src/tn3270/client.lisp` | Modified | `client-descriptor` |
+| `src/panes/compositor.lisp` | Modified | Arming, events marked, the next deadline |
+| `src/unix-term.lisp` | Modified | The standalone terminal's deadline |
+| `src/origin-gui.lisp` | Modified | Origin's dispatcher waits; its mailbox's wake |
+| `src/packages.lisp`, `src/panes/packages.lisp`, `src/packages-unix-term.lisp`, `src/telnet/packages.lisp`, `src/tn3270/packages.lisp` | Modified | Exports |
+| `lexter.asd` | Modified | The new files |
+| `tests/test-waiting.lisp` | **New** | The watcher, the deadlines, the wait |
+| `tests/helpers.lisp` | Modified | `with-clean-watcher`; the pane with a descriptor |
+| `tools/bench-frames.lisp` | Modified | The feeder's and the observer's deadlines |
+| `tools/bench-results/pacing-2-*.sexp` | **New** | Phase 2's measurements |
+
+### Outstanding Work
+
+- **Origin's mailbox,** taking `:wake` and calling it when a command is
+  sent, in Origin's code by its steward (LEXTER-DRAFT-frame-pacing-O5);
+  Lexter's bridge passes it once `make-mailbox` takes it.
+- **W5's rate,** 89 to 90% of the baseline's, at the edge of Goal 1.
+- **The frame interval from the display's own rate:** GLFW gives a monitor's
+  refresh as a whole number, 60 where the display refreshes at 59.95, so
+  that paced frames now and then fall two in one refresh, and the swap
+  waits.
+- **The stream's frames beside a typist,** fewer than in Phase 3 with the
+  compositor on, to be understood.
+- **The blink clock,** which wakes an idle window twice a second whether or
+  not anything blinks.
+- **Changes made from other threads,** as to a function pane, which no
+  descriptor announces: drawn at the next wake, half a second at most,
+  unless the thread posts an empty event; and a `run-gui-loop` stop flag
+  set from another thread, seen as late.
 - **Code references** to the code this phase adds, pinned to the commit that
   holds it.

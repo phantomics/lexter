@@ -5,11 +5,11 @@ genre:         Log
 scope:         project
 project:       Lexter
 language:      en
-status:        Implemented
+status:        Accepted
 authors:
   - Andrew Sengul
 approved-by:   Andrew Sengul
-reviewed:      2026-10-26
+reviewed:      2026-11-28
 provenance:
   assistant:   opencode
 relates-to:

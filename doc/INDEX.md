@@ -21,7 +21,7 @@ Table: Documents in the LEXTER namespace.
 | [LEXTER-0009](Log.EncodingRanges.md) | Encoding Ranges: Development Log | Log | component | Implemented | vt |
 | [LEXTER-0010](Log.ScreenshotTestRig.md) | Screenshot Test Rig: Development Log | Log | component | Implemented | test |
 | [LEXTER-0011](Plan.CompassMigration.md) | Compass Migration: Development Plan | Plan | project | Implemented | — |
-| [LEXTER-0012](Log.CompassMigration.md) | Compass Migration: Development Log | Log | project | Implemented | — |
+| [LEXTER-0012](Log.CompassMigration.md) | Compass Migration: Development Log | Log | project | Accepted | — |
 | [LEXTER-0013](Survey.LayerMechanics.md) | Layer Mechanics: Survey | Survey | component | Accepted | renderer |
 | [LEXTER-0014](Eval.Critique.DataStructures1e.md) | Data Structures, First Edition: Critique | Eval (critique) | project | Accepted | — |
 | [LEXTER-0015](Plan.TerminalFixes1e.md) | Terminal Fixes, First Edition: Development Plan | Plan | project | Accepted | — |
@@ -50,6 +50,7 @@ Table: Documents in the LEXTER namespace.
 | [LEXTER-DRAFT-data-structures-1e](Spec.DataStructures1e.md) | Data Structures, First Edition: Specification | Spec | project | Deprecated | — |
 | [LEXTER-DRAFT-frame-costs-log](Log.FrameCosts.md) | Frame Costs: Development Log | Log | project | Draft | — |
 | [LEXTER-DRAFT-frame-pacing](Plan.FramePacing.md) | Frame Pacing and Idle Waiting: Development Plan | Plan | project | Draft | — |
+| [LEXTER-DRAFT-frame-pacing-log](Log.FramePacing.md) | Frame Pacing and Idle Waiting: Development Log | Log | project | Draft | — |
 | [LEXTER-DRAFT-mouse-reporting](Log.MouseReporting.md) | Mouse Reporting: Development Log | Log | component | Draft | vt |
 
 Table: Decision, open-question, and memo records in the LEXTER namespace.
@@ -307,11 +308,15 @@ Table: Decision, open-question, and memo records in the LEXTER namespace.
 | [LEXTER-DRAFT-frame-costs-log-D18](Log.FrameCosts.md#lexter-draft-frame-costs-log-d18--a-frame-scrolled-by-copying-draws-the-rows-outside-the-moved-run-or-its-damage-when-that-is-less) | Decision | A frame scrolled by copying draws the rows outside the moved run, or its damage when that is less | Proposed | LEXTER-DRAFT-frame-costs-log |
 | [LEXTER-DRAFT-frame-costs-log-D19](Log.FrameCosts.md#lexter-draft-frame-costs-log-d19--without-a-refresh-rate-the-paced-rate-is-a-sixtieth-of-a-seconds-parsing) | Decision | Without a refresh rate, the paced rate is a sixtieth of a second's parsing | Proposed | LEXTER-DRAFT-frame-costs-log |
 | [LEXTER-DRAFT-frame-costs-log-D20](Log.FrameCosts.md#lexter-draft-frame-costs-log-d20--the-measurements-are-kept-as-data-and-their-tables-printed-by-a-tool) | Decision | The measurements are kept as data, and their tables printed by a tool | Proposed | LEXTER-DRAFT-frame-costs-log |
-| [LEXTER-DRAFT-frame-pacing-D1](Plan.FramePacing.md#lexter-draft-frame-pacing-d1--a-pane-reads-output-within-a-budget-not-until-none-is-waiting) | Decision | A pane reads output within a budget, not until none is waiting | Proposed | LEXTER-DRAFT-frame-pacing |
-| [LEXTER-DRAFT-frame-pacing-D2](Plan.FramePacing.md#lexter-draft-frame-pacing-d2--a-frame-is-drawn-when-it-is-due-at-most-once-a-refresh) | Decision | A frame is drawn when it is due, at most once a refresh | Proposed | LEXTER-DRAFT-frame-pacing |
-| [LEXTER-DRAFT-frame-pacing-D3](Plan.FramePacing.md#lexter-draft-frame-pacing-d3--the-dispatchers-wait-for-the-earliest-time-an-object-needs-a-tick) | Decision | The dispatchers wait for the earliest time an object needs a tick | Proposed | LEXTER-DRAFT-frame-pacing |
-| [LEXTER-DRAFT-frame-pacing-D4](Plan.FramePacing.md#lexter-draft-frame-pacing-d4--each-phase-is-measured-before-and-after-with-the-tool-of-the-measurement) | Decision | Each phase is measured before and after, with the tool of the measurement | Proposed | LEXTER-DRAFT-frame-pacing |
-| [LEXTER-DRAFT-frame-pacing-D5](Plan.FramePacing.md#lexter-draft-frame-pacing-d5--pacing-changes-when-frames-are-drawn-never-what-they-draw) | Decision | Pacing changes when frames are drawn, never what they draw | Proposed | LEXTER-DRAFT-frame-pacing |
+| [LEXTER-DRAFT-frame-pacing-D1](Plan.FramePacing.md#lexter-draft-frame-pacing-d1--a-pane-reads-output-within-a-budget-not-until-none-is-waiting) | Decision | A pane reads output within a budget, not until none is waiting | Accepted | LEXTER-DRAFT-frame-pacing |
+| [LEXTER-DRAFT-frame-pacing-D2](Plan.FramePacing.md#lexter-draft-frame-pacing-d2--a-frame-is-drawn-when-it-is-due-at-most-once-a-refresh) | Decision | A frame is drawn when it is due, at most once a refresh | Accepted | LEXTER-DRAFT-frame-pacing |
+| [LEXTER-DRAFT-frame-pacing-D3](Plan.FramePacing.md#lexter-draft-frame-pacing-d3--the-dispatchers-wait-for-the-earliest-time-an-object-needs-a-tick) | Decision | The dispatchers wait for the earliest time an object needs a tick | Accepted | LEXTER-DRAFT-frame-pacing |
+| [LEXTER-DRAFT-frame-pacing-D4](Plan.FramePacing.md#lexter-draft-frame-pacing-d4--each-phase-is-measured-before-and-after-with-the-tool-of-the-measurement) | Decision | Each phase is measured before and after, with the tool of the measurement | Accepted | LEXTER-DRAFT-frame-pacing |
+| [LEXTER-DRAFT-frame-pacing-D5](Plan.FramePacing.md#lexter-draft-frame-pacing-d5--pacing-changes-when-frames-are-drawn-never-what-they-draw) | Decision | Pacing changes when frames are drawn, never what they draw | Accepted | LEXTER-DRAFT-frame-pacing |
+| [LEXTER-DRAFT-frame-pacing-log-D1](Log.FramePacing.md#lexter-draft-frame-pacing-log-d1--a-run-reports-what-it-drew-while-output-arrived) | Decision | A run reports what it drew while output arrived | Proposed | LEXTER-DRAFT-frame-pacing-log |
+| [LEXTER-DRAFT-frame-pacing-log-D2](Log.FramePacing.md#lexter-draft-frame-pacing-log-d2--two-windows-of-100-by-75-cells-side-by-side-in-one-loop) | Decision | Two windows of 100 by 75 cells, side by side, in one loop | Proposed | LEXTER-DRAFT-frame-pacing-log |
+| [LEXTER-DRAFT-frame-pacing-log-D3](Log.FramePacing.md#lexter-draft-frame-pacing-log-d3--in-a-pair-the-typist-types-from-a-thread-of-its-own-on-a-schedule) | Decision | In a pair, the typist types from a thread of its own, on a schedule | Proposed | LEXTER-DRAFT-frame-pacing-log |
+| [LEXTER-DRAFT-frame-pacing-log-D4](Log.FramePacing.md#lexter-draft-frame-pacing-log-d4--the-plans-runs-are-one-set-run-the-same-way-for-every-phase) | Decision | The plan's runs are one set, run the same way for every phase | Proposed | LEXTER-DRAFT-frame-pacing-log |
 | [LEXTER-DRAFT-mouse-reporting-D1](Log.MouseReporting.md#lexter-draft-mouse-reporting-d1--coordinates-are-pane-content-relative) | Decision | Coordinates are pane-content-relative | Proposed | LEXTER-DRAFT-mouse-reporting |
 | [LEXTER-DRAFT-mouse-reporting-D2](Log.MouseReporting.md#lexter-draft-mouse-reporting-d2--drag-capture) | Decision | Drag capture | Proposed | LEXTER-DRAFT-mouse-reporting |
 | [LEXTER-DRAFT-mouse-reporting-D3](Log.MouseReporting.md#lexter-draft-mouse-reporting-d3--cell-granularity-motion) | Decision | Cell-granularity motion | Proposed | LEXTER-DRAFT-mouse-reporting |

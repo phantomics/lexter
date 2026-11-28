@@ -116,7 +116,7 @@ measured them.
 
 ### LEXTER-DRAFT-frame-pacing-D1 — A pane reads output within a budget, not until none is waiting
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Context:** A terminal pane's `pane-process-output` loops while its
 backend has bytes, so the tick's length is the output's, unbounded. A frame
@@ -143,7 +143,7 @@ budget, each in turn, so that one busy pane does not starve another.
 
 ### LEXTER-DRAFT-frame-pacing-D2 — A frame is drawn when it is due, at most once a refresh
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Context:** A compositor draws a frame at every tick that finds something
 changed, as often as the loop runs: never while a stream holds the tick,
@@ -170,7 +170,7 @@ already due, and is drawn at once. The refresh interval is the display's
 
 ### LEXTER-DRAFT-frame-pacing-D3 — The dispatchers wait for the earliest time an object needs a tick
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Context:** Both dispatchers sleep a millisecond between rounds, whatever
 their objects need. A compositor knows when it next needs a tick: at once,
@@ -196,7 +196,7 @@ LEXTER-DRAFT-frame-pacing-O2 and LEXTER-DRAFT-frame-pacing-O5.
 
 ### LEXTER-DRAFT-frame-pacing-D4 — Each phase is measured before and after, with the tool of the measurement
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Context:** The faults were found, and the goals are stated, in the
 measurements of `tools/bench-frames.lisp`. The suite runs without a
@@ -216,7 +216,7 @@ clock the tests give.
 
 ### LEXTER-DRAFT-frame-pacing-D5 — Pacing changes when frames are drawn, never what they draw
 
-**Status:** Proposed
+**Status:** Accepted
 
 **Context:** The fixtures check what a frame draws, by its cell and pixel
 checksums (LEXTER-D108, LEXTER-D112), and partial redraw is deferred
@@ -338,6 +338,13 @@ pending at once, at most once a delay; foot delays a frame by up to half a
 millisecond while output keeps arriving, at most 8.3 ms by its defaults,
 to avoid drawing half an update.
 
+**Resolution:** 2026-11-28 — accepted, recorded at the steward's direction:
+the budget runs until the next frame is due, and is at least 2 ms, so that a
+tick already late still reads; when less than a kilobyte is waiting, as an
+echo, it is read at once, without delay; and no delay of the frame, as
+foot's, is made in Phase 1, until W6 has been measured for half-drawn
+updates.
+
 ### LEXTER-DRAFT-frame-pacing-O4 — Which refresh interval does a compositor keep?
 
 The display's refresh rate comes from the monitor's video mode, which GLFW
@@ -345,6 +352,11 @@ gives for a monitor, not for a window; a window may span two monitors of
 different rates, and a virtual X server reports 0 (the Log of the
 measurement, LEXTER-DRAFT-frame-costs-log-D19). A setting of the profile
 may also want to cap it, for a device of little power.
+
+**Resolution:** 2026-11-28 — accepted, recorded at the steward's direction:
+the refresh rate of the primary monitor's video mode; 60 Hz where it
+reports none, as a virtual X server does; and a setting of the profile,
+`frame-rate`, that may lower it but never raise it.
 
 ### LEXTER-DRAFT-frame-pacing-O5 — How does Origin's dispatcher wake for a command?
 

@@ -174,11 +174,50 @@
                                       (loop :for (age . n) :in (getf r :ages)
                                             :collect (format nil "~d: ~d" age n)))))))
 
+(defun goals-table (key runs)
+  (table (format nil "The frame-pacing plan's measures, ~a: medians/95th percentiles, ms."
+                 (setting-name key))
+         '("Workload" "Size" "Frames/s" "While output arrived, frames/s" "Longest without a frame"
+           "MB/s" "Latency" "Wake-ups/s" "CPU")
+         (loop :for r :in (sort (copy-list runs) #'run-order)
+               :collect (list (string-downcase (getf r :workload))
+                              (string-downcase (getf r :size))
+                              (fmt (getf r :frames-per-second) 1)
+                              (fmt (getf r :output-frames-per-second) 1)
+                              (fmt (getf r :output-longest-gap) 1)
+                              (fmt (getf r :mb-per-second) 2)
+                              (med (getf r :latency) 1)
+                              (fmt (getf r :switches-per-second) 0)
+                              (format nil "~,1f%" (* 100 (getf r :cpu-share)))))))
+
+(defun pairs-table (pairs)
+  (table "Pairs: two windows side by side, 100 by 75 cells each, in one loop; the
+         typing window typed by a thread, 20 characters a second; ms."
+         '("Setting" "Window" "Workload" "Frames/s" "While output arrived, frames/s"
+           "Longest without a frame" "MB/s" "Latency, median/p95" "Latency, max")
+         (loop :for p :in pairs
+               :nconc (loop :for w :in (getf p :windows)
+                            :collect (list (setting-name (list (driver p) (getf p :desktop-compositor)
+                                                               (getf p :swap)))
+                                           (string-downcase (getf w :pair-role))
+                                           (string-downcase (getf w :workload))
+                                           (fmt (getf w :frames-per-second) 1)
+                                           (fmt (getf w :output-frames-per-second) 1)
+                                           (fmt (getf w :output-longest-gap) 1)
+                                           (fmt (getf w :mb-per-second) 2)
+                                           (med (getf w :latency) 1)
+                                           (fmt (getf (getf w :latency) :max) 1))))))
+
 (defun print-tables (results)
   (let ((runs (remove-if (lambda (r) (getf r :mode)) results))
         (modes (remove-if-not (lambda (r) (getf r :mode)) results)))
     (loop :for (key . group) :in (group runs #'setting-key)
           :do (frames-table key group))
+    (loop :for (key . group) :in (group (remove-if-not (lambda (r) (getf r :output-seconds)) runs)
+                                        #'setting-key)
+          :do (goals-table key group))
+    (let ((pairs (remove-if-not (lambda (r) (eq (getf r :mode) :pair)) modes)))
+      (when pairs (pairs-table pairs)))
     (idle-table (remove-if-not (lambda (r) (member (getf r :workload) '(:w1 :w2))) runs))
     (stream-table (remove-if-not (lambda (r) (member (getf r :workload) '(:w4 :w5))) runs))
     (loop :for (key . group) :in (group (remove-if-not (lambda (r) (eq (getf r :mode) :area)) modes)

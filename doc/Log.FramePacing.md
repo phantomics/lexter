@@ -1233,9 +1233,9 @@ Table: Files changed by this update.
 
 | File | Action | Description |
 |---|---|---|
-| `src/origin-gui.lisp` | Modified | The mailbox always made with `:wake` |
+| `src/origin-gui.lisp` | Modified | The mailbox always made with `:wake`, in `src/origin-gui.lisp:%make-gui-mailbox@b1fcec4` |
 
 ### Outstanding Work
 
 - **Code references** to the code this update changes, pinned to the commit
-  that holds it.
+  that holds it. Done: pinned to `b1fcec4`.

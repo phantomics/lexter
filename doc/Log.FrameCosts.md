@@ -5,7 +5,11 @@ genre:         Log
 scope:         project
 project:       Lexter
 language:      en
-status:        Draft
+status:        Implemented
+authors:
+  - Andrew Sengul
+approved-by:   Andrew Sengul
+reviewed:      2026-11-28
 provenance:
   assistant:   opencode
   session:     "The frame-cost measurement, step 1: the instruments (2026-11-26); step 2: the benchmark tool (2026-11-26); step 3: the runs (2026-11-27); step 4: the results (2026-11-27)"
@@ -82,7 +86,7 @@ rest were made while building it.
 
 ### LEXTER-DRAFT-frame-costs-log-D1 — The large size is a window of 1920 by 1200
 
-**Status:** Proposed
+**Status:** Implemented
 
 **Context:** The Shared Scenario's large size is a window of 3840 by 2160
 (LEXTER-0034, The Shared Scenario), and the steward's monitor is 1920 by
@@ -105,7 +109,7 @@ cells, 1920 by 1184 pixels. The other sizes are as the evaluation has them.
 
 ### LEXTER-DRAFT-frame-costs-log-D2 — The runs are trimmed, and each is limited in time
 
-**Status:** Proposed
+**Status:** Implemented
 
 **Context:** Every workload at every size, on each of the NVIDIA desktop
 with its compositor on and off and llvmpipe, at three swap settings, is 216
@@ -127,7 +131,7 @@ NVIDIA and 18 on llvmpipe.
 
 ### LEXTER-DRAFT-frame-costs-log-D3 — The tool's workloads reach the terminal through a pipe and the PTY
 
-**Status:** Proposed
+**Status:** Implemented
 
 **Context:** W2, W3, and W6 are fed by the tool, W3 and W6 one write for
 each frame (LEXTER-0034, The Shared Scenario). The tool could give the bytes
@@ -146,7 +150,7 @@ real program's output is.
 
 ### LEXTER-DRAFT-frame-costs-log-D4 — The measurements are recorded in this Log
 
-**Status:** Proposed
+**Status:** Implemented
 
 **Context:** The evaluation says its results are added to it in an update
 (LEXTER-0034, Results). An evaluation weighs options against a rubric; the
@@ -163,7 +167,7 @@ Results and Synthesis cite this Log.
 
 ### LEXTER-DRAFT-frame-costs-log-D5 — Frame statistics are an object in the core, which the renderer takes as an argument
 
-**Status:** Proposed
+**Status:** Implemented
 
 **Context:** The stages of a tick are in the compositor, in `lexter/panes`,
 and in the renderer, in the core system `lexter`, which knows nothing of
@@ -188,7 +192,7 @@ argument, `:stats`, with which the renderer marks its own stages.
 
 ### LEXTER-DRAFT-frame-costs-log-D6 — Ticks are held in a ring of arrays made with the statistics, beside totals of every tick
 
-**Status:** Proposed
+**Status:** Implemented
 
 **Context:** Recording must allocate nothing (LEXTER-0034, Instruments), or
 the statistics would make the garbage whose collection they measure. A run
@@ -214,7 +218,7 @@ the mark before it, so the stages of a tick add up to no more than the tick.
 
 ### LEXTER-DRAFT-frame-costs-log-D7 — Damage is predicted from the statistics' own reading of the grid and the overlay list
 
-**Status:** Proposed
+**Status:** Implemented
 
 **Context:** The rows partial redraw would redraw are to be computed and
 discarded, so that Phase 6's saving is predicted without building it
@@ -249,7 +253,7 @@ the grid or the overlay list changed. Its time is a stage of its own,
 
 ### LEXTER-DRAFT-frame-costs-log-D8 — The GPU's times are read from a ring of queries, and a frame finding none free is not timed
 
-**Status:** Proposed
+**Status:** Implemented
 
 **Context:** A query's result read in the frame that issued it waits for
 the GPU, which would stall the pipeline being measured (LEXTER-0034,
@@ -272,7 +276,7 @@ statistics were reset is freed unread.
 
 ### LEXTER-DRAFT-frame-costs-log-D9 — Each terminal pane counts the bytes it processes
 
-**Status:** Proposed
+**Status:** Implemented
 
 **Context:** Each tick records the bytes of output processed
 (LEXTER-0034, Instruments), which `pane-process-output` reads and parses in
@@ -466,7 +470,7 @@ made while building.
 
 ### LEXTER-DRAFT-frame-costs-log-D10 — The window has no title bar, at the corner of the work area, and the panel is hidden
 
-**Status:** Proposed
+**Status:** Implemented
 
 **Context:** A window of 1920 by 1200 pixels, made by the compositor with a
 title bar, was shrunk by xfwm4 to 1884 by 1172, 235 by 73 cells: the title
@@ -495,7 +499,7 @@ records the window it had.
 
 ### LEXTER-DRAFT-frame-costs-log-D11 — Streams are measured as `cat` gives them, and the scrolls mode paces them itself
 
-**Status:** Proposed
+**Status:** Implemented
 
 **Context:** W4 and W5 cat 20 MB to the terminal. In the trials, at the
 small size on the NVIDIA driver, W4 was read and parsed in two ticks, 8.3
@@ -527,7 +531,7 @@ is not changed.
 
 ### LEXTER-DRAFT-frame-costs-log-D12 — The tool runs the terminal in the dispatcher, beside a feeder ticked before it
 
-**Status:** Proposed
+**Status:** Implemented
 
 **Context:** The idle costs (G3) are those of the dispatcher's loop, which
 polls GLFW, ticks every object, and sleeps a millisecond
@@ -555,7 +559,7 @@ shell's.
 
 ### LEXTER-DRAFT-frame-costs-log-D13 — The area is measured by a scissor rectangle, by the GPU's timer and by the wall clock to `glFinish`
 
-**Status:** Proposed
+**Status:** Implemented
 
 **Context:** The prediction of partial redraw's saving assumes that the
 GPU's time scales with the area drawn (LEXTER-0034, Instruments). On
@@ -580,7 +584,7 @@ the damaged rows' instances, would leave.
 
 ### LEXTER-DRAFT-frame-costs-log-D14 — The stream workloads wait for the tool before they begin
 
-**Status:** Proposed
+**Status:** Implemented
 
 **Context:** Before a run is measured, the tool places the window and
 ticks the terminal for a second, while the shell prints its prompt; a
@@ -599,7 +603,7 @@ workloads begin with the feeder's first write.
 
 ### LEXTER-DRAFT-frame-costs-log-D15 — Generated bytes come from the tool's own generator, and are kept in a cache
 
-**Status:** Proposed
+**Status:** Implemented
 
 **Context:** The generated files and streams are made from a fixed seed, so
 that every run sees the same bytes (LEXTER-0034, The Shared Scenario).
@@ -728,7 +732,7 @@ while running.
 
 ### LEXTER-DRAFT-frame-costs-log-D16 — The panel is quit while the desktop's compositor is off
 
-**Status:** Proposed
+**Status:** Implemented
 
 **Context:** With xfwm4's compositing switched off, the panel no longer
 hides, though its setting still asks it to, and stays mapped at the left
@@ -748,7 +752,7 @@ matrix with the compositor off, and started again when it ends.
 
 ### LEXTER-DRAFT-frame-costs-log-D17 — Each run's compositor is emptied when it is destroyed, and each run begins with a full collection
 
-**Status:** Proposed
+**Status:** Implemented
 
 **Context:** A compositor's `gui-initialize` defines its window's GLFW
 callbacks as closures over the compositor
@@ -778,7 +782,7 @@ outstanding.
 
 ### LEXTER-DRAFT-frame-costs-log-D18 — A frame scrolled by copying draws the rows outside the moved run, or its damage when that is less
 
-**Status:** Proposed
+**Status:** Implemented
 
 **Context:** The scrolls mode counted, for each frame, the rows outside the
 longest run of rows moved up from the last frame. A frame that did not
@@ -802,7 +806,7 @@ kept apart, in `tools/bench-results/scrolls-superseded.sexp`.
 
 ### LEXTER-DRAFT-frame-costs-log-D19 — Without a refresh rate, the paced rate is a sixtieth of a second's parsing
 
-**Status:** Proposed
+**Status:** Implemented
 
 **Context:** The matrix sets the scrolls mode's third rate to the bytes a
 stream's run parsed in one refresh (LEXTER-DRAFT-frame-costs-log-D11).
@@ -818,7 +822,7 @@ parsed in a sixtieth of a second, the frame interval of the Rubric
 
 ### LEXTER-DRAFT-frame-costs-log-D20 — The measurements are kept as data, and their tables printed by a tool
 
-**Status:** Proposed
+**Status:** Implemented
 
 **Context:** The runs make 126 plists of measurements and 39 of the modes,
 beside the 72 scrolls superseded, far more than a document can show

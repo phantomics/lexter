@@ -127,15 +127,10 @@ Returns T if alive, NIL if dead (clean exit or crash)."
       (ignore-errors (lexter/gui:post-empty-event)))))
 
 (defun %make-gui-mailbox ()
-  "The dispatcher's mailbox, which wakes it when a command is sent, where
-   Origin's mailbox takes a wake function; else one that does not, whose
-   commands wait for the dispatcher's next wake, LONGEST-WAIT at most."
-  (handler-case
-      (apply #'origin:make-mailbox
-             (list :executor-thread sb-thread:*current-thread*
-                   :wake #'%wake-main-loop))
-    (program-error ()
-      (origin:make-mailbox :executor-thread sb-thread:*current-thread*))))
+  "The dispatcher's mailbox, which wakes it when a command is sent
+   (LEXTER-DRAFT-frame-pacing-O5, ORIGIN-DRAFT-mailbox-wake-D1)."
+  (origin:make-mailbox :executor-thread sb-thread:*current-thread*
+                       :wake #'%wake-main-loop))
 
 (defun run-main-loop (&key autostart (longest-wait 0.5))
   "Block the calling thread as the cooperative GUI dispatcher.
@@ -145,8 +140,8 @@ Registers the cooperative executor with Origin, drains the command
 mailbox each iteration, processes GLFW events, ticks all live GUI objects,
 and reaps dead ones (whose status the supervisor then picks up). Between
 iterations it waits until an object needs a tick, an event, output, or a
-command sent, and LONGEST-WAIT seconds at most, so that a command sent to a
-mailbox that cannot wake it waits no longer (LEXTER-DRAFT-frame-pacing-D3,
+command sent, which its mailbox wakes it for, and LONGEST-WAIT seconds at
+most, as a safeguard should a wake be missed (LEXTER-DRAFT-frame-pacing-D3,
 LEXTER-DRAFT-frame-pacing-O5).
 
 AUTOSTART is a list of process names to (ORIGIN:START ...) once the

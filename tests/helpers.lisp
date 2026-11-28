@@ -471,6 +471,18 @@ it is empty, or the continuation marker."
 its global swatch index read through STORE."
   (multiple-value-list (lexter/swatches:store-swatch store (grid-swatch grid col row))))
 
+(defun grid-cell-format (grid col row)
+  "The format of the record at COL, ROW of GRID, a keyword."
+  (lexter/manifests:record-format (lexter/grid:display-grid-records grid)
+                                  (lexter/grid:cell-index grid col row)))
+
+(defun grid-cell-inline-colours (grid col row)
+  "The four colours, each #xRRGGBB, of the record at COL, ROW of GRID, of the
+inline-colour format (LEXTER-D82)."
+  (multiple-value-list (lexter/manifests:inline-colours-of
+                        (lexter/grid:display-grid-records grid)
+                        (lexter/grid:cell-index grid col row))))
+
 ;;; ============================================================
 ;;; The GPU's copy of the swatch store  (LEXTER-D106)
 ;;; ============================================================

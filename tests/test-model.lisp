@@ -220,9 +220,11 @@ built (LEXTER-D125)."
     (flush)
     (is (equal '(0 9 9 0) (grid-cell-colours *grid* 0 0)))))
 
-(def-test truecolour-is-kept-and-mapped-as-rows-are-built ()
-  "A 24-bit colour is kept in the style as the host sent it, and drawn in the
-nearest colour of the 256-colour palette as rows are built (LEXTER-D125)."
+(def-test truecolour-is-kept-and-drawn-in-its-own-colour ()
+  "A 24-bit colour is kept in the style as the host sent it, and drawn as it
+is, in a cell of the inline-colour format, as rows are built (LEXTER-D125,
+LEXTER-D82): the background, the default, from palette entry 0, and slot 3
+from entry 0 as a swatch has it."
   (with-clean-terminal ()
     (feed (csi "38;2;10;200;30m") "A")
     (let ((style (lexter/model:table-style (lexter/model:screen-styles *screen*)
@@ -230,8 +232,9 @@ nearest colour of the 256-colour palette as rows are built (LEXTER-D125)."
       (is (equal '(10 200 30) (multiple-value-list
                                (lexter/model:colour-rgb (lexter/model:style-foreground style))))))
     (flush)
-    (is (equal (list 0 (lexter/model:rgb-to-256 10 200 30) (lexter/model:rgb-to-256 10 200 30) 0)
-               (grid-cell-colours *grid* 0 0)))))
+    (is (eq :inline-colours (grid-cell-format *grid* 0 0)))
+    (is (equal '(#x000000 #x0AC81E #x0AC81E #x000000)
+               (grid-cell-inline-colours *grid* 0 0)))))
 
 ;;; ------------------------------------------------------------
 ;;; History  (LEXTER-D118)
@@ -265,3 +268,83 @@ took on the screen (LEXTER-D124)."
     (is-true (grid-wide-p *grid* 1 0))
     (is-true (grid-continuation-p *grid* 2 0))
     (is (= (glyph *atlas* #x42) (grid-glyph *grid* 3 0)))))
+
+;;; ------------------------------------------------------------
+;;; Inline colours  (LEXTER-D82)
+;;; ------------------------------------------------------------
+
+(def-test a-style-without-24-bit-colour-stays-plain ()
+  "LEXTER-D82: text whose colours are palette entries and defaults is built
+in the plain format, through its swatch, so that a palette change reaches it
+on the GPU without its row being built again."
+  (with-clean-terminal ()
+    (feed (csi "31;44m") "A")
+    (flush)
+    (is (eq :plain (grid-cell-format *grid* 0 0)))
+    (is (equal '(4 1 1 0) (grid-cell-colours *grid* 0 0)))))
+
+(def-test a-palette-colour-beside-a-24-bit-one-is-read-from-the-palette ()
+  "LEXTER-D82: in a cell whose background is 24-bit, the foreground, a
+palette entry, takes that entry's colour from the terminal's palette; and
+reverse video exchanges the slots, as in a plain cell (LEXTER-D86)."
+  (with-clean-terminal ()
+    (feed (csi "31;48;2;1;2;3m") "A" (csi "7m") "B")
+    (flush)
+    (is (equal '(#x010203 #xAA0000 #xAA0000 #x000000) (grid-cell-inline-colours *grid* 0 0)))
+    (let ((records (lexter/grid:display-grid-records *grid*)))
+      (is (= 0 (lexter/manifests:read-record-common records 0 :background-slot)))
+      (is (= 1 (lexter/manifests:record-ink-slot records 0 0)))
+      (is (= 1 (lexter/manifests:read-record-common records 1 :background-slot)))
+      (is (= 0 (lexter/manifests:record-ink-slot records 1 0))))))
+
+(def-test bold-as-bright-brightens-a-palette-foreground-beside-24-bit ()
+  "LEXTER-D82, LEXTER-D125: bold text of palette colour 0-7 on a 24-bit
+background is drawn in colour 8-15 when the terminal draws bold as bright;
+a 24-bit foreground is never brightened, as in xterm."
+  (with-clean-terminal ()
+    (setf (lexter/vt-handler:vt-handler-bold-as-bright *handler*) t)
+    (feed (csi "1;31;48;2;1;2;3m") "A" (csi "0;1;38;2;200;10;10m") "B")
+    (flush)
+    (is (= #xFF5555 (second (grid-cell-inline-colours *grid* 0 0))))
+    (is (= #xC80A0A (second (grid-cell-inline-colours *grid* 1 0))))))
+
+(def-test a-palette-change-rebuilds-inline-cells ()
+  "LEXTER-D82: a cell of the inline-colour format holds the colour its palette
+entry had when its row was built, so a change of the palette, by OSC 4,
+marks the rows to be built again, and the cell then holds the new colour."
+  (with-clean-terminal ()
+    (feed (csi "31;48;2;1;2;3m") "A")
+    (flush)
+    (is (= #xAA0000 (second (grid-cell-inline-colours *grid* 0 0))))
+    (feed #x1B "]4;1;rgb:00/ff/00" #x1B "\\")
+    (is (= 1 (sbit (lexter/model::screen-row-dirty *screen*) 0)))
+    (flush)
+    (is (= #x00FF00 (second (grid-cell-inline-colours *grid* 0 0))))))
+
+(def-test inline-cells-keep-the-underline-invisibility-and-wide-halves ()
+  "LEXTER-D82, LEXTER-D88: a cell of the inline-colour format draws the
+underline as a mask, as a plain cell does; invisible text as no glyphs; and
+both halves of a double-width character in the inline-colour format, with
+the same colours."
+  (with-clean-terminal ()
+    (feed (csi "4;38;2;9;9;9m") "A" (csi "24;8m") "B" (csi "28m") (string (code-char #x4E00)))
+    (flush)
+    (let ((records (lexter/grid:display-grid-records *grid*)))
+      (is (equal '(2 1) (multiple-value-list (lexter/manifests:record-type-bits records 0))))
+      (is (= 0 (lexter/manifests:record-type-bits records 1)))
+      (is (eq :inline-colours (grid-cell-format *grid* 2 0)))
+      (is (eq :inline-colours (grid-cell-format *grid* 3 0)))
+      (is (equal (grid-cell-inline-colours *grid* 2 0) (grid-cell-inline-colours *grid* 3 0)))
+      (is (null (lexter/manifests:half-pair-violations records 2))))))
+
+(def-test history-keeps-24-bit-colour ()
+  "LEXTER-D82, LEXTER-D118: a row that leaves the screen keeps its styles,
+24-bit colours among them, so that scrolled back into view it is drawn in
+them, in the inline-colour format."
+  (with-clean-terminal (:cols 4 :rows 2)
+    (feed (csi "38;2;10;20;30m") "A")
+    (lexter/model:scroll-up *screen*)
+    (lexter/model:set-scrollback-viewport *screen* 1)
+    (flush)
+    (is (eq :inline-colours (grid-cell-format *grid* 0 0)))
+    (is (= #x0A141E (second (grid-cell-inline-colours *grid* 0 0))))))

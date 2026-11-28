@@ -82,8 +82,7 @@
    (LEXTER-D93): its background slot exchanged with its topmost layer's ink
    slot; or, with no layer, its background slot made 1 if it was 0, and 0
    otherwise. Its other fields, the blink flag among them, are kept."
-  (let ((top (and (eq (record-format records index) :plain)
-                  (record-topmost-layer records index)))
+  (let ((top (record-topmost-layer records index))
         (background (read-record-common records index :background-slot)))
     (if top
         (let ((ink (record-ink-slot records index top)))
@@ -120,22 +119,33 @@
      +generated-glyph-base+))
 
 (defun add-glyph-cursor (list grid col row glyph &key (swatch 0) (ink-slot 1) palette-slot
-                                                     (cells (cursor-cells grid col row)))
+                                                     colours (cells (cursor-cells grid col row)))
   "Add to LIST a cursor drawn as GLYPH, an atlas position, over the cell at
    COL, ROW of GRID: for each cell the character there covers, an instance of
    a plain cell whose one layer is GLYPH in INK-SLOT of SWATCH, drawing no
    background, so that the cell beneath shows (LEXTER-D93). PALETTE-SLOT is
    the cell's own unless it is given, so that SWATCH is read in the palette
-   the cell is drawn in. CELLS, the columns of ROW to draw it in, are those
-   the character covers unless they are given. Returns the instances'
-   indices."
+   the cell is drawn in. With COLOURS, a list of four colours #xRRGGBB, the
+   instance is of the inline-colour format, its slots those colours, as an
+   inline-colour cell beneath it has them (LEXTER-D82). CELLS, the columns of
+   ROW to draw it in, are those the character covers unless they are given.
+   Returns the instances' indices."
   (let ((copy (make-record-array 1))
         (slot (or palette-slot
                   (read-record-common (display-grid-records grid) (cell-index grid col row)
                                       :palette-slot))))
-    (write-plain-record copy 0
-      :glyph-count 1 :swatch swatch :palette-slot slot
-      :g0 (:glyph glyph :ink-slot ink-slot))
+    (if colours
+        (flet ((c (i shift) (ldb (byte 8 shift) (nth i colours))))
+          (write-inline-record copy 0
+            :glyph-count 1 :palette-slot slot
+            :g0 (:glyph glyph :ink-slot ink-slot)
+            :c0 (:red (c 0 16) :green (c 0 8) :blue (c 0 0))
+            :c1 (:red (c 1 16) :green (c 1 8) :blue (c 1 0))
+            :c2 (:red (c 2 16) :green (c 2 8) :blue (c 2 0))
+            :c3 (:red (c 3 16) :green (c 3 8) :blue (c 3 0))))
+        (write-plain-record copy 0
+          :glyph-count 1 :swatch swatch :palette-slot slot
+          :g0 (:glyph glyph :ink-slot ink-slot)))
     (loop :for c :in cells
           :collect (add-record-overlay list copy 0 c row))))
 
@@ -143,14 +153,17 @@
   "The swatch, ink slot, and palette slot a glyph cursor at COL, ROW of GRID
    is drawn in: those of the text beneath it, the topmost layer's ink slot in
    the cell's own swatch, or slot 1, the foreground, in a cell with no layer
-   (LEXTER-O86). The cell is the left half of a double-width character."
+   (LEXTER-O86); and, when that cell is of the inline-colour format, a fourth
+   value, its slots' colours as a list (LEXTER-D82). The cell is the left
+   half of a double-width character."
   (let* ((records (display-grid-records grid))
          (index (cell-index grid (first (cursor-cells grid col row)) row))
-         (top (and (eq (record-format records index) :plain)
-                   (record-topmost-layer records index))))
+         (top (record-topmost-layer records index)))
     (multiple-value-bind (swatch palette-slot)
         (read-record-common records index :swatch :palette-slot)
-      (values swatch (if top (record-ink-slot records index top) 1) palette-slot))))
+      (values swatch (if top (record-ink-slot records index top) 1) palette-slot
+              (and (eq (record-format records index) :inline-colours)
+                   (multiple-value-list (inline-colours-of records index)))))))
 
 (defun add-cursor (list grid col row style)
   "Add to LIST the cursor of STYLE over the cell at COL, ROW of GRID
@@ -167,11 +180,12 @@
   (if (eq style :block)
       (add-block-cursor list grid col row)
       (let ((cells (cursor-cells grid col row)))
-        (multiple-value-bind (swatch ink-slot palette-slot) (cursor-colour grid col row)
+        (multiple-value-bind (swatch ink-slot palette-slot colours) (cursor-colour grid col row)
           (flet ((glyph-at (c glyph-style)
                    (first (add-glyph-cursor list grid c row (cursor-glyph glyph-style)
                                             :swatch swatch :ink-slot ink-slot
-                                            :palette-slot palette-slot :cells (list c)))))
+                                            :palette-slot palette-slot :colours colours
+                                            :cells (list c)))))
             (ecase style
               (:underline (mapcar (lambda (c) (glyph-at c :underline)) cells))
               (:bar (list (glyph-at (first cells) :bar)))
@@ -226,8 +240,7 @@
                         :for index := (cell-index grid col row)
                         :do (push (add-record-overlay list fill 0 col row :draws-background t)
                                   indices)
-                            (when (and (eq (record-format records index) :plain)
-                                       (record-topmost-layer records index))
+                            (when (record-topmost-layer records index)
                               (copy-records records index copy 0 1)
                               (push (add-record-overlay list copy 0 col row) indices))))))
     (nreverse indices)))

@@ -117,11 +117,22 @@
 ;;; Palettes
 ;;; --------------------------------------------------------------------------
 
+(defun %palette-changed (screen)
+  "Note that SCREEN's palette changed: the GPU's copy is synchronised by the
+   palette generation, and the rows are built again, since a cell of the
+   inline-colour format holds the colours its palette entries had
+   (LEXTER-D82)."
+  (incf (screen-palette-generation screen))
+  (when (screen-styles screen)
+    (forget-style-colours (screen-styles screen)))
+  (mark-screen-dirty screen))
+
 (defun set-palette-entry (screen idx r g b &optional (a 255))
   "Set palette entry IDX to the given RGBA bytes (0-255).
-   Increments the palette generation for GPU sync."
+   Increments the palette generation for GPU sync, and marks the rows to be
+   built again."
   (write-palette-texel (screen-palette screen) idx r g b a)
-  (incf (screen-palette-generation screen)))
+  (%palette-changed screen))
 
 (defun set-palette-entry-rgb8 (screen idx r g b)
   "Set palette entry IDX to the given RGB bytes (0-255), opaque.
@@ -134,9 +145,10 @@
 
 (defun reset-palette (screen)
   "Reset the screen's palette to the default xterm colors.
-   Increments the palette generation for GPU sync."
+   Increments the palette generation for GPU sync, and marks the rows to be
+   built again."
   (replace (screen-palette screen) (make-default-palette))
-  (incf (screen-palette-generation screen)))
+  (%palette-changed screen))
 
 ;;; --------------------------------------------------------------------------
 ;;; Accessors
@@ -728,9 +740,11 @@
 ;;; One function builds every terminal row, of the screen and of its history,
 ;;; from text cells, their styles, and the terminal's settings, so that a
 ;;; fault found on either path is repaired for both (LEXTER-D124). What a cell
-;;; is drawn with is decided here, as a record of the plain format: its glyph,
-;;; from the atlas, by its codepoint and width; its swatch, from its style
-;;; under the presentation rules (LEXTER-D125); reverse video through the
+;;; is drawn with is decided here, as a record of the plain format, or of the
+;;; inline-colour format when its style holds a 24-bit colour (LEXTER-D82):
+;;; its glyph, from the atlas, by its codepoint and width; its swatch, or its
+;;; slots' colours, from its style under the presentation rules
+;;; (LEXTER-D125); reverse video through the
 ;;; background slot (LEXTER-D86); invisible text as no glyphs; the underline
 ;;; as a mask of the line glyph in the text's colour (LEXTER-D88); and blink
 ;;; as the blink flag (LEXTER-D94).
@@ -763,14 +777,16 @@
          (underline (lexter/atlas:line-glyph-position 0 1))
          (col 0))
     (flet ((put (col glyph style-id &key wide right-half)
-             (let ((grid-col (+ col col-offset))
-                   (style (table-style styles style-id)))
+             (let* ((grid-col (+ col col-offset))
+                    (style (table-style styles style-id))
+                    (colours (style-inline-colours styles style-id palette)))
                (when (< grid-col grid-cols)
                  (lexter/grid:write-text-record
                   display-grid grid-col grid-row
                   :glyph glyph
                   :visible (not (style-invisible style))
-                  :swatch (style-swatch styles swatches style-id palette)
+                  :colours colours
+                  :swatch (if colours 0 (style-swatch styles swatches style-id palette))
                   :palette-slot palette-slot
                   ;; Reverse video exchanges the slots within the swatch
                   :background-slot (if (style-reverse style) 1 0)

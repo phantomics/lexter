@@ -92,6 +92,11 @@
   ;; The id of the style that keeps only each style's colours, or -1
   (erased (make-array 16 :element-type 'fixnum :adjustable t :fill-pointer 0)
    :type vector)
+  ;; The colours of the slots of each style that holds a 24-bit colour, drawn
+  ;; in the inline-colour format, as a vector of four colours #xRRGGBB under
+  ;; the settings and the palette; :PLAIN for a style that holds none; NIL
+  ;; until built (LEXTER-D82)
+  (colours (make-array 16 :adjustable t :fill-pointer 0) :type vector)
   (%bold-as-bright nil :type boolean))
 
 (defun make-style-table (&key bold-as-bright)
@@ -117,6 +122,7 @@
               (vector-push-extend style (style-table-styles table))
               (vector-push-extend -1 (style-table-swatches table))
               (vector-push-extend -1 (style-table-erased table))
+              (vector-push-extend nil (style-table-colours table))
               (setf (gethash style (style-table-index table)) id))))))
 
 (defun table-style (table id)
@@ -133,7 +139,8 @@
    built again to draw under it."
   (unless (eq (and value t) (style-table-%bold-as-bright table))
     (setf (style-table-%bold-as-bright table) (and value t))
-    (fill (style-table-swatches table) -1))
+    (fill (style-table-swatches table) -1)
+    (forget-style-colours table))
   value)
 
 (defun erased-style (table id)
@@ -154,11 +161,62 @@
 
 (defun %drawn-index (colour default)
   "The palette index COLOUR is drawn in: DEFAULT for the default colour, and
-   the nearest entry of the 256-colour palette for a 24-bit colour, until the
-   inline-colour format draws it (LEXTER-D125)."
+   the nearest entry of the 256-colour palette for a 24-bit colour, which a
+   style's swatch holds only where the inline-colour format is not written
+   (LEXTER-D125, LEXTER-D82)."
   (or (colour-palette-index colour)
       (multiple-value-bind (r g b) (colour-rgb colour)
         (if r (rgb-to-256 r g b) default))))
+
+(defun %foreground-index (styles style)
+  "The palette index in which the foreground of STYLE, of the table STYLES,
+   is drawn when it is not 24-bit: the default foreground as entry 7, and a
+   bold style's palette colours 0-7 brightened to 8-15 when the terminal
+   draws bold as bright, but never the default foreground (LEXTER-D125)."
+  (let* ((colour (style-foreground style))
+         (index (%drawn-index colour 7)))
+    (if (and (style-table-%bold-as-bright styles)
+             (style-bold style)
+             (colour-palette-index colour)
+             (<= 0 index 7))
+        (+ index 8)
+        index)))
+
+(defun forget-style-colours (styles)
+  "Forget the colours built for the styles of STYLES, a style table, so that
+   they are built again under a changed palette or setting (LEXTER-D82)."
+  (fill (style-table-colours styles) nil)
+  styles)
+
+(defun style-inline-colours (styles id palette)
+  "The colours of the four slots in which text of style ID of STYLES is drawn,
+   as a vector of colours #xRRGGBB, when the style holds a 24-bit foreground
+   or background, so that its cells are of the inline-colour format; NIL when
+   it holds neither (LEXTER-D82). The slots are those of a style's swatch:
+   the background, the foreground twice, and palette entry 0; a colour that
+   is not 24-bit is read from PALETTE, the terminal's, under its settings, as
+   STYLE-SWATCH chooses its entry. Each style's colours are kept until the
+   palette or the settings change (FORGET-STYLE-COLOURS)."
+  (let ((cached (aref (style-table-colours styles) id)))
+    (cond ((eq cached :plain) nil)
+          (cached cached)
+          (t
+           (let* ((style (table-style styles id))
+                  (fg (style-foreground style))
+                  (bg (style-background style)))
+             (setf (aref (style-table-colours styles) id)
+                   (if (or (colour-rgb fg) (colour-rgb bg))
+                       (flet ((rgb (colour index)
+                                (multiple-value-bind (r g b) (colour-rgb colour)
+                                  (if r
+                                      (logior (ash r 16) (ash g 8) b)
+                                      (multiple-value-bind (r g b) (read-palette-texel palette index)
+                                        (logior (ash r 16) (ash g 8) b))))))
+                         (let ((fg (rgb fg (%foreground-index styles style)))
+                               (bg (rgb bg (%drawn-index bg 0))))
+                           (vector bg fg fg (rgb +default-colour+ 0))))
+                       :plain))
+             (style-inline-colours styles id palette))))))
 
 (defun style-swatch (styles swatches id palette)
   "The global swatch, from SWATCHES, in which text of style ID of STYLES is
@@ -171,14 +229,7 @@
     (if (>= cached 0)
         cached
         (let* ((style (table-style styles id))
-               (fg-colour (style-foreground style))
-               (fg (%drawn-index fg-colour 7))
-               (fg (if (and (style-table-%bold-as-bright styles)
-                            (style-bold style)
-                            (colour-palette-index fg-colour)
-                            (<= 0 fg 7))
-                       (+ fg 8)
-                       fg))
+               (fg (%foreground-index styles style))
                (bg (%drawn-index (style-background style) 0)))
           (setf (aref (style-table-swatches styles) id)
                 (intern-swatch swatches bg fg fg 0 palette))))))

@@ -72,6 +72,7 @@
   (:export ;; Sizes and values
            #:+record-bytes+
            #:+plain-glyph-words+
+           #:+inline-glyph-words+
            #:+text-cell-bytes+
            #:+texel-bytes+
            #:+continuation-marker+
@@ -89,6 +90,14 @@
            #:read-glyph-word*
            #:patch-record-common
            #:record-format
+           ;; The inline-colour format (LEXTER-D82)
+           #:write-inline-record
+           #:patch-inline-record
+           #:read-inline-record
+           #:read-inline-record*
+           #:inline-colours-of
+           #:glyph-format-p
+           #:format-glyph-words
            #:copy-records
            #:clear-records
            ;; Glyph words by number
@@ -143,6 +152,7 @@
                 #:copy-records #:clear-records
                 #:record-glyph #:record-ink-slot #:record-selector #:record-mask
                 #:record-type-bits #:record-layer-p #:record-topmost-layer
+                #:write-inline-record #:glyph-format-p #:format-glyph-words
                 #:text-array #:make-text-array)
   (:export ;; Grid creation and access
            #:make-display-grid
@@ -211,7 +221,8 @@
                 #:overlay-array-count #:write-overlay-placement #:read-overlay-placement
                 #:copy-record-to-overlay #:make-record-array #:copy-records
                 #:write-plain-record #:read-record-common #:patch-record-common
-                #:record-format #:record-topmost-layer #:record-ink-slot)
+                #:record-format #:record-topmost-layer #:record-ink-slot
+                #:write-inline-record #:inline-colours-of)
   (:import-from #:lexter/grid
                 #:display-grid-cols #:display-grid-records
                 #:cell-index #:continuation-p #:wide-left-p)

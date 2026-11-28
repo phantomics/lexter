@@ -140,33 +140,46 @@
 (defun write-text-record (grid col row &key (glyph 0) (visible t) (swatch 0)
                                             (palette-slot 0) (background-slot 0)
                                             (ink-slot 1) underline-glyph
-                                            wide right-half blink)
-  "Write the cell at COL, ROW of GRID as a cell of text, in the plain format:
-   GLYPH as one layer in INK-SLOT, cut by UNDERLINE-GLYPH as a union mask when
-   it is given, so that the underline takes the text's colour (LEXTER-D88);
-   no glyphs at all when VISIBLE is false or GLYPH is 0. SWATCH, PALETTE-SLOT,
-   and BACKGROUND-SLOT are the header word's; WIDE and RIGHT-HALF place the
-   cell in a double-width character, and BLINK sets its blink flag."
+                                            wide right-half blink colours)
+  "Write the cell at COL, ROW of GRID as a cell of text: GLYPH as one layer in
+   INK-SLOT, cut by UNDERLINE-GLYPH as a union mask when it is given, so that
+   the underline takes the text's colour (LEXTER-D88); no glyphs at all when
+   VISIBLE is false or GLYPH is 0. SWATCH, PALETTE-SLOT, and BACKGROUND-SLOT
+   are the header word's; WIDE and RIGHT-HALF place the cell in a
+   double-width character, and BLINK sets its blink flag. With COLOURS, a
+   vector of four colours #xRRGGBB, the cell is of the inline-colour format,
+   whose slots take those colours, and SWATCH is not written; otherwise of
+   the plain format (LEXTER-D82)."
   (let ((records (display-grid-records grid))
         (index (%idx grid col row))
         (wide (if wide 1 0))
         (right-half (if right-half 1 0))
         (blink (if blink 1 0)))
-    (cond ((or (not visible) (and (zerop glyph) (null underline-glyph)))
-           (write-plain-record records index
-             :wide wide :right-half right-half :blink blink
-             :swatch swatch :palette-slot palette-slot :background-slot background-slot))
-          ((null underline-glyph)
-           (write-plain-record records index
-             :glyph-count 1 :wide wide :right-half right-half :blink blink
-             :swatch swatch :palette-slot palette-slot :background-slot background-slot
-             :g0 (:glyph glyph :ink-slot ink-slot)))
-          (t
-           (write-plain-record records index
-             :glyph-count 2 :type-1 1 :wide wide :right-half right-half :blink blink
-             :swatch swatch :palette-slot palette-slot :background-slot background-slot
-             :g0 (:glyph glyph :ink-slot ink-slot)
-             :g1 (:glyph underline-glyph :operation :union))))
+    (macrolet ((write-cell (&rest glyphs)
+                 ;; The record in either format, with the glyph words GLYPHS
+                 `(if colours
+                      (flet ((c (i shift) (ldb (byte 8 shift) (aref colours i))))
+                        (write-inline-record records index
+                          :wide wide :right-half right-half :blink blink
+                          :palette-slot palette-slot :background-slot background-slot
+                          :c0 (:red (c 0 16) :green (c 0 8) :blue (c 0 0))
+                          :c1 (:red (c 1 16) :green (c 1 8) :blue (c 1 0))
+                          :c2 (:red (c 2 16) :green (c 2 8) :blue (c 2 0))
+                          :c3 (:red (c 3 16) :green (c 3 8) :blue (c 3 0))
+                          ,@glyphs))
+                      (write-plain-record records index
+                        :wide wide :right-half right-half :blink blink
+                        :swatch swatch :palette-slot palette-slot
+                        :background-slot background-slot
+                        ,@glyphs))))
+      (cond ((or (not visible) (and (zerop glyph) (null underline-glyph)))
+             (write-cell))
+            ((null underline-glyph)
+             (write-cell :glyph-count 1 :g0 (:glyph glyph :ink-slot ink-slot)))
+            (t
+             (write-cell :glyph-count 2 :type-1 1
+                         :g0 (:glyph glyph :ink-slot ink-slot)
+                         :g1 (:glyph underline-glyph :operation :union)))))
     (touch-row grid row)))
 
 (defun clear-cell (grid col row)
@@ -191,11 +204,11 @@
     (and (= wide 1) (= right-half 0))))
 
 (defun cell-glyph (grid col row &optional (i 0))
-  "The atlas position of glyph I of the plain record at COL, ROW, or 0 when it
-   has fewer glyphs."
+  "The atlas position of glyph I of the record at COL, ROW, of a glyph format,
+   or 0 when it has fewer glyphs."
   (let ((records (display-grid-records grid))
         (index (%idx grid col row)))
-    (if (< i (read-plain-record records index :glyph-count))
+    (if (< i (record-type-bits records index))
         (record-glyph records index i)
         0)))
 

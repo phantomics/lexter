@@ -13,10 +13,10 @@
 ;;;; background, and that no layer covers, is discarded; in the grid, every
 ;;;; cell draws its background. The fragment shader
 ;;;; follows the procedure of Drawing a Pixel in the cell-model architecture
-;;;; (LEXTER-0016) for the plain format, which is the only one built: every
-;;;; test is on integers, and it selects one palette entry for each pixel,
-;;;; without blending (LEXTER-D110). A record of another format is drawn in
-;;;; its background slot (LEXTER-D82). It is written by hand from the record's
+;;;; (LEXTER-0016) for the plain and the inline-colour formats, the only ones
+;;;; built: every test is on integers, and it selects one colour for each
+;;;; pixel, without blending (LEXTER-D110). A record of another format is
+;;;; drawn in its background slot (LEXTER-D82). It is written by hand from the record's
 ;;;; tables and checked against records its manifests wrote (LEXTER-D130), by
 ;;;; the test rig's CHECK-RECORD-DRAWING.
 ;;;;
@@ -27,7 +27,9 @@
 ;;;; Colours are read from integer texture buffers (LEXTER-D109): the swatch
 ;;;; store, by the header word's swatch, and the palette store, 256 entries to
 ;;;; a slot, by its palette slot; a slot beyond the store draws in slot 0
-;;;; (LEXTER-D92).
+;;;; (LEXTER-D92). A record of the inline-colour format holds its slots'
+;;;; colours itself, red, green, and blue from byte 20, and reads neither
+;;;; store (LEXTER-D82).
 
 (defparameter +cell-vert+
 "#version 330 core
@@ -92,6 +94,11 @@ uint word(int n) {
     return n < 4 ? f_w0[n] : f_w1[n - 4];
 }
 
+// Byte B of the record
+uint record_byte(int b) {
+    return (word(b / 4) >> (8 * (b % 4))) & 0xFFu;
+}
+
 // Glyph G at the cell's pixel X, Y: 1 where it is inked. A cell with a line
 // size reads every glyph magnified two times (LEXTER-D114).
 uint pixel_of(uint g, int x, int y, uint w0) {
@@ -118,8 +125,8 @@ void main() {
     uint f  = w0 & 0xFFu;
     uint slot = (w1 >> 24) & 3u;                       // the background slot
     bool covered = false;                              // a layer covers the pixel
-    if (f == 0u) {                                     // the plain format
-        uint n     = min((w0 >> 8) & 7u, 6u);
+    if (f == 0u || f == 2u) {                          // plain, inline colours
+        uint n     = min((w0 >> 8) & 7u, f == 0u ? 6u : 3u);
         uint types = (w0 >> 11) & 0x1Fu;               // bit i-1: glyph i is a mask
         uint cov = 0u;                                 // a bit for each layer
         uint k   = 0u;                                 // layers so far
@@ -158,6 +165,12 @@ void main() {
     }
     if (f_draws_background == 0u && !covered)
         discard;
+    if (f == 2u) {                                     // the slot's own colour
+        int b = 20 + 3 * int(slot);
+        frag_color = vec4(float(record_byte(b)), float(record_byte(b + 1)),
+                          float(record_byte(b + 2)), 255.0) / 255.0;
+        return;
+    }
     uvec4 sw = texelFetch(u_swatches, int(w1 & 0xFFFFu));
     int palette_slot = int((w1 >> 16) & 0xFFu);
     if (palette_slot >= u_palette_slots)

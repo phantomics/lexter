@@ -7,10 +7,10 @@
 ;;;; (LEXTER-D193), with no GL. Each cell's record is decoded once, unchecked,
 ;;;; through the manifests (LEXTER-D130), into a structure that is reused from
 ;;;; cell to cell, and each pixel then follows the procedure of Drawing a
-;;;; Pixel in the cell-model architecture (LEXTER-0016) for the plain format,
-;;;; on integers, selecting one palette entry without blending (LEXTER-D110),
-;;;; as the shader does. A record of another format is drawn in its
-;;;; background slot (LEXTER-D82). Glyph pixels come from the atlas's
+;;;; Pixel in the cell-model architecture (LEXTER-0016) for the plain and the
+;;;; inline-colour formats, on integers, selecting one colour without blending
+;;;; (LEXTER-D110), as the shader does. A record of another format is drawn
+;;;; in its background slot (LEXTER-D82). Glyph pixels come from the atlas's
 ;;;; packing, by position (LEXTER-D189); swatches from the swatch store; and
 ;;;; colours from a palette store's bytes, laid out as the GPU's
 ;;;; (LEXTER-D195). It is the test rig's reference made into a renderer
@@ -59,7 +59,9 @@
 (defstruct (cell (:constructor make-cell ()))
   "A record decoded for drawing, reused from cell to cell, so that decoding
    allocates nothing."
-  (plain nil :type boolean)
+  ;; Whether the record is of the inline-colour format, whose colours it
+  ;; holds itself (LEXTER-D82)
+  (inline nil :type boolean)
   (count 0 :type (integer 0 #.+glyph-words+))
   (blink 0 :type bit)
   (line-size 0 :type (integer 0 3))
@@ -93,24 +95,35 @@
 (defun decode-cell (cell records index atlas store)
   "Decode record INDEX of RECORDS into CELL for drawing, reading it unchecked
    through the manifests (LEXTER-D130): its flags and slots, the palette
-   indices of its swatch in STORE, and each glyph word in use, with the
+   indices of its swatch in STORE, or, in the inline-colour format, its
+   slots' own colours (LEXTER-D82), and each glyph word in use, with the
    pixels of its glyph in ATLAS (LEXTER-D189). Returns CELL."
-  (let ((plain (eq (lexter/manifests:read-record-common* records index :format) :plain)))
-    (setf (cell-plain cell) plain)
+  (let* ((format (lexter/manifests:read-record-common* records index :format))
+         (glyphs (lexter/manifests:glyph-format-p format))
+         (inline (eq format :inline-colours)))
+    (setf (cell-inline cell) inline)
     (multiple-value-bind (swatch palette-slot background)
         (lexter/manifests:read-record-common* records index :swatch :palette-slot :background-slot)
       (setf (cell-palette-slot cell) palette-slot
             (cell-background cell) background)
-      (multiple-value-bind (s0 s1 s2 s3) (lexter/swatches:store-swatch store swatch)
-        (let ((sw (cell-swatch cell)))
-          (setf (aref sw 0) s0 (aref sw 1) s1 (aref sw 2) s2 (aref sw 3) s3))))
-    (if (not plain)
+      (if inline
+          (let ((colours (cell-colours cell)))
+            (loop :for colour :in (multiple-value-list
+                                   (lexter/manifests:inline-colours-of records index))
+                  :for k :from 0 :by 3
+                  :do (setf (aref colours k) (ldb (byte 8 16) colour)
+                            (aref colours (+ k 1)) (ldb (byte 8 8) colour)
+                            (aref colours (+ k 2)) (ldb (byte 8 0) colour))))
+          (multiple-value-bind (s0 s1 s2 s3) (lexter/swatches:store-swatch store swatch)
+            (let ((sw (cell-swatch cell)))
+              (setf (aref sw 0) s0 (aref sw 1) s1 (aref sw 2) s2 (aref sw 3) s3)))))
+    (if (not glyphs)
         (setf (cell-count cell) 0)
-        (multiple-value-bind (count t1 t2 t3 t4 t5 blink line-size magnified)
-            (lexter/manifests:read-plain-record* records index :glyph-count :type-1 :type-2 :type-3
-                                                 :type-4 :type-5 :blink :line-size :magnified-half)
-          (let ((n (min count +glyph-words+))
-                (types (logior t1 (ash t2 1) (ash t3 2) (ash t4 3) (ash t5 4))))
+        (multiple-value-bind (structure blink line-size magnified)
+            (lexter/manifests:read-record-common* records index
+                                                  :structure :blink :line-size :magnified-half)
+          (let ((n (min (ldb (byte 3 0) structure) (lexter/manifests:format-glyph-words format)))
+                (types (ldb (byte 5 3) structure)))
             (setf (cell-count cell) n
                   (cell-blink cell) blink
                   (cell-line-size cell) line-size
@@ -120,13 +133,13 @@
                 (setf (aref (cell-mask cell) i) (if mask 1 0))
                 (if mask
                     (multiple-value-bind (glyph selector operation reach)
-                        (lexter/manifests:read-glyph-word* records index i t)
+                        (lexter/manifests:read-glyph-word* records index i t format)
                       (setf (aref (cell-selector cell) i) selector
                             (aref (cell-operation cell) i) (%operation-code operation)
                             (aref (cell-reach cell) i) reach)
                       (%cell-glyph cell i glyph atlas))
                     (multiple-value-bind (glyph selector ink)
-                        (lexter/manifests:read-glyph-word* records index i nil)
+                        (lexter/manifests:read-glyph-word* records index i nil format)
                       (setf (aref (cell-selector cell) i) selector
                             (aref (cell-ink cell) i) ink)
                       (%cell-glyph cell i glyph atlas))))))))
@@ -144,8 +157,8 @@
 
 (declaim (inline pixel-slot))
 (defun pixel-slot (cell x y cell-w cell-h blink-off)
-  "The swatch slot that pixel X, Y of CELL, decoded by DECODE-CELL, takes, by
-   the procedure of Drawing a Pixel for the plain format (LEXTER-0016), in a
+  "The slot that pixel X, Y of CELL, decoded by DECODE-CELL, takes, by the
+   procedure of Drawing a Pixel for the glyph formats (LEXTER-0016), in a
    cell CELL-W by CELL-H pixels: the topmost layer covering it after its
    masks, or the background slot. BLINK-OFF is the blink phase (LEXTER-D94).
    The second value is true when a layer covers the pixel."
@@ -200,8 +213,11 @@
 (defun %cell-colours (cell palettes)
   "Fill CELL's colours from PALETTES, a palette store's bytes: the colour of
    each slot of its swatch in its palette slot, or in slot 0 when the store
-   has no such slot."
+   has no such slot; a cell of the inline-colour format has its own, filled
+   when it was decoded (LEXTER-D82)."
   (declare (type cell cell) (type (simple-array (unsigned-byte 8) (*)) palettes))
+  (when (cell-inline cell)
+    (return-from %cell-colours nil))
   (let ((palette-slot (if (< (cell-palette-slot cell) (palette-store-slots palettes))
                           (cell-palette-slot cell)
                           0))

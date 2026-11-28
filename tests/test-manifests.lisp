@@ -407,3 +407,66 @@ in each component (LEXTER-D130)."
                                  (lexter/manifests:read-palette-texel palette 1))))
       (is (equal '(238 238 238 255) (multiple-value-list
                                      (lexter/manifests:read-palette-texel palette 255)))))))
+
+;;; ------------------------------------------------------------
+;;; The inline-colour format  (LEXTER-D82)
+;;; ------------------------------------------------------------
+
+(defun inline-test-record (&rest glyph-fields)
+  "A record array of one inline-colour record whose slots are coloured
+#x102030, #x405060, #x708090, and #xA0B0C0, with no glyphs unless
+GLYPH-FIELDS, its glyph count, type bits, and glyph words, are given."
+  (let ((records (lexter/manifests:make-record-array 1)))
+    (lexter/manifests:write-inline-record records 0
+      :c0 (:red #x10 :green #x20 :blue #x30) :c1 (:red #x40 :green #x50 :blue #x60)
+      :c2 (:red #x70 :green #x80 :blue #x90) :c3 (:red #xA0 :green #xB0 :blue #xC0))
+    (when glyph-fields
+      (destructuring-bind (&key (count 0) (type-1 0) (glyph-0 0) (glyph-1 0)) glyph-fields
+        (lexter/manifests:patch-inline-record records 0
+          :glyph-count count :type-1 type-1 :g0 (:glyph glyph-0 :ink-slot 1))
+        (when (= type-1 1)
+          (lexter/manifests:patch-inline-record records 0
+            :g1 (:glyph glyph-1 :operation :union)))))
+    records))
+
+(def-test an-inline-record-holds-its-slots-colours-from-byte-20 ()
+  "LEXTER-D82: an inline-colour record's format byte is 2, and its payload,
+bytes 20-31, holds the colours of slots 0-3, red, green, and blue a byte each;
+it keeps every invariant of a record."
+  (let ((records (inline-test-record :count 2 :type-1 1 :glyph-0 65 :glyph-1 9)))
+    (is (= 2 (aref records 0)))
+    (is (equalp #(#x10 #x20 #x30 #x40 #x50 #x60 #x70 #x80 #x90 #xA0 #xB0 #xC0)
+                (subseq records 20 32)))
+    (is (equal '(#x102030 #x405060 #x708090 #xA0B0C0)
+               (multiple-value-list (lexter/manifests:inline-colours-of records 0))))
+    (is (eq :inline-colours (lexter/manifests:record-format records 0)))
+    (is (null (lexter/manifests:record-invariant-violations records 0)))))
+
+(def-test an-inline-record-holds-three-glyph-words ()
+  "LEXTER-D82: an inline-colour record has three glyph words, words 2-4: a
+glyph count beyond them breaks the invariants, as does a glyph word or type
+bit in use beyond its count, and a type bit for a fourth glyph is a reserved
+bit."
+  (let ((records (inline-test-record)))
+    (setf (aref records 1) 4)
+    (is (member :glyph-count (lexter/manifests:record-invariant-violations records 0))))
+  (let ((records (inline-test-record :count 1 :glyph-0 65)))
+    (setf (aref records 12) 7)
+    (is (member :unused-glyph-words (lexter/manifests:record-invariant-violations records 0))))
+  (let ((records (inline-test-record :count 1 :glyph-0 65)))
+    (setf (ldb (byte 1 5) (aref records 1)) 1)
+    (is (member :reserved-bits (lexter/manifests:record-invariant-violations records 0)))))
+
+(def-test glyph-words-are-read-alike-in-both-glyph-formats ()
+  "LEXTER-D82, LEXTER-D84: the glyph words of an inline-colour record are read
+and written by the same accessors as a plain record's: its glyphs, its ink
+slots, its topmost layer, and its masks."
+  (let ((records (inline-test-record :count 2 :type-1 1 :glyph-0 65 :glyph-1 9)))
+    (is (= 0 (lexter/manifests:record-topmost-layer records 0)))
+    (is (= 65 (lexter/manifests:record-glyph records 0 0)))
+    (is (= 9 (lexter/manifests:record-glyph records 0 1)))
+    (is (equal '(:union 0) (multiple-value-list (lexter/manifests:record-mask records 0 1))))
+    (setf (lexter/manifests:record-ink-slot records 0 0) 3)
+    (is (= 3 (lexter/manifests:record-ink-slot records 0 0)))
+    (is (equal '(#x102030 #x405060 #x708090 #xA0B0C0)
+               (multiple-value-list (lexter/manifests:inline-colours-of records 0))))))

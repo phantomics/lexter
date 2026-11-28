@@ -162,3 +162,18 @@ not change."
           (is (= shown (checksum)))
           (lexter/vt-handler:process-output handler (octets (csi "1;1H")))
           (is (/= shown (checksum))))))))
+
+(def-test the-cell-checksum-sees-an-inline-cell-s-colours ()
+  "LEXTER-D108, LEXTER-D82: the cell checksum counts the colours an
+inline-colour cell holds, so that cells alike but for one colour of their
+payload differ, and the same cells written twice agree."
+  (let ((store (lexter/swatches:make-swatch-store)))
+    (flet ((grid-with (colour)
+             (let ((grid (lexter/grid:make-display-grid :cols 1 :rows 1 :atlas (make-test-atlas))))
+               (lexter/grid:write-text-record grid 0 0 :glyph 3
+                                              :colours (vector 0 colour colour 0))
+               grid)))
+      (is (= (checksum-of (grid-with #x102030) store)
+             (checksum-of (grid-with #x102030) store)))
+      (is (/= (checksum-of (grid-with #x102030) store)
+              (checksum-of (grid-with #x102031) store))))))

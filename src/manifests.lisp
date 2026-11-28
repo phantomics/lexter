@@ -25,6 +25,10 @@
 (defconstant +plain-glyph-words+ 6
   "Glyph words in a record of the plain format, words 2-7.")
 
+(defconstant +inline-glyph-words+ 3
+  "Glyph words in a record of the inline-colour format, words 2-4
+   (LEXTER-D82).")
+
 (defconstant +text-cell-bytes+ 8
   "Bytes in one text cell: a content word, a style id, and flags.")
 
@@ -85,6 +89,34 @@
   (:g3 (:case :type-3 (0 (manifest glyph-layer)) (1 (manifest glyph-mask))))
   (:g4 (:case :type-4 (0 (manifest glyph-layer)) (1 (manifest glyph-mask))))
   (:g5 (:case :type-5 (0 (manifest glyph-layer)) (1 (manifest glyph-mask)))))
+
+;; A colour of an inline-colour record's payload: red, green, and blue, a
+;; byte each, in that order (LEXTER-D82).
+(defmanifest inline-colour (:unit 8 :endian :little)
+  (:red :u8 :default 0) (:green :u8 :default 0) (:blue :u8 :default 0))
+
+;; The inline-colour format (LEXTER-D82). Words 0 and 1 as the plain format's,
+;; but that the format byte is 2 and only glyphs 1 and 2 have type bits; words
+;; 2-4: glyph 0, always a layer, then glyphs 1 and 2; bytes 20-31: the colours
+;; of slots 0-3, which the record's pixels take in place of its swatch's.
+(defmanifest inline-record (:unit 8 :endian :little)
+  2
+  (masque "b:000bannn" (n :glyph-count :u :default 0)
+          (a :type-1 :u :default 0) (b :type-2 :u :default 0))
+  (masque "b:00mllkrw" (w :wide :u :default 0) (r :right-half :u :default 0)
+          (k :blink :u :default 0) (l :line-size :u :default 0)
+          (m :magnified-half :u :default 0))
+  0
+  (:swatch :u16 :default 0)
+  (:palette-slot :u8 :default 0)
+  (masque "b:000000gg" (g :background-slot :u :default 0))
+  (manifest :g0 glyph-layer)
+  (:g1 (:case :type-1 (0 (manifest glyph-layer)) (1 (manifest glyph-mask))))
+  (:g2 (:case :type-2 (0 (manifest glyph-layer)) (1 (manifest glyph-mask))))
+  (manifest :c0 inline-colour)
+  (manifest :c1 inline-colour)
+  (manifest :c2 inline-colour)
+  (manifest :c3 inline-colour))
 
 ;; The first eight bytes, which every format reads alike but for its structure
 ;; and parameters (LEXTER-D81, LEXTER-D87). Bits 22-23 are FORMAT-FLAGS: common
@@ -197,6 +229,30 @@
    plist. The constants and reserved bits of what is read are checked."
   `(unmarshal plain-record ,records (:at (%record-start ,index)) ,@keys))
 
+(defmacro write-inline-record (records index &rest fields)
+  "Write record INDEX of RECORDS as an inline-colour record of FIELDS, the
+   fields and values of the INLINE-RECORD manifest; a field not given takes
+   its default, zero. A colour's value is a literal list of its fields, as
+   :C1 (:RED r :GREEN g :BLUE b)."
+  `(marshal inline-record ,records (:at (%record-start ,index)) ,@fields))
+
+(defmacro patch-inline-record (records index &rest fields)
+  "Write only FIELDS into record INDEX of RECORDS, an inline-colour record,
+   leaving its other fields as they are."
+  `(marshal inline-record ,records (:at (%record-start ,index) :patch t) ,@fields))
+
+(defmacro read-inline-record (records index &rest keys)
+  "Read record INDEX of RECORDS as an inline-colour record: the values of
+   KEYS, fields or paths of the INLINE-RECORD manifest, or with no KEYS the
+   whole record as a plist. The constants and reserved bits of what is read
+   are checked."
+  `(unmarshal inline-record ,records (:at (%record-start ,index)) ,@keys))
+
+(defmacro read-inline-record* (records index &rest keys)
+  "As READ-INLINE-RECORD, but unchecked, for the paths that draw
+   (LEXTER-D130)."
+  `(unmarshal inline-record ,records (:at (%record-start ,index) :check nil) ,@keys))
+
 (defmacro read-record-common (records index &rest keys)
   "Read the values of KEYS, fields of the RECORD-COMMON manifest, from the
    first eight bytes of record INDEX of RECORDS, whatever its format."
@@ -222,6 +278,28 @@
    integer of a format byte that names none (LEXTER-D82)."
   (read-record-common records index :format))
 
+(defun glyph-format-p (format)
+  "True when FORMAT, a keyword of RECORD-FORMAT, is a glyph format that is
+   built: plain or inline colours (LEXTER-D82)."
+  (member format '(:plain :inline-colours)))
+
+(defun format-glyph-words (format)
+  "The glyph words of a record of FORMAT, a glyph format that is built."
+  (ecase format
+    (:plain +plain-glyph-words+)
+    (:inline-colours +inline-glyph-words+)))
+
+(defun inline-colours-of (records index)
+  "The colours of slots 0-3 of record INDEX of RECORDS, an inline-colour
+   record, each as an integer #xRRGGBB."
+  (flet ((rgb (r g b) (logior (ash r 16) (ash g 8) b)))
+    (multiple-value-bind (r0 g0 b0 r1 g1 b1 r2 g2 b2 r3 g3 b3)
+        (read-inline-record* records index (:c0 :red) (:c0 :green) (:c0 :blue)
+                             (:c1 :red) (:c1 :green) (:c1 :blue)
+                             (:c2 :red) (:c2 :green) (:c2 :blue)
+                             (:c3 :red) (:c3 :green) (:c3 :blue))
+      (values (rgb r0 g0 b0) (rgb r1 g1 b1) (rgb r2 g2 b2) (rgb r3 g3 b3)))))
+
 (defun copy-records (from from-index to to-index count)
   "Copy COUNT records of FROM, from record FROM-INDEX, into TO at TO-INDEX."
   (replace to from :start1 (%record-start to-index)
@@ -240,90 +318,119 @@
   (defun %glyph-key (n)
     (intern (format nil "G~D" n) :keyword)))
 
-(defmacro %case-glyph-word (i (key &key (from 0)) form)
-  "FORM for glyph word I of a plain record, known when the code runs, with KEY
-   standing in FORM for the word's field, :G0 to :G5; from glyph FROM, as 1
-   for a field only a mask has, since glyph 0 is always a layer."
+(defmacro %case-glyph-word (i (key &key (from 0) (words '+plain-glyph-words+)) form)
+  "FORM for glyph word I of a record, known when the code runs, with KEY
+   standing in FORM for the word's field, :G0 onwards, for the format's
+   WORDS glyph words; from glyph FROM, as 1 for a field only a mask has,
+   since glyph 0 is always a layer."
   `(ecase ,i
-     ,@(loop :for n :from from :below +plain-glyph-words+
+     ,@(loop :for n :from from :below (symbol-value words)
              :collect `(,n ,(subst (%glyph-key n) key form)))))
 
+(defmacro %by-glyph-format ((records index i key &key (from 0)) plain-form inline-form)
+  "PLAIN-FORM or INLINE-FORM, as record INDEX of RECORDS is a plain or an
+   inline-colour record, for its glyph word I, KEY standing for the word's
+   field as in %CASE-GLYPH-WORD."
+  `(if (eq (record-format ,records ,index) :inline-colours)
+       (%case-glyph-word ,i (,key :from ,from :words +inline-glyph-words+) ,inline-form)
+       (%case-glyph-word ,i (,key :from ,from) ,plain-form)))
+
 (defun record-glyph (records index i)
-  "The atlas position of glyph I of record INDEX of RECORDS, a plain record."
-  (%case-glyph-word i (word)
-    (read-plain-record records index (word :glyph))))
+  "The atlas position of glyph I of record INDEX of RECORDS, a record of a
+   glyph format."
+  (%by-glyph-format (records index i word)
+    (read-plain-record records index (word :glyph))
+    (read-inline-record records index (word :glyph))))
 
 (defun (setf record-glyph) (glyph records index i)
-  (%case-glyph-word i (word)
-    (patch-plain-record records index (word :glyph) glyph))
+  (%by-glyph-format (records index i word)
+    (patch-plain-record records index (word :glyph) glyph)
+    (patch-inline-record records index (word :glyph) glyph))
   glyph)
 
 (defun record-ink-slot (records index i)
-  "The ink slot of glyph I of record INDEX of RECORDS, a plain record; glyph I
-   must be a layer, as a mask has none."
-  (%case-glyph-word i (word)
-    (read-plain-record records index (word :ink-slot))))
+  "The ink slot of glyph I of record INDEX of RECORDS, a record of a glyph
+   format; glyph I must be a layer, as a mask has none."
+  (%by-glyph-format (records index i word)
+    (read-plain-record records index (word :ink-slot))
+    (read-inline-record records index (word :ink-slot))))
 
 (defun (setf record-ink-slot) (slot records index i)
-  (%case-glyph-word i (word)
-    (patch-plain-record records index (word :ink-slot) slot))
+  (%by-glyph-format (records index i word)
+    (patch-plain-record records index (word :ink-slot) slot)
+    (patch-inline-record records index (word :ink-slot) slot))
   slot)
 
 (defun record-selector (records index i)
-  "The selector of glyph I of record INDEX of RECORDS, a plain record: 0 when
-   its glyph's inked pixels cover, or cut, and 1 when its uninked pixels do."
-  (%case-glyph-word i (word)
-    (read-plain-record records index (word :selector))))
+  "The selector of glyph I of record INDEX of RECORDS, a record of a glyph
+   format: 0 when its glyph's inked pixels cover, or cut, and 1 when its
+   uninked pixels do."
+  (%by-glyph-format (records index i word)
+    (read-plain-record records index (word :selector))
+    (read-inline-record records index (word :selector))))
 
 (defun (setf record-selector) (selector records index i)
-  (%case-glyph-word i (word)
-    (patch-plain-record records index (word :selector) selector))
+  (%by-glyph-format (records index i word)
+    (patch-plain-record records index (word :selector) selector)
+    (patch-inline-record records index (word :selector) selector))
   selector)
 
 (defun record-mask (records index i)
   "The operation and the reach field of glyph I of record INDEX of RECORDS, a
-   plain record; glyph I must be a mask, as glyph 0 never is."
-  (%case-glyph-word i (word :from 1)
-    (read-plain-record records index (word :operation) (word :reach))))
+   record of a glyph format; glyph I must be a mask, as glyph 0 never is."
+  (%by-glyph-format (records index i word :from 1)
+    (read-plain-record records index (word :operation) (word :reach))
+    (read-inline-record records index (word :operation) (word :reach))))
 
-(defun read-glyph-word* (records index i mask-p)
-  "The fields of glyph word I of record INDEX of RECORDS, a plain record, read
-   unchecked, for the paths that draw (LEXTER-D130): for a layer, MASK-P
-   false, its atlas position, selector, and ink slot; for a mask, its atlas
-   position, selector, operation, and reach field."
-  (if mask-p
-      (%case-glyph-word i (word :from 1)
-        (read-plain-record* records index (word :glyph) (word :selector)
-                            (word :operation) (word :reach)))
-      (%case-glyph-word i (word)
-        (read-plain-record* records index (word :glyph) (word :selector) (word :ink-slot)))))
+(defun read-glyph-word* (records index i mask-p &optional (format :plain))
+  "The fields of glyph word I of record INDEX of RECORDS, a record of FORMAT,
+   a glyph format, read unchecked, for the paths that draw (LEXTER-D130): for
+   a layer, MASK-P false, its atlas position, selector, and ink slot; for a
+   mask, its atlas position, selector, operation, and reach field."
+  (if (eq format :inline-colours)
+      (if mask-p
+          (%case-glyph-word i (word :from 1 :words +inline-glyph-words+)
+            (read-inline-record* records index (word :glyph) (word :selector)
+                                 (word :operation) (word :reach)))
+          (%case-glyph-word i (word :words +inline-glyph-words+)
+            (read-inline-record* records index (word :glyph) (word :selector) (word :ink-slot))))
+      (if mask-p
+          (%case-glyph-word i (word :from 1)
+            (read-plain-record* records index (word :glyph) (word :selector)
+                                (word :operation) (word :reach)))
+          (%case-glyph-word i (word)
+            (read-plain-record* records index (word :glyph) (word :selector) (word :ink-slot))))))
 
 (defun record-type-bits (records index)
-  "The glyph count of record INDEX of RECORDS, a plain record, and its type
-   bits as an integer whose bit I-1 is set when glyph I is a mask."
+  "The glyph count of record INDEX of RECORDS, a record of a glyph format, and
+   its type bits as an integer whose bit I-1 is set when glyph I is a mask."
   (%type-bits records index))
 
 (defun %type-bits (records index)
   "The glyph count of record INDEX of RECORDS, and its type bits as an integer
-   whose bit I-1 is set when glyph I is a mask."
-  (multiple-value-bind (n a b c d e)
-      (read-plain-record records index :glyph-count :type-1 :type-2 :type-3 :type-4 :type-5)
-    (values n (logior a (ash b 1) (ash c 2) (ash d 3) (ash e 4)))))
+   whose bit I-1 is set when glyph I is a mask: byte 1 of every glyph format
+   (LEXTER-D83)."
+  (let ((structure (read-record-common* records index :structure)))
+    (values (ldb (byte 3 0) structure) (ldb (byte 5 3) structure))))
 
 (defun record-layer-p (records index i)
-  "True when glyph I of record INDEX of RECORDS, a plain record, is a layer:
-   glyph 0 always, and another when its type bit is 0 (LEXTER-D83)."
+  "True when glyph I of record INDEX of RECORDS, a record of a glyph format,
+   is a layer: glyph 0 always, and another when its type bit is 0
+   (LEXTER-D83)."
   (or (zerop i)
       (not (logbitp (1- i) (nth-value 1 (%type-bits records index))))))
 
 (defun record-topmost-layer (records index)
   "The number of the last layer among the glyphs in use of record INDEX of
-   RECORDS, a plain record, the one whose ink slot a covered pixel takes when
-   every layer covers it; or NIL when it has no glyphs."
-  (multiple-value-bind (n types) (%type-bits records index)
-    (loop :for i :from (1- (min n +plain-glyph-words+)) :downto 0
-          :when (or (zerop i) (not (logbitp (1- i) types)))
-            :return i)))
+   RECORDS, a record of a glyph format, the one whose ink slot a covered
+   pixel takes when every layer covers it; or NIL when it has no glyphs, or
+   is of a format that has none."
+  (let ((format (record-format records index)))
+    (when (glyph-format-p format)
+      (multiple-value-bind (n types) (%type-bits records index)
+        (loop :for i :from (1- (min n (format-glyph-words format))) :downto 0
+              :when (or (zerop i) (not (logbitp (1- i) types)))
+                :return i)))))
 
 ;;; --------------------------------------------------------------------------
 ;;; Invariants that span fields
@@ -332,47 +439,51 @@
 (defun record-invariant-violations (records index)
   "The invariants that record INDEX of RECORDS breaks, as a list of keywords,
    empty when it keeps them all (LEXTER-0016, Invariants of a record):
-   :FORMAT, a format other than plain, the only one built; :RESERVED-BITS, a
-   reserved bit set; :GLYPH-COUNT, more glyphs than the plain format's six;
-   :UNUSED-TYPE-BITS and :UNUSED-GLYPH-WORDS, a type bit or a glyph word in use
-   beyond the glyph count; :REACH, a mask that reaches more layers than lie
-   before it; :RIGHT-HALF, a right-half bit without the wide bit; and
-   :MAGNIFIED-HALF, a magnified half without a line size."
-  (unless (eq (record-format records index) :plain)
-    (return-from record-invariant-violations (list :format)))
-  (let ((violations '())
-        (start (%record-start index)))
-    (handler-case (read-plain-record records index)
-      (manifest-check-failed ()
-        (push :reserved-bits violations)))
-    (multiple-value-bind (n types) (%type-bits records index)
-      (when (> n +plain-glyph-words+)
-        (push :glyph-count violations))
-      (let ((n (min n +plain-glyph-words+))
-            (layers 0))
-        (when (plusp (ldb (byte 5 (max 0 (1- n))) types))
-          (push :unused-type-bits violations))
-        (loop :for i :from n :below +plain-glyph-words+
-              :for word := (+ start 8 (* 4 i))
-              :unless (every #'zerop (subseq records word (+ word 4)))
-                :do (push :unused-glyph-words violations)
-                    (return))
-        (dotimes (i n)
-          (if (or (zerop i) (not (logbitp (1- i) types)))
-              (incf layers)
-              (let ((reach (%case-glyph-word i (word :from 1)
-                             (unmarshal plain-record records (:at start :check nil)
-                                        (word :reach)))))
-                (when (> (1+ reach) layers)
-                  (push :reach violations)))))))
-    (multiple-value-bind (wide right-half line-size magnified-half)
-        (unmarshal record-common records (:at start :check nil)
-                   :wide :right-half :line-size :magnified-half)
-      (when (and (= right-half 1) (= wide 0))
-        (push :right-half violations))
-      (when (and (= magnified-half 1) (= line-size 0))
-        (push :magnified-half violations)))
-    (nreverse violations)))
+   :FORMAT, a format other than plain or inline colours, the only ones built;
+   :RESERVED-BITS, a reserved bit set; :GLYPH-COUNT, more glyphs than the
+   format's glyph words; :UNUSED-TYPE-BITS and :UNUSED-GLYPH-WORDS, a type bit
+   or a glyph word in use beyond the glyph count; :REACH, a mask that reaches
+   more layers than lie before it; :RIGHT-HALF, a right-half bit without the
+   wide bit; and :MAGNIFIED-HALF, a magnified half without a line size. An
+   inline-colour record's payload is wholly defined, and has nothing to
+   break."
+  (let ((format (record-format records index)))
+    (unless (glyph-format-p format)
+      (return-from record-invariant-violations (list :format)))
+    (let ((violations '())
+          (start (%record-start index))
+          (words (format-glyph-words format)))
+      (handler-case (if (eq format :plain)
+                        (read-plain-record records index)
+                        (read-inline-record records index))
+        (manifest-check-failed ()
+          (push :reserved-bits violations)))
+      (multiple-value-bind (n types) (%type-bits records index)
+        (when (> n words)
+          (push :glyph-count violations))
+        (let ((n (min n words))
+              (layers 0))
+          (when (plusp (ldb (byte 5 (max 0 (1- n))) types))
+            (push :unused-type-bits violations))
+          (loop :for i :from n :below words
+                :for word := (+ start 8 (* 4 i))
+                :unless (every #'zerop (subseq records word (+ word 4)))
+                  :do (push :unused-glyph-words violations)
+                      (return))
+          (dotimes (i n)
+            (if (or (zerop i) (not (logbitp (1- i) types)))
+                (incf layers)
+                (let ((reach (ldb (byte 3 3) (aref records (+ start 8 (* 4 i) 3)))))
+                  (when (> (1+ reach) layers)
+                    (push :reach violations)))))))
+      (multiple-value-bind (wide right-half line-size magnified-half)
+          (unmarshal record-common records (:at start :check nil)
+                     :wide :right-half :line-size :magnified-half)
+        (when (and (= right-half 1) (= wide 0))
+          (push :right-half violations))
+        (when (and (= magnified-half 1) (= line-size 0))
+          (push :magnified-half violations)))
+      (nreverse violations))))
 
 (defun half-pair-violations (records left &key (wide-first-column-p (constantly nil)))
   "The invariants that records LEFT and LEFT + 1 of RECORDS, the two halves of
@@ -393,7 +504,9 @@
           (push :right-half violations))
         (if (/= structure right-structure)
             (push :structure violations)
-            (dotimes (i (min (ldb (byte 3 0) structure) +plain-glyph-words+))
+            (dotimes (i (min (ldb (byte 3 0) structure)
+                             (let ((format (record-format records left)))
+                               (if (glyph-format-p format) (format-glyph-words format) 0))))
               (let ((glyph (record-glyph records left i)))
                 (when (and (funcall wide-first-column-p glyph)
                            (/= (record-glyph records (1+ left) i) (1+ glyph)))

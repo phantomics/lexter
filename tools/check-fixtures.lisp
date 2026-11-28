@@ -99,7 +99,7 @@ positions do not depend on the GPU (LEXTER-D108).")
 
 (defparameter *fonts*
   '(("../terminus-18n.pcf"
-     ("colours" #xD5E8DD52AEA5BED3 #xF6B81E21B5962094)
+     ("colours" #xA1E195F145157711 #xF6B81E21B5962094)
      ("palette" #x2C84155ECE14D3F2 #x59BB514478D43E6C)
      ("cjk"     #x77B5F7C6ED7F1C95 #x26A2D3A202F76D9D)
      ("alt"     #x09B3B11DEA05F053 #x1E7393F293E8303D)
@@ -107,9 +107,10 @@ positions do not depend on the GPU (LEXTER-D108).")
      ("underline"     #x1B68AE04DCBC5425 #xEDA30205B6EE5BB5)
      ("bar-wide"      #x110FF106C83D13EE #x4CA42DFF7BDC1575)
      ("block-wide"    #x5D80CB444B6D77CA #xD6CA762563648BD5)
-     ("reverse-blank" #x30B8E5FB7567FD92 #xCCB1AB2CCD066A25))
+     ("reverse-blank" #x30B8E5FB7567FD92 #xCCB1AB2CCD066A25)
+     ("truecolour"    #x8D776BF46AB62C2E #x15EADCAA3DA92B3E))
     ("../unifont-17.0.04.pcf.gz"
-     ("colours" #xC593B64C01132BDB #x1606A08F3D7D35BA)
+     ("colours" #x1AE25EEFB5FE1BE9 #x1606A08F3D7D35BA)
      ("palette" #xBC7868D73F8EDBCC #x406471A041046D3D)
      ("cjk"     #x8FF5A6EA6DEE627C #xE04CD998C68F6774)
      ("alt"     #xDC1D92D5CDBBE171 #xF4D9A7010B64A71F)
@@ -117,7 +118,8 @@ positions do not depend on the GPU (LEXTER-D108).")
      ("underline"     #x369760CFCBED7436 #xE1ED8975461E9AAD)
      ("bar-wide"      #xDC80FFA08D53C4E5 #x4BEDD22FEE9E8A4F)
      ("block-wide"    #x07EC784686AE3974 #x1A22149114DDB6E7)
-     ("reverse-blank" #x5E6432B0F058D971 #xFB3F7119721908A5)))
+     ("reverse-blank" #x5E6432B0F058D971 #xFB3F7119721908A5)
+     ("truecolour"    #x3825A8A3ED025C48 #x4B5EF16777BC8A2E)))
   "For each font, the path of its file and, for each fixture, its name, its
 cell checksum, and its pixel checksum, in the configuration *CONFIG*.")
 

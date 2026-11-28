@@ -426,3 +426,34 @@ pixel, or overlay instance drawn."
         (large (bench-scene 20 5 20)))
     (is (< (- large small) 512) "~,1f bytes a frame for 100 cells and 20 overlays, ~
                                   ~,1f for 1 and 1" large small)))
+
+;;; ------------------------------------------------------------
+;;; The inline-colour format  (LEXTER-D82)
+;;; ------------------------------------------------------------
+
+(def-test an-inline-cell-is-drawn-in-its-own-colours ()
+  "LEXTER-D82: a cell of the inline-colour format draws each pixel in the
+colour its slot holds in the record, reading neither its swatch nor its
+palette slot: the bar, the two left columns, in slot 1, and the rest in its
+background slot."
+  (with-clean-cpu-render (:cols 1 :rows 1)
+    (lexter/grid:write-text-record *grid* 0 0 :glyph 3 :swatch *swatch* :palette-slot 1
+                                   :colours (vector #x102030 #xF0C040 #x40E0A0 #x9030C0))
+    (let ((image (render)))
+      (dotimes (y *test-cell-height*)
+        (is (equal '((240 192 64) (240 192 64) (16 32 48) (16 32 48))
+                   (loop :for x :below *test-cell-width* :collect (pixel image x y))))))))
+
+(def-test an-inline-cell-takes-the-slots-its-glyphs-choose ()
+  "LEXTER-D82, LEXTER-D86: an inline-colour cell chooses its slots as a plain
+cell does: reverse video's background slot 1 and ink slot 0 exchange its
+colours, and a cell with no glyph is its background slot alone."
+  (with-clean-cpu-render (:cols 2 :rows 1)
+    (let ((colours (vector #x102030 #xF0C040 #x40E0A0 #x9030C0)))
+      (lexter/grid:write-text-record *grid* 0 0 :glyph 3 :colours colours
+                                     :background-slot 1 :ink-slot 0)
+      (lexter/grid:write-text-record *grid* 1 0 :colours colours :background-slot 3))
+    (let ((image (render)))
+      (is (equal '(16 32 48) (pixel image 0 0)))
+      (is (equal '(240 192 64) (pixel image 3 0)))
+      (is (equal '(144 48 192) (pixel image 5 2))))))

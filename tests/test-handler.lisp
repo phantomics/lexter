@@ -72,14 +72,15 @@ the light greys at the top of the ramp included."
   (is (<= 0 (lexter/vt-handler::rgb-to-256 255 255 255) 255)))
 
 (def-test truecolour-grey-does-not-stop-the-parse ()
-  "LEXTER-O21: a 24-bit light grey from the host is drawn in a palette colour,
-and the text after it is written; the parse is not abandoned partway through
-the buffer."
+  "LEXTER-O21: a 24-bit light grey from the host is drawn in that grey, in a
+cell of the inline-colour format (LEXTER-D82), and the text after it is
+written; the parse is not abandoned partway through the buffer."
   (with-clean-terminal ()
     (finishes (feed (csi "38;2;248;248;248m") "A"))
     (is (= #x41 (screen-char *screen* 0 0)))
     (flush)
-    (is (equal '(0 255 255 0) (grid-cell-colours *grid* 0 0)))))
+    (is (eq :inline-colours (grid-cell-format *grid* 0 0)))
+    (is (= #xF8F8F8 (second (grid-cell-inline-colours *grid* 0 0))))))
 
 (def-test indexed-colour-out-of-range-is-ignored ()
   "LEXTER-O21: an indexed colour above 255 is ignored, and the current colour

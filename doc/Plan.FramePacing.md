@@ -343,6 +343,18 @@ parsing thread wakes the dispatcher itself, and this question goes with it.
 It was not (LEXTER-DRAFT-frame-pacing-O1, Resolution), so the question
 stands for Phase 2.
 
+**Resolution:** 2026-11-28 — accepted, recorded at the steward's direction:
+one watcher thread for the whole image, not one for each backend, nor a
+wait on descriptors for each platform, whose display connections and event
+queues differ too much to wait on alike (X11's queue read ahead of its
+descriptor, Wayland's protocol of reading, and Cocoa's run loop, which has
+no descriptor). The thread waits with `poll` on every pane's descriptor,
+and on a pipe of its own by which the set of descriptors changes; when one
+is readable it posts GLFW an empty event, and watches that descriptor no
+more until the main thread has read it and asks for it again. It touches no
+state of Lexter's but its set of descriptors, and GLFW keeps its own waiting
+on every platform.
+
 ### LEXTER-DRAFT-frame-pacing-O3 — How large is the budget, and is a small write drawn at once?
 
 The budget runs to the next frame's due time
@@ -380,6 +392,10 @@ terminal, at each round (`src/origin-gui.lisp:run-main-loop@94ab8a8`). A
 dispatcher that waits must be woken when a command is sent: by the mailbox
 posting an empty event, which is Origin's code, or by Lexter's bridge
 wrapping what it sends. ORIGIN's repository would decide the first.
+
+**Resolution:** 2026-11-28 — accepted, recorded at the steward's direction:
+Origin's mailbox wakes the dispatcher, posting GLFW an empty event when a
+command is sent; the change is made in Origin's code, by its steward.
 
 ## Prior Art
 

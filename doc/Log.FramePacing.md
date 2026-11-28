@@ -8,7 +8,7 @@ language:      en
 status:        Draft
 provenance:
   assistant:   opencode
-  session:     "Frame pacing, Phase 0: the tool and the baseline (2026-11-28); Phase 1: budgets and due frames (2026-11-28)"
+  session:     "Frame pacing, Phase 0: the tool and the baseline (2026-11-28); Phase 1: budgets and due frames (2026-11-28); Phase 3: the swap (2026-11-28)"
 relates-to:
   - LEXTER-DRAFT-frame-pacing
   - LEXTER-DRAFT-frame-costs-log
@@ -25,6 +25,9 @@ decisions:
   - LEXTER-DRAFT-frame-pacing-log-D9
   - LEXTER-DRAFT-frame-pacing-log-D10
   - LEXTER-DRAFT-frame-pacing-log-D11
+  - LEXTER-DRAFT-frame-pacing-log-D12
+  - LEXTER-DRAFT-frame-pacing-log-D13
+  - LEXTER-DRAFT-frame-pacing-log-D14
 ---
 
 # Frame Pacing and Idle Waiting: Development Log
@@ -36,7 +39,8 @@ roadmap lays them out:
 0. **The baseline and the tool.**
 1. **Budgets and due frames.**
 2. **Idle waiting.**
-3. **The swap,** as the plan's LEXTER-DRAFT-frame-pacing-O1 is answered.
+3. **The swap,** as the plan's LEXTER-DRAFT-frame-pacing-O1 is answered;
+   built before Phase 2, at the steward's direction.
 
 This first part records Phase 0: what the benchmark tool,
 `tools/bench-frames.lisp`, gained to measure the plan's goals, and the
@@ -598,3 +602,195 @@ the display's scan.
 - **LEXTER-DRAFT-frame-pacing-O1,** the steward's to settle. Done: settled
   on 2026-11-28, a setting, `sync-to-monitor`, by default the swap interval
   0 where a desktop compositor runs and 1 where none does, built in Phase 3.
+
+## Update 2026-11-28 — Phase 3: the swap
+
+This update records Phase 3, built before Phase 2 at the steward's
+direction: each window's swap interval follows a setting of the profile,
+`sync-to-monitor`, as LEXTER-DRAFT-frame-pacing-O1's Resolution settles it,
+0 where a desktop compositor runs and 1 where none does. Phase 1's code is
+as the updates above leave it.
+
+### Problem
+
+The swap interval was the driver's, which waits for vertical blank on the
+NVIDIA driver, compositor or none. Two busy windows in one loop then shared
+the refresh, 30 frames a second each, where at 0 they drew 55 each
+(LEXTER-DRAFT-frame-pacing-log-D10); and at 0 without a compositor, frames
+tear (LEXTER-DRAFT-frame-pacing-log-D11).
+
+### Design Decisions
+
+### LEXTER-DRAFT-frame-pacing-log-D12 — The swap interval is applied before a frame, and the compositor asked again every two seconds
+
+**Status:** Proposed
+
+**Context:** A desktop's compositor may be switched on or off while a
+terminal runs, as xfwm4's setting does at once. Asking the X server whether
+one runs is a round trip, too dear for every frame.
+
+**Decision:** A compositor keeps the swap interval it applied to its window,
+and whether a desktop compositor ran when it last asked, and when. Before
+each frame it draws, and once when its window is made, it works out the
+interval its setting asks for, asking the X server again when its answer is
+two seconds old, and calls `glfwSwapInterval` only when the interval
+changes. A compositor switched on or off is followed within two seconds and
+a frame.
+
+**Alternatives:**
+- Asking once, when the window is made. Not chosen: a compositor switched
+  off afterwards leaves frames that tear.
+- Watching the selection's owner by X events. Not chosen: GLFW owns the
+  event queue, and a poll every two seconds costs less than a microsecond a
+  frame.
+
+### LEXTER-DRAFT-frame-pacing-log-D13 — A compositor is found by the owner of `_NET_WM_CM_S<screen>`, and assumed off X11
+
+**Status:** Proposed
+
+**Context:** A compositing manager on X11 takes ownership of the selection
+`_NET_WM_CM_S<screen>`, by the Extended Window Manager Hints; Wayland,
+macOS, and Windows always composite. GLFW gives the X display by
+`glfwGetX11Display`, which a build without X11 lacks.
+
+**Decision:** `desktop-compositing-p`, in `lexter/gui`, asks the X server
+for the selection's owner on the display's default screen, through Xlib's
+`XInternAtom` and `XGetSelectionOwner` called by CFFI; where GLFW has no
+X11 display, or Xlib's functions are not loaded, it answers true. With
+xfwm4's compositing on, the selection has an owner; with it off, and under
+Xvfb, none.
+
+**Alternatives:**
+- The screen of the window's monitor rather than the default screen. Not
+  chosen: GLFW's X11 windows open on the default screen.
+
+### LEXTER-DRAFT-frame-pacing-log-D14 — The tool's swap sets Lexter's setting, and its runs record the interval applied
+
+**Status:** Proposed
+
+**Context:** The tool set the swap interval itself, after Lexter made the
+window, and named the driver's interval `:driver`
+(LEXTER-DRAFT-frame-pacing-log-D4). Lexter now applies an interval before
+every frame, which would undo the tool's.
+
+**Decision:** `--swap 0` and `--swap 1` set the compositor's setting
+`sync-to-monitor` to NIL and T; `--swap auto`, the default, leaves the
+setting `:auto`, and replaces `:driver` in the plan's set. Each run records,
+beside the swap asked for, the interval Lexter applied, `:swap-interval`.
+The runs of earlier phases, with `:driver`, are compared with this phase's
+`:auto`: both are what a terminal does when nobody sets the interval.
+
+**Alternatives:**
+- The tool calling `glfwSwapInterval` after each tick. Not chosen: it
+  would measure an interval Lexter does not choose.
+
+### Implementation
+
+- **`src/gui.lisp`:** `desktop-compositing-p`, exported from `lexter/gui`
+  (LEXTER-DRAFT-frame-pacing-log-D13).
+- **`src/panes/profile.lisp`:** the setting `sync-to-monitor`, `:auto`, T,
+  or NIL, by default `:auto`.
+- **`src/panes/compositor.lisp`:** the compositor's `swap-interval`,
+  `compositing`, and `compositing-checked`; `+compositing-check-ns+`,
+  `swap-interval-for`, `%compositing-p`, `compositor-wanted-swap-interval`,
+  and `%apply-swap-interval`, called in `gui-tick` before a frame is drawn
+  and in `gui-initialize` when the window is made
+  (LEXTER-DRAFT-frame-pacing-log-D12).
+- **`src/packages.lisp`**, **`src/panes/packages.lisp`:** the exports, with
+  the setting's readers and writers and `compositor-swap-interval`.
+- **`tools/bench-frames.lisp`:** `set-swap-interval` through the setting,
+  `--swap auto`, and the record's `:swap-interval`
+  (LEXTER-DRAFT-frame-pacing-log-D14).
+
+### Tests
+
+Three tests in the suite `pacing`, `tests/test-pacing.lisp`, 12 checks,
+with no GL and no X server: the interval each value of the setting gives,
+with a desktop compositor and without; a compositor's setting, `:auto` by
+default, and the interval each value asks for; and the answer whether a
+compositor runs, kept for two seconds.
+
+### Faults injected
+
+- `:auto` inverted, 1 with a compositor and 0 without: the tests of the rule
+  and of the setting fail.
+- The compositor asked at every frame: the test of the answer kept fails.
+
+### Measurements
+
+The plan's set (LEXTER-DRAFT-frame-pacing-log-D4) on the three settings,
+with the swap interval Lexter chooses in place of the driver's; the data are
+in `tools/bench-results/pacing-3-*.sexp`. Lexter applied 0 in every run with
+the desktop's compositor on, 1 to every run of `:auto` with it off, and 1
+on llvmpipe under Xvfb, where no compositor runs.
+
+Table: The plan's goals after Phase 3, at the large size, beside Phase 1, the swap interval left to the terminal (the driver's in Phase 1, Lexter's in Phase 3); medians, with 95th percentiles after a slash, ms.
+
+| Goal | Measure | Phase 1, NVIDIA, compositor on / off | Phase 3, NVIDIA, compositor on / off | Phase 1, llvmpipe | Phase 3, llvmpipe |
+|---|---|---|---|---|---|
+| — | The swap interval applied | the driver's / the driver's | 0 / 1 | the driver's | 1 |
+| 1 | W4: frames a second while output arrived | 31.0 / 31.1 | 31.9 / 30.7 | 4.8 | 4.9 |
+| 1 | W4: longest without a frame | 133 / 226 | 76 / 51 | 259 | 254 |
+| 1 | W4, W5: MB parsed a second | 1.29, 2.33 / 1.27, 2.34 | 1.30, 2.35 / 1.26, 2.29 | 1.28, 2.32 | 1.30, 2.35 |
+| 2 | Frames a second: W3, W6 | 57.8, 58.3 / 57.6, 58.1 | 57.6, 58.4 / 57.6, 58.1 | 44.2, 27.9 | 44.4, 28.5 |
+| 3 | W3's latency | 16.3/16.5 / 16.3/17.0 | 16.3/16.5 / 16.3/17.1 | 21.4/26.1 | 21.3/26.3 |
+| 3 | W3's swap | 0.05/3.65 / 0.09/2.65 | 0.04/0.05 / 0.08/2.34 | 8.4/9.4 | 8.4/9.3 |
+| 4 | W1: wake-ups a second | 932 / 931 | 932 / 931 | 1000 | 997 |
+| 5 | Typing beside a stream: latency, max | 12.1/28.8, 72 / 13.9/31.7, 82 | 7.6/19.8, 67 / 13.5/57.5, 88 | 16.9/28.4, 36 | 17.2/28.4, 50 |
+| 5 | Typing beside a stream: the stream's frames a second | 20.8 / 21.7 | 43.8 / 21.8 | 9.5 | 9.3 |
+| 5 | Two full screens: frames a second, each; latency | 30; 29.4–29.7 / 30; 29.4–29.7 | 55; 16.0–16.2 / 30; 29.6 | 30; 30.7–31.1 | 31; 28.6–29.6 |
+
+What Phase 3 shows, against the plan's goals:
+
+- **Goal 5, for two windows, where a compositor runs.** With the desktop's
+  compositor on, the terminal's own choice, 0, lets two windows each drawing
+  full screens draw 55 frames a second, where they shared the refresh at 30
+  each, their latency 16 ms against 29; a stream beside a typist draws 44
+  frames a second against 21, and the typing takes 7.6 ms at its median
+  against 12.1. These are the numbers of the swap interval at 0 in Phase 1.
+- **Without a compositor, as before.** With the desktop's compositor off,
+  and on llvmpipe, Lexter chooses 1, as the driver did, and the measures are
+  Phase 1's within the runs' spread. The 95th percentile of typing beside a
+  stream, 57.5 ms, against 31.7 in Phase 1 and 31.0 at the gate with the
+  same interval (LEXTER-DRAFT-frame-pacing-log-D10), is one run's.
+- **Goal 3's swap.** With the compositor on, W3's swap at its 95th
+  percentile takes 0.05 ms, where the driver's interval took 3.65.
+- **Goals 1, 2, 4, and 6.** Unchanged: Goal 1's throughput, 81 to 84% of the
+  baseline, and Goal 4's idle, are Phase 2's.
+
+### Verification
+
+- **The suite.** `(lexter-tests:run-all-tests :skip-slow t)` runs 1126
+  checks: 1120 pass and 6 fail, the reproduction tests of LEXTER-O25 and
+  LEXTER-O34, as before.
+- **The fixtures.** `tools/check-fixtures.lisp` matches every fixture on the
+  NVIDIA driver and the pinned llvmpipe.
+- **The other test systems.** `lexter/mouse-tests` passes, 32 checks;
+  `lexter/origin-tests` gives its same 23 passes and 28 failures.
+
+### Files
+
+Table: Files added or changed by Phase 3.
+
+| File | Action | Description |
+|---|---|---|
+| `src/gui.lisp` | Modified | `desktop-compositing-p` |
+| `src/packages.lisp` | Modified | Its export |
+| `src/panes/profile.lisp` | Modified | The setting `sync-to-monitor` |
+| `src/panes/compositor.lisp` | Modified | The swap interval chosen and applied |
+| `src/panes/packages.lisp` | Modified | The setting's readers and writers, `compositor-swap-interval` |
+| `tests/test-pacing.lisp` | Modified | Three tests of the swap interval |
+| `tools/bench-frames.lisp` | Modified | The swap through the setting; `auto`; the interval applied |
+| `tools/bench-results/pacing-3-*.sexp` | **New** | Phase 3's measurements |
+
+### Outstanding Work
+
+- **Phase 2, idle waiting** (LEXTER-DRAFT-frame-pacing-D3), with the
+  watcher thread of LEXTER-DRAFT-frame-pacing-O2's Resolution and Origin's
+  mailbox waking the dispatcher, by LEXTER-DRAFT-frame-pacing-O5's, made in
+  Origin's code by its steward; and Goal 1's last tenth of throughput.
+- **Vertical sync on one window,** a further value of `sync-to-monitor`,
+  should a system without a compositor need it; the pair mode's `--swap
+  A/B` measures it.
+- **Code references** to the code this phase adds, pinned to the commit that
+  holds it.

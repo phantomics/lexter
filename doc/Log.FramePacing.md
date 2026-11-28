@@ -23,6 +23,7 @@ decisions:
   - LEXTER-DRAFT-frame-pacing-log-D7
   - LEXTER-DRAFT-frame-pacing-log-D8
   - LEXTER-DRAFT-frame-pacing-log-D9
+  - LEXTER-DRAFT-frame-pacing-log-D10
 ---
 
 # Frame Pacing and Idle Waiting: Development Log
@@ -483,9 +484,79 @@ Table: Files added or changed by Phase 1.
 ### Outstanding Work
 
 - **The gate:** LEXTER-DRAFT-frame-pacing-O1, settled from these
-  measurements.
+  measurements. Measured further, with the swap interval set for each window
+  of a pair (the update below).
 - **Phase 2, idle waiting** (LEXTER-DRAFT-frame-pacing-D3), with
   LEXTER-DRAFT-frame-pacing-O2 and LEXTER-DRAFT-frame-pacing-O5 settled;
   and Goal 1's last tenth of throughput, which the dispatcher's sleep takes.
 - **Code references** to the code this phase adds, pinned to the commit that
   holds it.
+
+## Update 2026-11-28 — The gate: one window with vertical sync
+
+This update records a measurement for the gate of
+LEXTER-DRAFT-frame-pacing-O1, at the steward's direction: two windows in one
+loop, each with a swap interval of its own, to see whether the driver's wait
+for vertical blank on one window alone keeps both windows at the refresh
+rate, as both windows at 0 do, while sparing the other window's swap. Phase
+1's code is as the update above leaves it.
+
+### Design Decisions
+
+### LEXTER-DRAFT-frame-pacing-log-D10 — A pair's windows may each have a swap interval of their own
+
+**Status:** Proposed
+
+**Context:** Phase 1 measured two windows with the same swap interval:
+with the driver's, which waits for vertical blank, they shared the refresh,
+30 frames a second each; at 0, 55 each, though a window drawn at 0 may tear
+where no desktop compositor presents it.
+
+**Decision:** The tool's pair mode takes a swap interval for each window,
+`--swap 1/0`, the first window's and then the second's. Both pairs, typing
+beside a stream and two full-screen programs, ran with 1/1, 1/0, 0/1, and
+0/0, in one session for each setting of the desktop's compositor, so that
+the four compare with one another.
+
+**Alternatives:**
+- Phase 1's runs of 1/1 and 0/0 taken as they are, and 1/0 alone added.
+  Not chosen: runs of one session compare better.
+
+### Measurements
+
+The data are in `tools/bench-results/vsync-one-window-compositor-on.sexp`
+and `tools/bench-results/vsync-one-window-compositor-off.sexp`.
+
+Table: Two windows in one loop, by each window's swap interval, the desktop's compositor on / off: frames a second, and latency, median/p95, ms.
+
+| Swap intervals | Two full screens: frames a second, each | Two full screens: latency, each | Typing beside a stream: latency | The stream: MB a second |
+|---|---|---|---|---|
+| 1/1 | 30.0, 30.0 / 29.5, 30.4 | 29.4, 29.7 / 29.6, 29.6 | 11.4/26.0 / 13.4/31.0 | 1.33 / 1.33 |
+| 1/0 | 53.7, 53.0 / 53.2, 53.0 | 16.1, 15.4 / 15.8, 15.5 | 8.3/50.8 / 8.6/22.1 | 1.33 / 1.33 |
+| 0/1 | 54.1, 54.1 / 53.5, 53.5 | 15.7, 15.9 / 15.1, 15.7 | 18.1/33.1 / 18.8/34.2 | 1.31 / 1.22 |
+| 0/0 | 55.1, 55.0 / 54.4, 54.0 | 16.1, 15.9 / 15.8, 15.8 | 8.8/19.7 / 9.1/50.4 | 1.33 / 1.33 |
+
+What the measurement shows:
+
+- **Vertical sync on one window serves both.** With the driver's wait on one
+  window alone, two full-screen programs draw 53 to 54 frames a second each,
+  their latency 15 to 16 ms, near the 54 to 55 of both windows at 0, where
+  both windows waiting drew 30 each.
+- **Which window waits matters.** When the window with vertical sync is the
+  one that draws often, the stream of 0/1, its swap waits for vertical blank
+  at times and holds the loop: typing in the other window takes 18 to 19 ms
+  at its median, against 8 to 9 ms when the waiting window is the typing one,
+  1/0, and the stream parses 1.22 MB a second, against 1.33, with the
+  compositor off. A terminal cannot know beforehand which of its windows
+  will be busy.
+- **Tearing was not seen.** The steward watched the runs with the desktop's
+  compositor off and saw no tearing in any window, those at 0 among them.
+  W6 replaces every cell with words in random colours at each frame, which
+  hides a tear's line; the observation does not show that windows at 0 do
+  not tear.
+
+### Outstanding Work
+
+- **A test of tearing** with an edge that moves steadily, should
+  LEXTER-DRAFT-frame-pacing-O1 rest on whether windows at 0 tear.
+- **LEXTER-DRAFT-frame-pacing-O1,** the steward's to settle.

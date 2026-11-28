@@ -809,14 +809,17 @@
 
 (defun run-pair (workload-a workload-b &key (swap :driver) (limit *default-limit*) desktop out)
   "Run WORKLOAD-A in one window and WORKLOAD-B in another, side by side, in
-   one dispatcher loop, both with the swap interval SWAP, until WORKLOAD-A is done
-   or LIMIT seconds have passed; print what each window measured, append the
-   pair to the file OUT when given, and return it as a plist."
-  (let ((width (* (second *pair-size*) 8)))
+   one dispatcher loop, both with the swap interval SWAP, or, when SWAP is a
+   list of two, each with its own, until WORKLOAD-A is done or LIMIT seconds
+   have passed; print what each window measured, append the pair to the file
+   OUT when given, and return it as a plist."
+  (let ((width (* (second *pair-size*) 8))
+        (swap-a (if (consp swap) (first swap) swap))
+        (swap-b (if (consp swap) (second swap) swap)))
     (with-masked-traps
-      (with-run (term-a comp-a workload-a (first *pair-size*) :swap swap :pipe-fd fd-a)
+      (with-run (term-a comp-a workload-a (first *pair-size*) :swap swap-a :pipe-fd fd-a)
         (let ((done-a *done-file*))
-          (with-run (term-b comp-b workload-b (first *pair-size*) :swap swap :pipe-fd fd-b :x width)
+          (with-run (term-b comp-b workload-b (first *pair-size*) :swap swap-b :pipe-fd fd-b :x width)
             (let* ((done-b *done-file*)
                    (stop (list t))
                    (capacity (max 4096 (* 1200 (ceiling limit))))
@@ -830,8 +833,8 @@
                                               (panes:compositor-rows comp-b)
                                               stats-b (list t) fd-b done-b limit :typist t))
                    (desktop (or desktop (desktop-compositor)))
-                   (setting-a (setting term-a (first *pair-size*) swap desktop))
-                   (setting-b (setting term-b (first *pair-size*) swap desktop)))
+                   (setting-a (setting term-a (first *pair-size*) swap-a desktop))
+                   (setting-b (setting term-b (first *pair-size*) swap-b desktop)))
               (%collect-garbage)
               (fs:reset-frame-stats stats-a)
               (fs:reset-frame-stats stats-b)
@@ -1227,7 +1230,8 @@
 
   --workload W   w1 .. w6, or all (default all)
   --size S       small, medium, large, large-2x, or all (default all)
-  --swap N       driver, 0, 1, or all (default driver)
+  --swap N       driver, 0, 1, or all (default driver); in the pair mode,
+                 A/B gives each window its own, as 1/0
   --limit SECS   the most a run may take (default 120)
   --mode M       run (default), area, scrolls, buffer-age, or pair
   --second W     in the pair mode, the second window's workload, beside
@@ -1254,9 +1258,14 @@
   (let ((workloads (%choices (%option args "--workload") *workloads*))
         (sizes (%choices (%option args "--size") (mapcar #'first *sizes*)))
         (swaps (let ((s (%option args "--swap")))
-                 (cond ((or (null s) (string= s "driver")) '(:driver))
-                       ((string= s "all") '(:driver 0 1))
-                       (t (list (parse-integer s))))))
+                 (flet ((one (s) (if (string= s "driver") :driver (parse-integer s))))
+                   (cond ((null s) '(:driver))
+                         ((string= s "all") '(:driver 0 1))
+                         ;; In the pair mode, each window's: 1/0
+                         ((find #\/ s)
+                          (let ((at (position #\/ s)))
+                            (list (list (one (subseq s 0 at)) (one (subseq s (1+ at)))))))
+                         (t (list (one s)))))))
         (limit (let ((s (%option args "--limit"))) (if s (parse-integer s) *default-limit*)))
         (mode (%keyword (or (%option args "--mode") "run")))
         (desktop (let ((s (%option args "--desktop"))) (and s (%keyword s))))

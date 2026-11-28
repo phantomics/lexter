@@ -248,13 +248,17 @@
 ;;; I/O processing
 ;;; --------------------------------------------------------------------------
 
-(defmethod lexter/panes:pane-process-output ((pane tn3270-pane))
-  "Poll the 3270 client for incoming data."
+(defmethod lexter/panes:pane-process-output ((pane tn3270-pane) &key deadline reads)
+  "Poll the 3270 client for incoming data, once a tick. A poll processes
+   all that has arrived; a 3270 host sends a screen at a time and waits for
+   the terminal, so the poll is not bounded by the budget of
+   LEXTER-DRAFT-frame-pacing-D1."
+  (declare (ignore deadline reads))
   (let ((client (tn3270-pane-client pane)))
     (unless client
-      (return-from lexter/panes:pane-process-output nil))
+      (return-from lexter/panes:pane-process-output (values nil nil)))
     (let ((result (lexter/tn3270:client-poll client :timeout 0)))
-      (eq result :data))))
+      (values (eq result :data) nil))))
 
 ;;; --------------------------------------------------------------------------
 ;;; Dirty check

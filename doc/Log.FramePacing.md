@@ -8,7 +8,7 @@ language:      en
 status:        Draft
 provenance:
   assistant:   opencode
-  session:     "Frame pacing, Phase 0: the tool and the baseline (2026-11-28)"
+  session:     "Frame pacing, Phase 0: the tool and the baseline (2026-11-28); Phase 1: budgets and due frames (2026-11-28)"
 relates-to:
   - LEXTER-DRAFT-frame-pacing
   - LEXTER-DRAFT-frame-costs-log
@@ -18,6 +18,11 @@ decisions:
   - LEXTER-DRAFT-frame-pacing-log-D2
   - LEXTER-DRAFT-frame-pacing-log-D3
   - LEXTER-DRAFT-frame-pacing-log-D4
+  - LEXTER-DRAFT-frame-pacing-log-D5
+  - LEXTER-DRAFT-frame-pacing-log-D6
+  - LEXTER-DRAFT-frame-pacing-log-D7
+  - LEXTER-DRAFT-frame-pacing-log-D8
+  - LEXTER-DRAFT-frame-pacing-log-D9
 ---
 
 # Frame Pacing and Idle Waiting: Development Log
@@ -132,14 +137,18 @@ Xvfb.
 ## Implementation
 
 - **`tools/bench-frames.lisp`:** each run's report gains the span of output
-  (`output-span`, LEXTER-DRAFT-frame-pacing-log-D1); `run-pair` and the mode
-  `pair`, with `--second` for the second window's workload
+  (`tools/bench-frames.lisp:output-span@d7a3b5e`,
+  LEXTER-DRAFT-frame-pacing-log-D1); `tools/bench-frames.lisp:run-pair@d7a3b5e`
+  and the mode `pair`, with `--second` for the second window's workload
   (LEXTER-DRAFT-frame-pacing-log-D2); a feeder of the kind `:typist`, whose
-  thread types on a schedule, and `latencies` letting characters share a
-  tick (LEXTER-DRAFT-frame-pacing-log-D3); and `run-pacing`, the option
-  `--pacing` (LEXTER-DRAFT-frame-pacing-log-D4). A window may be placed off
-  the work area's corner, and every pipe and marker file has a number of its
-  own, so that the two terminals of a pair do not share one.
+  thread, `tools/bench-frames.lisp:%typist@d7a3b5e`, types on a schedule, and
+  `tools/bench-frames.lisp:latencies@d7a3b5e` letting characters share a tick
+  (LEXTER-DRAFT-frame-pacing-log-D3); and
+  `tools/bench-frames.lisp:run-pacing@d7a3b5e`, the option `--pacing`
+  (LEXTER-DRAFT-frame-pacing-log-D4). A window may be placed off the work
+  area's corner, and every pipe and marker file has a number of its own
+  (`tools/bench-frames.lisp:cache-file@d7a3b5e`), so that the two terminals
+  of a pair do not share one.
 - **`tools/bench-tables.lisp`:** tables of the plan's measures, by setting,
   and of the pairs.
 
@@ -214,6 +223,269 @@ Table: Files added or changed by Phase 0.
 
 - **Phase 1, budgets and due frames** (LEXTER-DRAFT-frame-pacing-D1,
   LEXTER-DRAFT-frame-pacing-D2), with LEXTER-DRAFT-frame-pacing-O3 and
-  LEXTER-DRAFT-frame-pacing-O4 answered.
+  LEXTER-DRAFT-frame-pacing-O4 answered. Done in Phase 1 (the update below).
+- **Code references** to the code this phase adds, pinned to the commit that
+  holds it. Done: they are pinned to `d7a3b5e`.
+
+## Update 2026-11-28 — Phase 1: budgets and due frames
+
+This update records Phase 1: a compositor reads output within a budget, the
+panes in turn, and draws a frame only when one is due
+(LEXTER-DRAFT-frame-pacing-D1, LEXTER-DRAFT-frame-pacing-D2), with the
+answers of LEXTER-DRAFT-frame-pacing-O3 and LEXTER-DRAFT-frame-pacing-O4.
+Its first measurement found the tool's latency wrong for paced frames, and
+streams parsing at 76% of their rate on the NVIDIA driver and 10% on
+llvmpipe; the tool was corrected, the steward set a share of drawing while
+output waits, and Phase 1 was measured again.
+
+### Problem
+
+A tick read every pane's output until none was waiting, and drew a frame
+whenever something had changed (Problem of LEXTER-DRAFT-frame-pacing). The
+baseline drew 0.1 frames a second while a stream arrived, stalled a second
+window for 10 seconds, and drew 310 to 332 frames a second of typing with
+the swap interval at 0.
+
+### Design Decisions
+
+The steward settled LEXTER-DRAFT-frame-pacing-log-D6 when the first
+measurement raised it; the rest were made while building and measuring.
+
+### LEXTER-DRAFT-frame-pacing-log-D5 — A pane's reading takes limits, and says whether more may be waiting
+
+**Status:** Proposed
+
+**Context:** `pane-process-output` read until no output was waiting, and
+returned whether it had processed any. The budget, and the panes' taking
+turns, need it to stop sooner, and the compositor to know whether it
+stopped with output left (LEXTER-DRAFT-frame-pacing-D1).
+
+**Decision:** The generic function takes two keys: `deadline`, a time of
+the monotonic clock of frame statistics
+(`src/frame-stats.lisp:now-ns@b87b314`) after which a pane stops, after one read at
+least; and `reads`, the most reads it makes. It returns a second value,
+true when it stopped at a limit and more output may be waiting. A terminal
+pane, and so a telnet pane, honours both; a TN3270 pane polls its client
+once, as before, since a 3270 host sends a screen and waits. The compositor
+reads each pane once in turn, until none has more waiting or its deadline
+has passed after a round.
+
+**Alternatives:**
+- A new generic function for one read, beside the old. Not chosen: two
+  functions for one act, and every pane type would define both.
+
+### LEXTER-DRAFT-frame-pacing-log-D6 — While output waits, frames take a tenth of a window's time at most
+
+**Status:** Proposed
+
+**Context:** The first measurement drew 56 frames a second while a stream
+arrived, at the large size on the NVIDIA driver, and parsed it at 76% of the
+baseline's rate: each frame's flush and draw took about 4.5 ms. On
+llvmpipe a frame took about 25 ms, longer than the refresh interval, and a
+stream parsed at 10% of its rate. Goal 1 asks for 90%.
+
+**Decision:** While output is still waiting when a tick stops reading, the
+next frame is due no sooner than the last frame's drawing time, from its
+flush to the end of its swap, divided by a share, a setting of the profile,
+`drawing-share`, a tenth by default; never sooner than the refresh interval.
+Typing, and anything else that leaves no output waiting, keeps the refresh
+interval.
+
+**Alternatives:**
+- A share of a quarter, favouring frames: about 44 frames a second and 80%
+  of the rate. Not chosen by the steward.
+- No share, and Goal 1 amended. Not chosen by the steward.
+
+### LEXTER-DRAFT-frame-pacing-log-D7 — A tick reads for a refresh interval at most
+
+**Status:** Proposed
+
+**Context:** With the drawing share, a streaming window's next frame may be
+45 ms away on the NVIDIA driver, or 250 ms on llvmpipe; a tick that read
+until then would hold the loop from every other window as long.
+
+**Decision:** A tick reads until the next frame is due, for 2 ms at least,
+and for a refresh interval at most; a streaming window reads on in its
+following ticks until its frame is due, while the loop serves the others
+between them.
+
+**Alternatives:**
+- The budget alone, to the next frame. Rejected: a stream in one window
+  would delay a second window's frames by the first's frame spacing.
+
+### LEXTER-DRAFT-frame-pacing-log-D8 — A write's latency runs to the first frame drawn after the tick that read it
+
+**Status:** Proposed
+
+**Context:** The tool measured a write's latency to the end of the first
+tick after it that both processed output and drew a frame. With frames
+paced, one tick reads a full screen and draws nothing, and a later tick
+draws it, reading nothing: no tick did both, and the first measurement of
+Phase 1 matched W6's writes with frames hundreds of milliseconds later,
+136 to 552 ms at the median where a frame came 16 ms after each write.
+
+**Decision:** A write's latency runs from the write to the end of the first
+frame drawn by, or after, the first tick after it that processed output.
+At the baseline every tick that read also drew, so the baseline's latencies
+are those the corrected measure gives; the first measurement of Phase 1 is
+kept apart, in `tools/bench-results/superseded/pacing-1-first-*.sexp`, and
+Phase 1 was measured again.
+
+**Alternatives:**
+- The first frame after the write, whichever tick read it. Rejected: a frame
+  drawn before the bytes were read would count.
+
+### LEXTER-DRAFT-frame-pacing-log-D9 — The display's rate is read when the window is made
+
+**Status:** Proposed
+
+**Context:** LEXTER-DRAFT-frame-pacing-O4 takes the primary monitor's
+video mode, 60 Hz where it reports none, and a `frame-rate` setting that
+may lower it.
+
+**Decision:** A compositor reads the primary monitor's refresh rate when it
+makes its window, and computes its frame interval from it and the setting
+at each tick, so that the setting may be changed while it runs. A
+compositor without a window paces by 60 Hz.
+
+**Alternatives:**
+- The rate read at each tick. Not chosen: a call into GLFW at every tick
+  for a value that changes when the monitor's mode does.
+
+### Implementation
+
+- **`src/panes/protocol.lisp`**, **`src/panes/vt-pane.lisp`**, and
+  **`src/tn3270-pane/tn3270-pane.lisp`:** `pane-process-output` with its
+  keys and second value (LEXTER-DRAFT-frame-pacing-log-D5).
+- **`src/panes/profile.lisp`:** the settings `frame-rate` and
+  `drawing-share`.
+- **`src/panes/compositor.lisp`:** the compositor's `monitor-refresh`,
+  `last-frame`, `last-frame-cost`, `frame-pending`, `clock-moved`, and
+  `output-waiting`; `frame-interval-ns`, `compositor-frame-interval-ns`,
+  `compositor-next-frame-ns`, `compositor-frame-due-p`,
+  `compositor-read-deadline`, `%read-output`, `%note-frame-changes`, and
+  `%note-frame-drawn`; and `gui-tick`, which reads within the budget,
+  keeps what changed until a frame is due, and only then flushes, builds the
+  overlay list, and draws, recording the frame's drawing time.
+- **`src/panes/packages.lisp`:** the settings' readers and writers.
+- **`tools/bench-frames.lisp`:** `latencies` as
+  LEXTER-DRAFT-frame-pacing-log-D8 measures.
+
+### Tests
+
+New suite `pacing`, in `tests/test-pacing.lisp`, 15 tests and 34 checks,
+with no GL: a pane's reading without a limit, with a number of reads, past
+its deadline, and with nothing waiting; the panes read in turn, a round past
+the deadline, and whether output is still waiting; a tick's budget, its 2 ms
+at least and its refresh interval at most; the frame interval from the
+display and the setting; a frame due a refresh interval after the last, and
+by its cost while output waits; and a change kept until a frame draws it.
+The pane with a scripted backend moved from `tests/test-frame-stats.lisp`
+to `tests/helpers.lisp`, with a journal of the order its reads are made in.
+
+### Faults injected
+
+- Each pane drained in turn: the test of the panes' taking turns fails.
+- No minimum to the budget, or no cap on it: the tests of the budget fail.
+- A setting that raises the rate: the test of the interval fails.
+- Changes not cleared by a frame: the test of a change kept fails.
+- No drawing share: the test of frames spaced by their cost fails.
+
+### Measurements
+
+The plan's set (LEXTER-DRAFT-frame-pacing-log-D4) on the three settings,
+as Phase 0, with the tool's corrected latency; the data are in
+`tools/bench-results/pacing-1-*.sexp`.
+
+Table: The plan's goals after Phase 1, at the large size, beside the baseline; medians, with 95th percentiles after a slash, ms.
+
+| Goal | Measure | Baseline, NVIDIA | Phase 1, NVIDIA, compositor on / off | Baseline, llvmpipe | Phase 1, llvmpipe |
+|---|---|---|---|---|---|
+| 1 | W4: frames a second while output arrived | 0.1 | 31.0 / 31.1 | 0.1 | 4.8 |
+| 1 | W4: longest without a frame | 12,882–13,209 | 133 / 226 | 13,012 | 259 |
+| 1 | W4, W5: MB parsed a second | 1.50–1.54, 2.74–2.76 | 1.29, 2.33 / 1.27, 2.34 | 1.53, 2.78 | 1.28, 2.32 |
+| 2 | Frames a second, swap interval 0: W3, W6 | 310–332, 74–75 | 57.6, 57.9 / 57.5, 58.3 | — | — |
+| 3 | W3's latency, the driver's swap interval | 15.6/16.7 | 16.3/16.5 / 16.3/17.0 | 20.9/25.7 | 21.4/26.1 |
+| 3 | W3's swap, the driver's swap interval | 13.3 | 0.05 / 0.09 | — | — |
+| 4 | W1: wake-ups a second | 931 | 932 / 931 | 1000 | 1000 |
+| 5 | Typing beside a stream, the driver's swap interval: latency, max | 2,580/9,305, 10,055 | 12.1/28.8, 72 / 13.9/31.7, 82 | 2,308/9,033, 9,784 | 16.9/28.4, 36 |
+| 5 | Typing beside a stream, swap interval 0 | 2,610/9,335, 10,086 | 7.9/50.7, 66 / 8.8/50.9, 68 | — | — |
+| 5 | Two full screens, the driver's swap interval: frames a second, each | 30 | 30 / 30 | 32 | 30 |
+| 5 | Two full screens, swap interval 0: frames a second, each; latency | 78–81; 7–10 | 55; 16 / 55; 16 | — | — |
+
+What Phase 1 shows, against the plan's goals:
+
+- **Goal 1, in part.** A stream is drawn as it arrives: 31 frames a second
+  on the NVIDIA driver, spaced by the drawing share, and 4.8 on llvmpipe,
+  where 13 seconds passed without a frame. It parses at 82 to 84% of the
+  baseline's rate on every driver, short of 90%. The rest is mostly the
+  dispatcher's sleep: a streaming window reads for a refresh interval at
+  most, and the loop then sleeps a millisecond, at about 85 ticks a second;
+  Phase 2's waiting, which does not wait while output is, takes it up.
+- **Goal 2, met.** With the swap interval at 0, no workload draws more than
+  the display's 60 frames a second.
+- **Goal 3, in part.** The swap no longer holds the loop: with the driver's
+  swap interval, a paced frame's swap takes 0.05 ms, where it took 13.3,
+  since the driver queues a flip that comes no sooner than the refresh. W3's
+  latency is 16.3 ms at its median, against 15.6: W3 types a character the
+  moment a frame is drawn, which waits for the next frame, a refresh
+  interval later. Typed at 20 characters a second, as the pair's typist
+  types, a character finds a frame due and is drawn in 8 to 14 ms.
+- **Goal 4.** Unchanged, as Phase 2 is to change it.
+- **Goal 5, in part.** Typing beside a stream takes 8 to 17 ms at its
+  median, and 82 ms at most, where it took 2.3 to 2.6 seconds and 10
+  seconds. Two windows each drawing full screens with the driver's swap
+  interval still share the refresh, 30 frames a second each: each window
+  swaps once a refresh, and the second swap of a refresh waits for the next.
+  With the swap interval at 0 they draw 55 frames a second each.
+- **Goal 6, met.** Every fixture matches.
+
+For the gate of LEXTER-DRAFT-frame-pacing-O1: with one window, paced frames
+take the swap's wait out of the loop whatever the swap interval; with two
+windows and the driver's swap interval, the swaps still divide the refresh
+between them. The swap interval at 0, with frames paced, serves two
+windows at 55 frames a second each, and tears where no desktop compositor
+presents it.
+
+### Verification
+
+- **The suite.** `(lexter-tests:run-all-tests :skip-slow t)` runs 1114
+  checks: 1108 pass and 6 fail. The failures are the reproduction tests of
+  LEXTER-O25 and LEXTER-O34, as before; `pty-slow`'s two failures are those
+  of LEXTER-O35, awaiting LEXTER-D74.
+- **The fixtures.** `tools/check-fixtures.lisp` matches every fixture on the
+  NVIDIA driver and the pinned llvmpipe.
+- **The other test systems.** `lexter/mouse-tests` passes, 32 checks;
+  `lexter/origin-tests` gives its same 23 passes and 28 failures.
+- **The first measurement** of llvmpipe ran its first second beside the
+  tables' tool, started by mistake at the same time; it is superseded.
+
+### Files
+
+Table: Files added or changed by Phase 1.
+
+| File | Action | Description |
+|---|---|---|
+| `src/panes/protocol.lisp` | Modified | `pane-process-output`'s keys and second value |
+| `src/panes/vt-pane.lisp` | Modified | A terminal pane's reading within limits |
+| `src/tn3270-pane/tn3270-pane.lisp` | Modified | The TN3270 pane's method, its keys |
+| `src/panes/profile.lisp` | Modified | The settings `frame-rate` and `drawing-share` |
+| `src/panes/compositor.lisp` | Modified | The budget, due frames, and the drawing share |
+| `src/panes/packages.lisp` | Modified | The settings' readers and writers |
+| `tests/test-pacing.lisp` | **New** | Reading within a budget, and due frames |
+| `tests/helpers.lisp` | Modified | The suite `pacing`; the scripted pane, with its journal |
+| `tests/test-frame-stats.lisp` | Modified | The scripted pane moved to the helpers |
+| `lexter.asd` | Modified | The new test file |
+| `tools/bench-frames.lisp` | Modified | Latency to the first frame after the reading tick |
+| `tools/bench-results/pacing-1-*.sexp` | **New** | Phase 1's measurements |
+| `tools/bench-results/superseded/pacing-1-first-*.sexp` | **New** | Phase 1's first measurement, superseded |
+
+### Outstanding Work
+
+- **The gate:** LEXTER-DRAFT-frame-pacing-O1, settled from these
+  measurements.
+- **Phase 2, idle waiting** (LEXTER-DRAFT-frame-pacing-D3), with
+  LEXTER-DRAFT-frame-pacing-O2 and LEXTER-DRAFT-frame-pacing-O5 settled;
+  and Goal 1's last tenth of throughput, which the dispatcher's sleep takes.
 - **Code references** to the code this phase adds, pinned to the commit that
   holds it.

@@ -74,6 +74,16 @@
    #:compositor-cursor-blink-timeout
    #:profile-blink-interval
    #:profile-cursor-blink-timeout
+   #:frame-rate
+   #:pane-frame-rate
+   #:workspace-frame-rate
+   #:compositor-frame-rate
+   #:profile-frame-rate
+   #:drawing-share
+   #:pane-drawing-share
+   #:workspace-drawing-share
+   #:compositor-drawing-share
+   #:profile-drawing-share
    #:pane-cursor-place
    #:note-cursor-activity
    #:pane-forward-key

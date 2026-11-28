@@ -112,12 +112,16 @@
     pane-content cells. DX/DY are integer wheel deltas (DY>0 = up). Return T
     if handled."))
 
-(defgeneric pane-process-output (pane)
+(defgeneric pane-process-output (pane &key deadline reads)
   (:documentation
-   "Process any pending I/O for this pane.
+   "Process pending I/O for this pane.
     Called every loop iteration for ALL panes across ALL workspaces,
     not just the active one. This keeps background sessions responsive.
-    Return T if any output was processed."))
+    Reads until no output is waiting; or, given DEADLINE, a time of
+    LEXTER/FRAME-STATS:NOW-NS, until it has passed, after one read at least;
+    or, given READS, for that many reads at most (LEXTER-DRAFT-frame-pacing-D1).
+    Returns T if any output was processed, and a second value, T when it
+    stopped at a limit and more output may be waiting."))
 
 (defgeneric pane-bytes-processed (pane)
   (:documentation
@@ -221,9 +225,10 @@
   (declare (ignore col row dx dy mods))
   nil)
 
-(defmethod pane-process-output ((pane pane))
+(defmethod pane-process-output ((pane pane) &key deadline reads)
   "Default: no I/O to process."
-  nil)
+  (declare (ignore deadline reads))
+  (values nil nil))
 
 (defmethod pane-bytes-processed ((pane pane))
   "Default: none counted."

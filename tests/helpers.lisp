@@ -103,6 +103,10 @@
   :description "Compositors and their windows: events reach the compositor of their window, and resizes the size the window ends with"
   :in lexter)
 
+(def-suite pacing
+  :description "Frame pacing: output read within a budget, the panes in turn, and frames drawn when they are due"
+  :in lexter)
+
 (def-suite pty-slow
   :description "The PTY's descriptor and child after the child exits; spawns a process (excluded by :skip-slow)"
   :in lexter)
@@ -114,7 +118,7 @@
 (defparameter *fast-suites*
   '(atlas handler model grid swatches structure tn3270 telnet pty
     width profiles scrollback workspaces manifests surfaces checksums overlays
-    cpu-renderer font-demo frame-stats compositor)
+    cpu-renderer font-demo frame-stats compositor pacing)
   "The child suites run when slow tests are skipped.")
 
 (defun run-all-tests (&key skip-slow)
@@ -239,6 +243,50 @@ its own."
 (defun make-test-grid (&key (cols 10) (rows 3))
   "A fresh display grid of COLS by ROWS."
   (lexter/grid:make-display-grid :cols cols :rows rows))
+
+;;; ============================================================
+;;; Panes with scripted backends  (Square.md §7)
+;;; ============================================================
+
+(defclass scripted-pane (lexter/panes:vt-pane)
+  ((output :initarg :output :accessor scripted-pane-output
+           :documentation "The bytes the backend has yet to give, as a list of
+            byte vectors, one for each read.")
+   (name :initarg :name :initform nil :reader scripted-pane-name)
+   (journal :initarg :journal :initform nil
+            :documentation "A cons whose car lists, the latest first, the name of
+             the pane of each read that gave bytes, shared by the panes whose
+             order of reading a test checks; or NIL."))
+  (:documentation "A terminal pane whose backend gives scripted reads."))
+
+(defmethod lexter/panes:vt-pane-read-bytes ((pane scripted-pane) buffer)
+  (let ((next (pop (scripted-pane-output pane)))
+        (journal (slot-value pane 'journal)))
+    (if next
+        (progn (replace buffer next)
+               (when journal (push (scripted-pane-name pane) (car journal)))
+               (length next))
+        0)))
+
+(defmethod lexter/panes:vt-pane-backend-alive-p ((pane scripted-pane)) t)
+(defmethod lexter/panes:vt-pane-backend-destroy ((pane scripted-pane)) nil)
+(defmethod lexter/panes:vt-pane-backend-resize ((pane scripted-pane) cols rows)
+  (declare (ignore cols rows)))
+(defmethod lexter/panes:vt-pane-write-bytes ((pane scripted-pane) buffer &key end)
+  (declare (ignore buffer end)))
+(defmethod lexter/panes:vt-pane-write-string ((pane scripted-pane) string)
+  (declare (ignore string)))
+(defmethod lexter/panes:pane-initialize ((pane scripted-pane) atlas)
+  (lexter/panes::vt-pane-init-screen pane atlas))
+
+(defun make-scripted-pane (&key (reads 1) (bytes "abc") name journal)
+  "A scripted pane of 5 by 2 cells, initialized on a test atlas, whose
+backend gives READS reads, each the bytes BYTES; named NAME in JOURNAL when
+given."
+  (let ((pane (make-instance 'scripted-pane :width 5 :height 2 :name name :journal journal
+                                            :output (loop :repeat reads :collect (octets bytes)))))
+    (lexter/panes:pane-initialize pane (make-test-atlas))
+    pane))
 
 ;;; ============================================================
 ;;; State fixtures  (Square.md §7)

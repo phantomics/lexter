@@ -395,22 +395,31 @@
           (lexter/model:mark-screen-dirty screen)
           t)))))
 
-(defmethod pane-process-output ((pane vt-pane))
-  "Read and process any available backend output."
+(defmethod pane-process-output ((pane vt-pane) &key deadline reads)
+  "Read and process the backend's output, a read buffer at a time, until none
+   is waiting, DEADLINE has passed, or READS reads are made
+   (LEXTER-DRAFT-frame-pacing-D1). Returns whether any was processed, and
+   whether it stopped at a limit with more perhaps waiting."
   (unless (vt-pane-backend-alive-p pane)
-    (return-from pane-process-output nil))
+    (return-from pane-process-output (values nil nil)))
   (let ((buf (vt-pane-read-buffer pane))
         (handler (vt-pane-vt-handler pane))
-        (processed nil))
+        (processed nil)
+        (made 0))
+    (declare (type fixnum made))
     (loop
       (let ((n (vt-pane-read-bytes pane buf)))
         (cond
           ((and n (> n 0))
            (lexter/vt-handler:process-output handler buf :start 0 :end n)
            (incf (slot-value pane 'bytes-processed) n)
-           (setf processed t))
+           (incf made)
+           (setf processed t)
+           (when (or (and reads (>= made reads))
+                     (and deadline (>= (lexter/frame-stats:now-ns) deadline)))
+             (return (values t t))))
           (t
-           (return processed)))))))
+           (return (values processed nil))))))))
 
 (defmethod pane-resize ((pane vt-pane) new-width new-height)
   "Resize terminal screen and notify backend.

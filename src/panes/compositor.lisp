@@ -119,7 +119,20 @@
   (assembled    nil :type boolean)
   ;; Frame statistics, while they are on (ENABLE-FRAME-STATS); NIL by default,
   ;; when a tick records nothing (LEXTER-0034)
-  (frame-stats  nil :type (or null lexter/frame-stats:frame-stats)))
+  (frame-stats  nil :type (or null lexter/frame-stats:frame-stats))
+  ;; Frame pacing (LEXTER-DRAFT-frame-pacing-D2): the refresh rate of the
+  ;; primary monitor's video mode, read when the window is made; the time of
+  ;; the last frame, by LEXTER/FRAME-STATS:NOW-NS, or NIL before the first;
+  ;; and whether something has changed since it, and the blink clock moved
+  (monitor-refresh 0 :type (integer 0))
+  (last-frame    nil :type (or null fixnum))
+  (frame-pending nil :type boolean)
+  (clock-moved   nil :type boolean)
+  ;; The nanoseconds the last frame took to draw, from its flush to its swap,
+  ;; and whether output was still waiting when the last tick stopped reading:
+  ;; while it is, frames are spaced by their cost (DRAWING-SHARE)
+  (last-frame-cost 0 :type fixnum)
+  (output-waiting nil :type boolean))
 
 (defmethod own-profile ((comp compositor))
   (compositor-profile comp))
@@ -589,15 +602,114 @@
         (incf bytes (pane-bytes-processed pane))))))
 
 ;;; --------------------------------------------------------------------------
+;;; Frame pacing (LEXTER-DRAFT-frame-pacing)
+;;; --------------------------------------------------------------------------
+;;;
+;;; A compositor draws a frame only when something changed and a frame is
+;;; due, a refresh interval after the last (LEXTER-DRAFT-frame-pacing-D2);
+;;; until then its ticks read output, the panes in turn, until the next frame
+;;; is due, and for 2 ms at least (LEXTER-DRAFT-frame-pacing-D1,
+;;; LEXTER-DRAFT-frame-pacing-O3).
+
+(defconstant +default-refresh-rate+ 60
+  "The refresh rate taken when a monitor reports none, as a virtual X server
+   does (LEXTER-DRAFT-frame-pacing-O4).")
+
+(defconstant +minimum-read-ns+ 2000000
+  "The least time a tick reads output for, so that a tick already late still
+   reads (LEXTER-DRAFT-frame-pacing-O3).")
+
+(defun frame-interval-ns (monitor-rate frame-rate)
+  "The nanoseconds between frames for a monitor refreshing MONITOR-RATE times
+   a second, 0 for unknown, and a FRAME-RATE setting, NIL for none, which may
+   lower the rate but never raise it (LEXTER-DRAFT-frame-pacing-O4)."
+  (let ((rate (if (and monitor-rate (plusp monitor-rate)) monitor-rate +default-refresh-rate+)))
+    (when (and frame-rate (< frame-rate rate))
+      (setf rate frame-rate))
+    (round 1000000000 rate)))
+
+(defun %primary-monitor-refresh ()
+  "The refresh rate of the primary monitor's video mode, or 0."
+  (or (ignore-errors
+       (getf (glfw:get-video-mode (glfw:get-primary-monitor)) '%cl-glfw3::refresh-rate))
+      0))
+
+(defun compositor-frame-interval-ns (comp)
+  "The nanoseconds between COMP's frames."
+  (frame-interval-ns (compositor-monitor-refresh comp)
+                     (%compositor-setting comp 'frame-rate)))
+
+(defun compositor-next-frame-ns (comp)
+  "When COMP's next frame is due: a frame interval after its last, or at
+   once before its first. While output is still waiting, no sooner than the
+   last frame's drawing time divided by the drawing share after it, so that
+   a stream keeps most of its rate of parsing."
+  (let ((last (compositor-last-frame comp)))
+    (if (null last)
+        0
+        (+ last
+           (let ((interval (compositor-frame-interval-ns comp)))
+             (if (compositor-output-waiting comp)
+                 (max interval (round (compositor-last-frame-cost comp)
+                                      (%compositor-setting comp 'drawing-share)))
+                 interval))))))
+
+(defun compositor-frame-due-p (comp now)
+  "True when a frame of COMP is due at NOW."
+  (>= now (compositor-next-frame-ns comp)))
+
+(defun compositor-read-deadline (comp now)
+  "Until when COMP's tick at NOW reads output: until its next frame is due,
+   for +MINIMUM-READ-NS+ at least, and for a frame interval at most, so that
+   one window's stream does not hold the loop from the others."
+  (max (+ now +minimum-read-ns+)
+       (min (compositor-next-frame-ns comp)
+            (+ now (compositor-frame-interval-ns comp)))))
+
+(defun %read-output (comp deadline)
+  "Read the output of every pane of every workspace of COMP, a read of each
+   in turn, until none has more waiting or, after a round, DEADLINE has
+   passed, so that the panes share the budget and one busy pane does not
+   starve another (LEXTER-DRAFT-frame-pacing-D1). Returns true when any
+   output was processed, and a second value, true when it stopped at
+   DEADLINE with output still waiting."
+  (let ((any nil))
+    (loop
+      (let ((more nil))
+        (dolist (ws (compositor-workspaces comp))
+          (dolist (pane (workspace-panes ws))
+            (multiple-value-bind (processed waiting) (pane-process-output pane :reads 1)
+              (when processed (setf any t))
+              (when waiting (setf more t)))))
+        (cond ((not more) (return (values any nil)))
+              ((>= (lexter/frame-stats:now-ns) deadline) (return (values any t))))))))
+
+(defun %note-frame-changes (comp &key changed clock-moved)
+  "Keep, until COMP's next frame is drawn, that something CHANGED, and that
+   the blink clock moved."
+  (when changed (setf (compositor-frame-pending comp) t))
+  (when clock-moved (setf (compositor-clock-moved comp) t)))
+
+(defun %note-frame-drawn (comp now &optional (cost 0))
+  "Record a frame of COMP begun at NOW, which took COST nanoseconds to draw,
+   and shows every change kept."
+  (setf (compositor-last-frame comp) now
+        (compositor-last-frame-cost comp) cost
+        (compositor-frame-pending comp) nil
+        (compositor-clock-moved comp) nil))
+
+;;; --------------------------------------------------------------------------
 ;;; Main loop
 ;;; --------------------------------------------------------------------------
 
 (defmethod gui-tick ((comp compositor))
-  "Advance the compositor by one frame (Approach B iteration API).
+  "Advance the compositor by one tick (Approach B iteration API).
    Makes the compositor's GL context current, processes I/O for every pane in
-   every workspace, and renders the active workspace if needed. Does NOT poll
-   GLFW events -- the dispatcher does that once for all windows. Returns T while
-   still alive, NIL when all terminals have died or the window is closing."
+   every workspace until the next frame is due, and, when one is due and
+   something changed, renders the active workspace (LEXTER-DRAFT-frame-pacing).
+   Does NOT poll GLFW events -- the dispatcher does that once for all windows.
+   Returns T while still alive, NIL when all terminals have died or the window
+   is closing."
   (let ((window (compositor-window comp))
         (stats (compositor-frame-stats comp))
         (drawn nil))
@@ -610,10 +722,12 @@
            (dt (- current-time (compositor-last-tick-time comp)))
            (blink-toggled (update-compositor-blink comp (coerce dt 'single-float))))
       (setf (compositor-last-tick-time comp) current-time)
-      ;; 1. Process I/O for ALL panes in ALL workspaces
+      ;; 1. Process I/O for ALL panes in ALL workspaces, the panes in turn,
+      ;; until the next frame is due (LEXTER-DRAFT-frame-pacing-D1)
       (let ((bytes-before (if stats (%compositor-bytes-processed comp) 0)))
-        (dolist (ws (compositor-workspaces comp))
-          (workspace-process-output ws))
+        (setf (compositor-output-waiting comp)
+              (nth-value 1 (%read-output comp (compositor-read-deadline
+                                               comp (lexter/frame-stats:now-ns)))))
         (when stats
           (lexter/frame-stats:note-output-bytes
            stats (- (%compositor-bytes-processed comp) bytes-before))
@@ -631,56 +745,62 @@
            (when (compositor-resize-pending comp)
              (handle-compositor-resize comp)
              (setf resized t))
-           ;; 4. Check if we need to render
-           (let* ((ws (active-workspace comp))
-                  (needs-render (or resized
-                                    blink-toggled
-                                    (and ws (workspace-any-dirty-p ws)))))
-             ;; 5. Flush active workspace to grid
-             (when (and needs-render ws)
-               (flush-workspace ws (compositor-display comp)))
-             (when stats (lexter/frame-stats:mark-stage stats :flush))
-             ;; 5b. Every pane's palette to its slot, each cell naming the
-             ;; slot it draws in (LEXTER-D92)
-             (when (and needs-render ws)
-               (setf palettes-uploaded
-                     (%upload-pane-palettes (compositor-renderer comp) ws)))
-             (when stats (lexter/frame-stats:mark-stage stats :palettes))
-             ;; 5c. The overlay list, built at every frame; a changed list,
-             ;; as when a cursor moves or the focus changes, is drawn
-             (when ws
-               (%build-overlays comp ws))
-             (let ((draw (or needs-render (%overlays-changed-p comp))))
-               (when stats (lexter/frame-stats:mark-stage stats :overlays))
-               (when draw
-                 ;; 6. Render, in the blink phase of the cursor's clock
-                 ;; (LEXTER-D94), with the overlay list over the grid
-                 (lexter/renderer:render-frame (compositor-renderer comp)
-                                               (compositor-display comp)
-                                               (compositor-swatch-store comp)
-                                               :blink-off (not (compositor-cursor-blink-on comp))
-                                               :overlays (compositor-overlays comp)
-                                               :stats stats)
-                 (%note-overlays-drawn comp)
-                 (when stats (lexter/frame-stats:mark-stage stats :draws))
-                 ;; 6a. What partial redraw would have redrawn of this frame,
-                 ;; predicted and discarded (LEXTER-0034)
-                 (when stats
-                   (lexter/frame-stats:predict-damage
-                    stats (compositor-display comp)
-                    :clock-moved blink-toggled
-                    :overlays (compositor-overlays comp)
-                    :cell-height (compositor-cell-h comp)
-                    :everything palettes-uploaded)
-                   (lexter/frame-stats:mark-stage stats :statistics))
-                 ;; 6b. Present offscreen buffer to the window (no-op unless
-                 ;; offscreen rendering is enabled).
-                 (lexter/renderer:present-offscreen (compositor-renderer comp))
-                 (when stats (lexter/frame-stats:mark-stage stats :present))
-                 ;; 7. Swap buffers
-                 (glfw:swap-buffers window)
-                 (when stats (lexter/frame-stats:mark-stage stats :swap))
-                 (setf drawn t))))))))
+           ;; 4. What changed is kept until a frame draws it; a frame is
+           ;; drawn only when one is due (LEXTER-DRAFT-frame-pacing-D2)
+           (let ((ws (active-workspace comp))
+                 (now (lexter/frame-stats:now-ns)))
+             (%note-frame-changes comp
+                                  :changed (or resized blink-toggled
+                                               (and ws (workspace-any-dirty-p ws)))
+                                  :clock-moved blink-toggled)
+             (when (compositor-frame-due-p comp now)
+               (let ((needs-render (compositor-frame-pending comp)))
+                 ;; 5. Flush active workspace to grid
+                 (when (and needs-render ws)
+                   (flush-workspace ws (compositor-display comp)))
+                 (when stats (lexter/frame-stats:mark-stage stats :flush))
+                 ;; 5b. Every pane's palette to its slot, each cell naming the
+                 ;; slot it draws in (LEXTER-D92)
+                 (when (and needs-render ws)
+                   (setf palettes-uploaded
+                         (%upload-pane-palettes (compositor-renderer comp) ws)))
+                 (when stats (lexter/frame-stats:mark-stage stats :palettes))
+                 ;; 5c. The overlay list, built at every frame; a changed list,
+                 ;; as when a cursor moves or the focus changes, is drawn
+                 (when ws
+                   (%build-overlays comp ws))
+                 (let ((draw (or needs-render (%overlays-changed-p comp))))
+                   (when stats (lexter/frame-stats:mark-stage stats :overlays))
+                   (when draw
+                     ;; 6. Render, in the blink phase of the cursor's clock
+                     ;; (LEXTER-D94), with the overlay list over the grid
+                     (lexter/renderer:render-frame (compositor-renderer comp)
+                                                   (compositor-display comp)
+                                                   (compositor-swatch-store comp)
+                                                   :blink-off (not (compositor-cursor-blink-on comp))
+                                                   :overlays (compositor-overlays comp)
+                                                   :stats stats)
+                     (%note-overlays-drawn comp)
+                     (when stats (lexter/frame-stats:mark-stage stats :draws))
+                     ;; 6a. What partial redraw would have redrawn of this frame,
+                     ;; predicted and discarded (LEXTER-0034)
+                     (when stats
+                       (lexter/frame-stats:predict-damage
+                        stats (compositor-display comp)
+                        :clock-moved (compositor-clock-moved comp)
+                        :overlays (compositor-overlays comp)
+                        :cell-height (compositor-cell-h comp)
+                        :everything palettes-uploaded)
+                       (lexter/frame-stats:mark-stage stats :statistics))
+                     ;; 6b. Present offscreen buffer to the window (no-op unless
+                     ;; offscreen rendering is enabled).
+                     (lexter/renderer:present-offscreen (compositor-renderer comp))
+                     (when stats (lexter/frame-stats:mark-stage stats :present))
+                     ;; 7. Swap buffers
+                     (glfw:swap-buffers window)
+                     (when stats (lexter/frame-stats:mark-stage stats :swap))
+                     (%note-frame-drawn comp now (- (lexter/frame-stats:now-ns) now))
+                     (setf drawn t))))))))))
     (when stats
       (lexter/frame-stats:end-tick stats :drawn drawn))
     ;; Liveness: alive while running, has a window, and not asked to close.
@@ -842,7 +962,10 @@ new context current, so the atlas/renderer GL objects belong to it."
           (setf (compositor-window   comp) win
                 (compositor-renderer comp) renderer
                 (compositor-win-w    comp) win-w
-                (compositor-win-h    comp) win-h)
+                (compositor-win-h    comp) win-h
+                ;; The display's rate, which frames are paced by
+                ;; (LEXTER-DRAFT-frame-pacing-O4)
+                (compositor-monitor-refresh comp) (%primary-monitor-refresh))
           ;; The window's events reach this compositor through the callbacks
           ;; defined once for every compositor's window
           (register-compositor-window comp win)

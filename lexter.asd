@@ -102,7 +102,8 @@
                              (:file "test-cpu-renderer")
                              (:file "test-font-demo")
                              (:file "test-frame-stats")
-                             (:file "test-compositor"))))
+                             (:file "test-compositor")
+                             (:file "test-pacing"))))
   :perform (asdf:test-op (o s)
              (uiop:symbol-call '#:lexter-tests '#:run-all-tests)))
 

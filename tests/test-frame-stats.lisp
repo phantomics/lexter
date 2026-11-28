@@ -235,29 +235,6 @@ of allocation can blur."
 ;;; Bytes of output
 ;;; ------------------------------------------------------------
 
-(defclass scripted-pane (lexter/panes:vt-pane)
-  ((output :initarg :output :accessor scripted-pane-output
-           :documentation "The bytes the backend has yet to give, as a list of
-            byte vectors, one for each read."))
-  (:documentation "A terminal pane whose backend gives scripted reads."))
-
-(defmethod lexter/panes:vt-pane-read-bytes ((pane scripted-pane) buffer)
-  (let ((next (pop (scripted-pane-output pane))))
-    (if next
-        (progn (replace buffer next) (length next))
-        0)))
-
-(defmethod lexter/panes:vt-pane-backend-alive-p ((pane scripted-pane)) t)
-(defmethod lexter/panes:vt-pane-backend-destroy ((pane scripted-pane)) nil)
-(defmethod lexter/panes:vt-pane-backend-resize ((pane scripted-pane) cols rows)
-  (declare (ignore cols rows)))
-(defmethod lexter/panes:vt-pane-write-bytes ((pane scripted-pane) buffer &key end)
-  (declare (ignore buffer end)))
-(defmethod lexter/panes:vt-pane-write-string ((pane scripted-pane) string)
-  (declare (ignore string)))
-(defmethod lexter/panes:pane-initialize ((pane scripted-pane) atlas)
-  (lexter/panes::vt-pane-init-screen pane atlas))
-
 (def-test a-terminal-pane-counts-the-bytes-it-processes ()
   "LEXTER-0034: a terminal pane counts every byte of output it reads and
 processes, over every read of every call, and its compositor sums its

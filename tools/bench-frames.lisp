@@ -677,22 +677,27 @@
 
 (defun latencies (stats write-times)
   "For each write, in nanoseconds after the statistics' origin, the time to
-   the end of the first tick after it that processed output and drew a
-   frame. Writes made before one tick, as the threaded typist's during a
-   stall, share it."
+   the end of the first frame drawn by, or after, the first tick after it
+   that processed output: with frames paced, a tick may read output and a
+   later one draw it (LEXTER-DRAFT-frame-pacing-D2). Writes made before one
+   tick, as the threaded typist's during a stall, share it."
   (let ((ticks (fs:held-ticks stats))
         (writes (sort (copy-list write-times) #'<))
         (result '())
         (index 0))
     (dolist (write writes (nreverse result))
-      (loop :while (< index ticks)
-            :do (let ((start (fs:tick-value stats :start index)))
-                  (when (and (>= start write)
-                             (plusp (fs:tick-value stats :bytes index))
-                             (= 1 (fs:tick-value stats :drawn index)))
-                    (push (- (+ start (fs:tick-value stats :total index)) write) result)
-                    (return))
-                  (incf index))))))
+      ;; The first tick after the write that read output
+      (loop :while (and (< index ticks)
+                        (not (and (>= (fs:tick-value stats :start index) write)
+                                  (plusp (fs:tick-value stats :bytes index)))))
+            :do (incf index))
+      ;; The first frame drawn from it on
+      (let ((drawn (loop :for i :from index :below ticks
+                         :when (= 1 (fs:tick-value stats :drawn i)) :return i)))
+        (when drawn
+          (push (- (+ (fs:tick-value stats :start drawn) (fs:tick-value stats :total drawn))
+                   write)
+                result))))))
 
 (defun output-span (stats)
   "What STATS measured while output arrived, from the start of the first tick

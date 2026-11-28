@@ -170,7 +170,11 @@ Writers check the value against the setting's type."
    (blink-interval     :type (real (0)) :default 0.5
                        :documentation "Seconds a blink phase lasts, for blinking text and a blinking cursor alike.")
    (cursor-blink-timeout :type (real 0) :default 5
-                         :documentation "Seconds a blinking cursor blinks after activity before it rests; 0 blinks for ever.")))
+                         :documentation "Seconds a blinking cursor blinks after activity before it rests; 0 blinks for ever.")
+   (frame-rate         :type (or null (real (0))) :default nil
+                       :documentation "Frames a second at most, which may lower the display's refresh rate but never raise it; NIL for the display's (LEXTER-DRAFT-frame-pacing-O4).")
+   (drawing-share      :type (real (0) 1) :default 1/10
+                       :documentation "While output is still waiting, the share of a window's time its frames may take: a frame is due no sooner than the last frame's drawing time divided by it, so that a stream keeps most of its rate of parsing (LEXTER-DRAFT-frame-pacing-log).")))
 
 (defmethod own-profile ((profile pane-profile))
   profile)

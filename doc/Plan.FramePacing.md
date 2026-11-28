@@ -315,7 +315,7 @@ case; the second is the one that holds without one.
 
 **Resolution:** 2026-11-28 — accepted, recorded at the steward's direction,
 from the measurements of Phase 1 and the gate
-([LEXTER-DRAFT-frame-pacing-log](Log.FramePacing.md)): no parsing threads,
+([LEXTER-0039](Log.FramePacing.md)): no parsing threads,
 and no swap in a thread of its own. Paced frames already keep the swap's
 wait out of the loop for one window, whatever the swap interval, and no
 measured goal needs threads. Each window's swap interval follows a setting

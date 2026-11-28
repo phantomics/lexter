@@ -1,11 +1,15 @@
 ---
-id:            LEXTER-DRAFT-frame-pacing-log
+id:            LEXTER-0039
 title:         "Frame Pacing and Idle Waiting: Development Log"
 genre:         Log
 scope:         project
 project:       Lexter
 language:      en
-status:        Draft
+status:        Implemented
+authors:
+  - Andrew Sengul
+approved-by:   Andrew Sengul
+reviewed:      2026-11-26
 provenance:
   assistant:   opencode
   session:     "Frame pacing, Phase 0: the tool and the baseline (2026-11-28); Phase 1: budgets and due frames (2026-11-28); Phase 3: the swap (2026-11-28); Phase 2: idle waiting (2026-11-28); the mailbox wake of Origin (2026-11-28)"
@@ -15,27 +19,27 @@ relates-to:
   - LEXTER-0034
   - ORIGIN-DRAFT-mailbox-wake
 decisions:
-  - LEXTER-DRAFT-frame-pacing-log-D1
-  - LEXTER-DRAFT-frame-pacing-log-D2
-  - LEXTER-DRAFT-frame-pacing-log-D3
-  - LEXTER-DRAFT-frame-pacing-log-D4
-  - LEXTER-DRAFT-frame-pacing-log-D5
-  - LEXTER-DRAFT-frame-pacing-log-D6
-  - LEXTER-DRAFT-frame-pacing-log-D7
-  - LEXTER-DRAFT-frame-pacing-log-D8
-  - LEXTER-DRAFT-frame-pacing-log-D9
-  - LEXTER-DRAFT-frame-pacing-log-D10
-  - LEXTER-DRAFT-frame-pacing-log-D11
-  - LEXTER-DRAFT-frame-pacing-log-D12
-  - LEXTER-DRAFT-frame-pacing-log-D13
-  - LEXTER-DRAFT-frame-pacing-log-D14
-  - LEXTER-DRAFT-frame-pacing-log-D15
-  - LEXTER-DRAFT-frame-pacing-log-D16
-  - LEXTER-DRAFT-frame-pacing-log-D17
-  - LEXTER-DRAFT-frame-pacing-log-D18
-  - LEXTER-DRAFT-frame-pacing-log-D19
-  - LEXTER-DRAFT-frame-pacing-log-D20
-  - LEXTER-DRAFT-frame-pacing-log-D21
+  - LEXTER-D257
+  - LEXTER-D258
+  - LEXTER-D259
+  - LEXTER-D260
+  - LEXTER-D261
+  - LEXTER-D262
+  - LEXTER-D263
+  - LEXTER-D264
+  - LEXTER-D265
+  - LEXTER-D266
+  - LEXTER-D267
+  - LEXTER-D268
+  - LEXTER-D269
+  - LEXTER-D270
+  - LEXTER-D271
+  - LEXTER-D272
+  - LEXTER-D273
+  - LEXTER-D274
+  - LEXTER-D275
+  - LEXTER-D276
+  - LEXTER-D277
 ---
 
 # Frame Pacing and Idle Waiting: Development Log
@@ -68,9 +72,9 @@ the terminal, and then types to a terminal that answers.
 
 ## Design Decisions
 
-### LEXTER-DRAFT-frame-pacing-log-D1 — A run reports what it drew while output arrived
+### LEXTER-D257 — A run reports what it drew while output arrived
 
-**Status:** Proposed
+**Status:** Implemented
 
 **Context:** Goal 1 asks for frames at the refresh rate while a stream's
 text scrolls. A run's frames a second count every frame of the run,
@@ -86,9 +90,9 @@ the last frame to the span's end.
 - The frames of the whole run. Rejected: an idle spell before or after the
   stream would set the rate.
 
-### LEXTER-DRAFT-frame-pacing-log-D2 — Two windows of 100 by 75 cells, side by side, in one loop
+### LEXTER-D258 — Two windows of 100 by 75 cells, side by side, in one loop
 
-**Status:** Proposed
+**Status:** Implemented
 
 **Context:** Goal 5 asks that the goals hold for two windows served by one
 loop. The large size fills the screen, and two windows that overlap would
@@ -106,9 +110,9 @@ two full-screen programs, W6 beside W6.
 - Two windows of the large size, one over the other. Rejected: the hidden
   pixels would be skipped while no compositor runs.
 
-### LEXTER-DRAFT-frame-pacing-log-D3 — In a pair, the typist types from a thread of its own, on a schedule
+### LEXTER-D259 — In a pair, the typist types from a thread of its own, on a schedule
 
-**Status:** Proposed
+**Status:** Implemented
 
 **Context:** W3's typist writes a character once the last has been drawn,
 from the loop it measures. When the loop is stalled, as by a stream in the
@@ -129,9 +133,9 @@ evaluation's.
 - Every W3 typed by the thread. Not chosen: W3's latency alone would no
   longer compare with the measurements of LEXTER-0034.
 
-### LEXTER-DRAFT-frame-pacing-log-D4 — The plan's runs are one set, run the same way for every phase
+### LEXTER-D260 — The plan's runs are one set, run the same way for every phase
 
-**Status:** Proposed
+**Status:** Implemented
 
 **Context:** Each phase is measured before and after
 (LEXTER-D255). The matrix of the measurement takes about
@@ -152,14 +156,14 @@ Xvfb.
 
 - **`tools/bench-frames.lisp`:** each run's report gains the span of output
   (`tools/bench-frames.lisp:output-span@d7a3b5e`,
-  LEXTER-DRAFT-frame-pacing-log-D1); `tools/bench-frames.lisp:run-pair@d7a3b5e`
+  LEXTER-D257); `tools/bench-frames.lisp:run-pair@d7a3b5e`
   and the mode `pair`, with `--second` for the second window's workload
-  (LEXTER-DRAFT-frame-pacing-log-D2); a feeder of the kind `:typist`, whose
+  (LEXTER-D258); a feeder of the kind `:typist`, whose
   thread, `tools/bench-frames.lisp:%typist@d7a3b5e`, types on a schedule, and
   `tools/bench-frames.lisp:latencies@d7a3b5e` letting characters share a tick
-  (LEXTER-DRAFT-frame-pacing-log-D3); and
+  (LEXTER-D259); and
   `tools/bench-frames.lisp:run-pacing@d7a3b5e`, the option `--pacing`
-  (LEXTER-DRAFT-frame-pacing-log-D4). A window may be placed off the work
+  (LEXTER-D260). A window may be placed off the work
   area's corner, and every pipe and marker file has a number of its own
   (`tools/bench-frames.lisp:cache-file@d7a3b5e`), so that the two terminals
   of a pair do not share one.
@@ -262,12 +266,12 @@ the swap interval at 0.
 
 ### Design Decisions
 
-The steward settled LEXTER-DRAFT-frame-pacing-log-D6 when the first
+The steward settled LEXTER-D262 when the first
 measurement raised it; the rest were made while building and measuring.
 
-### LEXTER-DRAFT-frame-pacing-log-D5 — A pane's reading takes limits, and says whether more may be waiting
+### LEXTER-D261 — A pane's reading takes limits, and says whether more may be waiting
 
-**Status:** Proposed
+**Status:** Implemented
 
 **Context:** `pane-process-output` read until no output was waiting, and
 returned whether it had processed any. The budget, and the panes' taking
@@ -288,9 +292,9 @@ has passed after a round.
 - A new generic function for one read, beside the old. Not chosen: two
   functions for one act, and every pane type would define both.
 
-### LEXTER-DRAFT-frame-pacing-log-D6 — While output waits, frames take a tenth of a window's time at most
+### LEXTER-D262 — While output waits, frames take a tenth of a window's time at most
 
-**Status:** Proposed
+**Status:** Implemented
 
 **Context:** The first measurement drew 56 frames a second while a stream
 arrived, at the large size on the NVIDIA driver, and parsed it at 76% of the
@@ -310,9 +314,9 @@ interval.
   of the rate. Not chosen by the steward.
 - No share, and Goal 1 amended. Not chosen by the steward.
 
-### LEXTER-DRAFT-frame-pacing-log-D7 — A tick reads for a refresh interval at most
+### LEXTER-D263 — A tick reads for a refresh interval at most
 
-**Status:** Proposed
+**Status:** Implemented
 
 **Context:** With the drawing share, a streaming window's next frame may be
 45 ms away on the NVIDIA driver, or 250 ms on llvmpipe; a tick that read
@@ -327,9 +331,9 @@ between them.
 - The budget alone, to the next frame. Rejected: a stream in one window
   would delay a second window's frames by the first's frame spacing.
 
-### LEXTER-DRAFT-frame-pacing-log-D8 — A write's latency runs to the first frame drawn after the tick that read it
+### LEXTER-D264 — A write's latency runs to the first frame drawn after the tick that read it
 
-**Status:** Proposed
+**Status:** Implemented
 
 **Context:** The tool measured a write's latency to the end of the first
 tick after it that both processed output and drew a frame. With frames
@@ -349,9 +353,9 @@ Phase 1 was measured again.
 - The first frame after the write, whichever tick read it. Rejected: a frame
   drawn before the bytes were read would count.
 
-### LEXTER-DRAFT-frame-pacing-log-D9 — The display's rate is read when the window is made
+### LEXTER-D265 — The display's rate is read when the window is made
 
-**Status:** Proposed
+**Status:** Implemented
 
 **Context:** LEXTER-O102 takes the primary monitor's
 video mode, 60 Hz where it reports none, and a `frame-rate` setting that
@@ -373,7 +377,7 @@ compositor without a window paces by 60 Hz.
   keys and second value (`src/panes/protocol.lisp:pane-process-output@788dc5d`,
   and its methods in `src/panes/vt-pane.lisp@788dc5d` and
   `src/tn3270-pane/tn3270-pane.lisp@788dc5d`;
-  LEXTER-DRAFT-frame-pacing-log-D5).
+  LEXTER-D261).
 - **`src/panes/profile.lisp`:** the settings `frame-rate` and
   `drawing-share`, in `src/panes/profile.lisp:pane-profile@788dc5d`.
 - **`src/panes/compositor.lisp`:** the compositor's `monitor-refresh`,
@@ -391,7 +395,7 @@ compositor without a window paces by 60 Hz.
   builds the overlay list, and draws, recording the frame's drawing time.
 - **`src/panes/packages.lisp`:** the settings' readers and writers.
 - **`tools/bench-frames.lisp`:** `tools/bench-frames.lisp:latencies@788dc5d`
-  as LEXTER-DRAFT-frame-pacing-log-D8 measures.
+  as LEXTER-D264 measures.
 
 ### Tests
 
@@ -415,7 +419,7 @@ to `tests/helpers.lisp`, with a journal of the order its reads are made in.
 
 ### Measurements
 
-The plan's set (LEXTER-DRAFT-frame-pacing-log-D4) on the three settings,
+The plan's set (LEXTER-D260) on the three settings,
 as Phase 0, with the tool's corrected latency; the data are in
 `tools/bench-results/pacing-1-*.sexp`.
 
@@ -524,9 +528,9 @@ rate, as both windows at 0 do, while sparing the other window's swap. Phase
 
 ### Design Decisions
 
-### LEXTER-DRAFT-frame-pacing-log-D10 — A pair's windows may each have a swap interval of their own
+### LEXTER-D266 — A pair's windows may each have a swap interval of their own
 
-**Status:** Proposed
+**Status:** Implemented
 
 **Context:** Phase 1 measured two windows with the same swap interval:
 with the driver's, which waits for vertical blank, they shared the refresh,
@@ -576,9 +580,9 @@ What the measurement shows:
   hides a tear's line; the observation does not show that windows at 0 do
   not tear.
 
-### LEXTER-DRAFT-frame-pacing-log-D11 — Tearing is judged by eye, by a bar that moves steadily
+### LEXTER-D267 — Tearing is judged by eye, by a bar that moves steadily
 
-**Status:** Proposed
+**Status:** Implemented
 
 **Context:** W6's screens of random words hide a tear's line, and the tool
 cannot see the screen.
@@ -606,7 +610,7 @@ the display's scan.
 ### Outstanding Work
 
 - **A test of tearing,** with an edge that moves steadily. Done
-  (LEXTER-DRAFT-frame-pacing-log-D11).
+  (LEXTER-D267).
 - **LEXTER-O99,** the steward's to settle. Done: settled
   on 2026-11-28, a setting, `sync-to-monitor`, by default the swap interval
   0 where a desktop compositor runs and 1 where none does, built in Phase 3.
@@ -624,14 +628,14 @@ as the updates above leave it.
 The swap interval was the driver's, which waits for vertical blank on the
 NVIDIA driver, compositor or none. Two busy windows in one loop then shared
 the refresh, 30 frames a second each, where at 0 they drew 55 each
-(LEXTER-DRAFT-frame-pacing-log-D10); and at 0 without a compositor, frames
-tear (LEXTER-DRAFT-frame-pacing-log-D11).
+(LEXTER-D266); and at 0 without a compositor, frames
+tear (LEXTER-D267).
 
 ### Design Decisions
 
-### LEXTER-DRAFT-frame-pacing-log-D12 — The swap interval is applied before a frame, and the compositor asked again every two seconds
+### LEXTER-D268 — The swap interval is applied before a frame, and the compositor asked again every two seconds
 
-**Status:** Proposed
+**Status:** Implemented
 
 **Context:** A desktop's compositor may be switched on or off while a
 terminal runs, as xfwm4's setting does at once. Asking the X server whether
@@ -652,9 +656,9 @@ a frame.
   event queue, and a poll every two seconds costs less than a microsecond a
   frame.
 
-### LEXTER-DRAFT-frame-pacing-log-D13 — A compositor is found by the owner of `_NET_WM_CM_S<screen>`, and assumed off X11
+### LEXTER-D269 — A compositor is found by the owner of `_NET_WM_CM_S<screen>`, and assumed off X11
 
-**Status:** Proposed
+**Status:** Implemented
 
 **Context:** A compositing manager on X11 takes ownership of the selection
 `_NET_WM_CM_S<screen>`, by the Extended Window Manager Hints; Wayland,
@@ -672,13 +676,13 @@ Xvfb, none.
 - The screen of the window's monitor rather than the default screen. Not
   chosen: GLFW's X11 windows open on the default screen.
 
-### LEXTER-DRAFT-frame-pacing-log-D14 — The tool's swap sets Lexter's setting, and its runs record the interval applied
+### LEXTER-D270 — The tool's swap sets Lexter's setting, and its runs record the interval applied
 
-**Status:** Proposed
+**Status:** Implemented
 
 **Context:** The tool set the swap interval itself, after Lexter made the
 window, and named the driver's interval `:driver`
-(LEXTER-DRAFT-frame-pacing-log-D4). Lexter now applies an interval before
+(LEXTER-D260). Lexter now applies an interval before
 every frame, which would undo the tool's.
 
 **Decision:** `--swap 0` and `--swap 1` set the compositor's setting
@@ -695,7 +699,7 @@ The runs of earlier phases, with `:driver`, are compared with this phase's
 ### Implementation
 
 - **`src/gui.lisp`:** `src/gui.lisp:desktop-compositing-p@5ee83f0`,
-  exported from `lexter/gui` (LEXTER-DRAFT-frame-pacing-log-D13).
+  exported from `lexter/gui` (LEXTER-D269).
 - **`src/panes/profile.lisp`:** the setting `sync-to-monitor`, `:auto`, T,
   or NIL, by default `:auto`, in `src/panes/profile.lisp:pane-profile@5ee83f0`.
 - **`src/panes/compositor.lisp`:** the compositor's `swap-interval`,
@@ -707,14 +711,14 @@ The runs of earlier phases, with `:driver`, are compared with this phase's
   `src/panes/compositor.lisp:%apply-swap-interval@5ee83f0`, called in
   `src/panes/compositor.lisp:gui-tick@5ee83f0` before a frame is drawn and
   in `gui-initialize` when the window is made
-  (LEXTER-DRAFT-frame-pacing-log-D12).
+  (LEXTER-D268).
 - **`src/packages.lisp`**, **`src/panes/packages.lisp`:** the exports, with
   the setting's readers and writers and `compositor-swap-interval`.
 - **`tools/bench-frames.lisp`:**
   `tools/bench-frames.lisp:set-swap-interval@5ee83f0` through the setting,
   `--swap auto`, and the record's `:swap-interval`, in
   `tools/bench-frames.lisp:setting@5ee83f0`
-  (LEXTER-DRAFT-frame-pacing-log-D14).
+  (LEXTER-D270).
 
 ### Tests
 
@@ -732,7 +736,7 @@ compositor runs, kept for two seconds.
 
 ### Measurements
 
-The plan's set (LEXTER-DRAFT-frame-pacing-log-D4) on the three settings,
+The plan's set (LEXTER-D260) on the three settings,
 with the swap interval Lexter chooses in place of the driver's; the data are
 in `tools/bench-results/pacing-3-*.sexp`. Lexter applied 0 in every run with
 the desktop's compositor on, 1 to every run of `:auto` with it off, and 1
@@ -766,7 +770,7 @@ What Phase 3 shows, against the plan's goals:
   and on llvmpipe, Lexter chooses 1, as the driver did, and the measures are
   Phase 1's within the runs' spread. The 95th percentile of typing beside a
   stream, 57.5 ms, against 31.7 in Phase 1 and 31.0 at the gate with the
-  same interval (LEXTER-DRAFT-frame-pacing-log-D10), is one run's.
+  same interval (LEXTER-D266), is one run's.
 - **Goal 3's swap.** With the compositor on, W3's swap at its 95th
   percentile takes 0.05 ms, where the driver's interval took 3.65.
 - **Goals 1, 2, 4, and 6.** Unchanged: Goal 1's throughput, 81 to 84% of the
@@ -830,12 +834,12 @@ tenth of a stream's rate of parsing (Phase 1's update above).
 ### Design Decisions
 
 The steward settled the shape of Origin's wake and the longest wait of its
-dispatcher (LEXTER-DRAFT-frame-pacing-log-D19); the rest were made while
+dispatcher (LEXTER-D275); the rest were made while
 building and measuring.
 
-### LEXTER-DRAFT-frame-pacing-log-D15 — The main thread arms a descriptor once it has read it dry, and the watcher disarms it when it fires
+### LEXTER-D271 — The main thread arms a descriptor once it has read it dry, and the watcher disarms it when it fires
 
-**Status:** Proposed
+**Status:** Implemented
 
 **Context:** LEXTER-O100's Resolution: one thread waits on
 every pane's descriptor and posts GLFW an empty event, and does not post
@@ -863,9 +867,9 @@ last read and the arming still wake the dispatcher.
 - The thread started at the first arming and left running. Not chosen: an
   empty event posted after GLFW is terminated is an error.
 
-### LEXTER-DRAFT-frame-pacing-log-D16 — A descriptor that wakes the dispatcher and gives nothing waits longer each time
+### LEXTER-D272 — A descriptor that wakes the dispatcher and gives nothing waits longer each time
 
-**Status:** Proposed
+**Status:** Implemented
 
 **Context:** A descriptor may be readable with nothing for the pane to
 process: the telnet client takes a connection the server closed as still
@@ -883,9 +887,9 @@ again. A pane whose backend is dead is not armed.
 - Making every backend close what has ended. Not chosen as the only
   safeguard: a backend that does not would spin the loop.
 
-### LEXTER-DRAFT-frame-pacing-log-D17 — A compositor's next tick is at once, at its next frame, or at its next blink
+### LEXTER-D273 — A compositor's next tick is at once, at its next frame, or at its next blink
 
-**Status:** Proposed
+**Status:** Implemented
 
 **Context:** A compositor builds its overlay list only when a frame is due,
 so that a change of the overlay list alone, as a cursor's move or the focus
@@ -912,9 +916,9 @@ one; and only polls when any gives 0.
 - Every event drawing a frame. Not chosen: an event that changes nothing,
   as the pointer moving over a pane without mouse reporting, would draw.
 
-### LEXTER-DRAFT-frame-pacing-log-D18 — A TN3270 poll that processed data says more may be waiting
+### LEXTER-D274 — A TN3270 poll that processed data says more may be waiting
 
-**Status:** Proposed
+**Status:** Implemented
 
 **Context:** The TN3270 client reads its socket's stream until its buffer is
 full; bytes left in the stream's buffer do not make the descriptor readable,
@@ -929,9 +933,9 @@ pane's read checks the stream's buffer, and stops only when it is empty.
 - The client reading the stream dry. Not chosen: a change to the client's
   framing of records, outside this plan.
 
-### LEXTER-DRAFT-frame-pacing-log-D19 — Origin's dispatcher gives its mailbox a wake function, and waits half a second at most
+### LEXTER-D275 — Origin's dispatcher gives its mailbox a wake function, and waits half a second at most
 
-**Status:** Proposed
+**Status:** Implemented
 
 **Context:** LEXTER-O103's Resolution: Origin's mailbox
 wakes the dispatcher when a command is sent. Until Origin's change lands, a
@@ -950,9 +954,9 @@ the mailbox, then ticks; `stop-main-loop` wakes it.
 **Alternatives:**
 - The cap only until Origin's change lands. Not chosen by the steward.
 
-### LEXTER-DRAFT-frame-pacing-log-D20 — The tool's feeder and observer say when they next need a tick
+### LEXTER-D276 — The tool's feeder and observer say when they next need a tick
 
-**Status:** Proposed
+**Status:** Implemented
 
 **Context:** The tool's feeder and observer are objects of the dispatcher's
 loop; with `gui-next-deadline`'s default, 0, the loop would never wait, and
@@ -980,12 +984,12 @@ shell, as before, so that the dispatcher waits for them as for any program.
   `src/watcher.lisp:start-descriptor-watcher@d763494`,
   `src/watcher.lisp:stop-descriptor-watcher@d763494`, and
   `src/watcher.lisp:with-descriptor-watcher@d763494`
-  (LEXTER-DRAFT-frame-pacing-log-D15, LEXTER-DRAFT-frame-pacing-log-D16).
+  (LEXTER-D271, LEXTER-D272).
 - **`src/gui.lisp`:** `src/gui.lisp:gui-next-deadline@d763494`,
   `src/gui.lisp:wait-seconds@d763494`, `src/gui.lisp:wait-for-work@d763494`,
   `src/gui.lisp:post-empty-event@d763494`, and `src/gui.lisp:run-gui-loop@d763494`,
   which waits in place of its sleep, with the watcher started
-  (LEXTER-DRAFT-frame-pacing-log-D17).
+  (LEXTER-D273).
 - **`src/overlays.lisp`:** `src/overlays.lisp:cursor-phase-change-in@d763494`.
 - **`src/panes/protocol.lisp`:** `src/panes/protocol.lisp:pane-descriptor@d763494`,
   and a `pane-destroy` method before every pane's, which removes its
@@ -998,7 +1002,7 @@ shell, as before, so that the dispatcher waits for them as for any program.
 - **`src/tn3270-pane/tn3270-pane.lisp`**, **`src/tn3270/client.lisp`:** the
   TN3270 pane's descriptor, by `src/tn3270/client.lisp:client-descriptor@d763494`,
   and its second value, in `src/tn3270-pane/tn3270-pane.lisp@d763494`
-  (LEXTER-DRAFT-frame-pacing-log-D18).
+  (LEXTER-D274).
 - **`src/panes/compositor.lisp`:** the compositor's `input-pending`,
   `panes-waiting`, and `panes-read`; `src/panes/compositor.lisp:%read-output@d763494`,
   which keeps them; `src/panes/compositor.lisp:%arm-descriptors@d763494`, called
@@ -1012,14 +1016,14 @@ shell, as before, so that the dispatcher waits for them as for any program.
   `src/origin-gui.lisp:%make-gui-mailbox@d763494`,
   `src/origin-gui.lisp:run-main-loop@d763494` with `:longest-wait`, and
   `src/origin-gui.lisp:stop-main-loop@d763494`
-  (LEXTER-DRAFT-frame-pacing-log-D19).
+  (LEXTER-D275).
 - **`src/packages.lisp`**, **`src/panes/packages.lisp`**,
   **`src/packages-unix-term.lisp`**, **`src/telnet/packages.lisp`**,
   **`src/tn3270/packages.lisp`**, **`lexter.asd`:** the exports and the new
   files.
 - **`tools/bench-frames.lisp`:** the feeder's and the observer's
   `gui-next-deadline`, in `tools/bench-frames.lisp@d763494`
-  (LEXTER-DRAFT-frame-pacing-log-D20).
+  (LEXTER-D276).
 
 ### Tests
 
@@ -1052,7 +1056,7 @@ the scripted pane with a descriptor, `descriptor-pane`, is there too.
 
 ### Measurements
 
-The plan's set (LEXTER-DRAFT-frame-pacing-log-D4) on the three settings,
+The plan's set (LEXTER-D260) on the three settings,
 as Phase 3; the data are in `tools/bench-results/pacing-2-*.sexp`. The
 dispatcher of Origin, which the tool does not run, was measured by a
 script: a terminal of a shell started by `run-main-loop`, idle for 10
@@ -1183,13 +1187,13 @@ is as the update above leaves it.
 
 ### Design Decisions
 
-### LEXTER-DRAFT-frame-pacing-log-D21 — The bridge's mailbox always has its wake function
+### LEXTER-D277 — The bridge's mailbox always has its wake function
 
-**Status:** Proposed
+**Status:** Implemented
 
 **Context:** Lexter's bridge made its mailbox with `:wake` where Origin's
 `make-mailbox` took it, and without it where it did not
-(LEXTER-DRAFT-frame-pacing-log-D19). Origin's `make-mailbox` now takes it
+(LEXTER-D275). Origin's `make-mailbox` now takes it
 (ORIGIN-DRAFT-mailbox-wake-D1).
 
 **Decision:** `%make-gui-mailbox` makes the mailbox with `:wake` alone,

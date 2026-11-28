@@ -51,6 +51,7 @@ Table: Documents in the LEXTER namespace.
 | [LEXTER-0039](Log.FramePacing.md) | Frame Pacing and Idle Waiting: Development Log | Log | project | Implemented | — |
 | [LEXTER-DRAFT-cell-field-format](Survey.CellFieldFormat.md) | Cell Field Format: Survey | Survey | component | Deprecated | renderer |
 | [LEXTER-DRAFT-data-structures-1e](Spec.DataStructures1e.md) | Data Structures, First Edition: Specification | Spec | project | Deprecated | — |
+| [LEXTER-DRAFT-inline-colours](Log.InlineColours.md) | Inline Colours: Development Log | Log | project | Draft | — |
 | [LEXTER-DRAFT-mouse-reporting](Log.MouseReporting.md) | Mouse Reporting: Development Log | Log | component | Draft | vt |
 
 Table: Decision, open-question, and memo records in the LEXTER namespace.
@@ -335,6 +336,13 @@ Table: Decision, open-question, and memo records in the LEXTER namespace.
 | [LEXTER-D276](Log.FramePacing.md#lexter-d276--the-tools-feeder-and-observer-say-when-they-next-need-a-tick) | Decision | The tool's feeder and observer say when they next need a tick | Implemented | LEXTER-0039 |
 | [LEXTER-D277](Log.FramePacing.md#lexter-d277--the-bridges-mailbox-always-has-its-wake-function) | Decision | The bridge's mailbox always has its wake function | Implemented | LEXTER-0039 |
 | [LEXTER-DRAFT-frame-pacing-log-D22](Log.FramePacing.md#lexter-draft-frame-pacing-log-d22--a-compositor-paces-its-frames-at-the-xrandr-modes-rate-unrounded) | Decision | A compositor paces its frames at the XRandR mode's rate, unrounded | Proposed | LEXTER-0039 |
+| [LEXTER-DRAFT-inline-colours-D1](Log.InlineColours.md#lexter-draft-inline-colours-d1--a-cell-whose-style-holds-a-24-bit-colour-is-of-the-inline-colour-format) | Decision | A cell whose style holds a 24-bit colour is of the inline-colour format | Proposed | LEXTER-DRAFT-inline-colours |
+| [LEXTER-DRAFT-inline-colours-D2](Log.InlineColours.md#lexter-draft-inline-colours-d2--a-change-of-the-palette-rebuilds-the-rows) | Decision | A change of the palette rebuilds the rows | Proposed | LEXTER-DRAFT-inline-colours |
+| [LEXTER-DRAFT-inline-colours-D3](Log.InlineColours.md#lexter-draft-inline-colours-d3--a-full-style-table-frees-the-styles-no-cell-uses-in-a-step-of-its-own) | Decision | A full style table frees the styles no cell uses, in a step of its own | Proposed | LEXTER-DRAFT-inline-colours |
+| [LEXTER-DRAFT-inline-colours-D4](Log.InlineColours.md#lexter-draft-inline-colours-d4--the-payloads-slots-are-those-of-a-styles-swatch-each-colour-red-green-blue) | Decision | The payload's slots are those of a style's swatch, each colour red, green, blue | Proposed | LEXTER-DRAFT-inline-colours |
+| [LEXTER-DRAFT-inline-colours-D5](Log.InlineColours.md#lexter-draft-inline-colours-d5--a-styles-slot-colours-are-kept-in-its-table-beside-its-swatch-and-an-inline-colour-style-interns-no-swatch) | Decision | A style's slot colours are kept in its table beside its swatch, and an inline-colour style interns no swatch | Proposed | LEXTER-DRAFT-inline-colours |
+| [LEXTER-DRAFT-inline-colours-D6](Log.InlineColours.md#lexter-draft-inline-colours-d6--the-glyph-words-are-read-alike-in-both-glyph-formats-and-every-overlay-copies-a-cells-payload) | Decision | The glyph words are read alike in both glyph formats, and every overlay copies a cell's payload | Proposed | LEXTER-DRAFT-inline-colours |
+| [LEXTER-DRAFT-inline-colours-D7](Log.InlineColours.md#lexter-draft-inline-colours-d7--the-cell-checksum-counts-an-inline-colour-records-colours-and-the-fixtures-gain-one-of-24-bit-colour) | Decision | The cell checksum counts an inline-colour record's colours, and the fixtures gain one of 24-bit colour | Proposed | LEXTER-DRAFT-inline-colours |
 | [LEXTER-DRAFT-mouse-reporting-D1](Log.MouseReporting.md#lexter-draft-mouse-reporting-d1--coordinates-are-pane-content-relative) | Decision | Coordinates are pane-content-relative | Proposed | LEXTER-DRAFT-mouse-reporting |
 | [LEXTER-DRAFT-mouse-reporting-D2](Log.MouseReporting.md#lexter-draft-mouse-reporting-d2--drag-capture) | Decision | Drag capture | Proposed | LEXTER-DRAFT-mouse-reporting |
 | [LEXTER-DRAFT-mouse-reporting-D3](Log.MouseReporting.md#lexter-draft-mouse-reporting-d3--cell-granularity-motion) | Decision | Cell-granularity motion | Proposed | LEXTER-DRAFT-mouse-reporting |

@@ -1296,13 +1296,16 @@ rate a run was paced at, `:monitor-refresh`, beside GLFW's.
 
 ### Implementation
 
-- **`src/gui.lisp`:** `mode-refresh-rate`, `monitor-refresh-rate`, and the
-  XRandR structures they read.
-- **`src/panes/compositor.lisp`:** `%primary-monitor-refresh` by
+- **`src/gui.lisp`:** `src/gui.lisp:mode-refresh-rate@c429a88`,
+  `src/gui.lisp:monitor-refresh-rate@c429a88`, by
+  `src/gui.lisp:%xrandr-refresh-rate@c429a88`, and the XRandR structures they
+  read.
+- **`src/panes/compositor.lisp`:**
+  `src/panes/compositor.lisp:%primary-monitor-refresh@c429a88` by
   `monitor-refresh-rate`; the compositor's `monitor-refresh`, a real.
 - **`src/packages.lisp`:** the exports.
-- **`tools/bench-frames.lisp`:** the record's `:monitor-refresh`, and its
-  report.
+- **`tools/bench-frames.lisp`:** the record's `:monitor-refresh`, in
+  `tools/bench-frames.lisp:setting@c429a88`, and its report.
 
 ### Tests
 
@@ -1383,7 +1386,7 @@ Table: Files changed by this update.
 ### Outstanding Work
 
 - **Code references** to the code this update changes, pinned to the commit
-  that holds it.
+  that holds it. Done: pinned to `c429a88`.
 - **The swap's wait without a compositor,** 1.7 ms at its 95th percentile:
   frames timed by vertical blank itself, rather than by Lexter's clock,
   would remove it.

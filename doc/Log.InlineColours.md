@@ -31,9 +31,10 @@ revision ([LEXTER-0017](Plan.CellModelRevision.md), Later Formats): the
 inline-colour format of the cell-model architecture
 ([LEXTER-0016](Arch.CellModel.md), LEXTER-D82), in which a cell holds the
 colours of its four slots itself, so that text in 24-bit colour, as SGR
-38;2 and 48;2 select it, is drawn in the colour the host sent. A second
-update is to free the styles no cell uses, which 24-bit colour fills a
-terminal's table with (LEXTER-DRAFT-inline-colours-D3).
+38;2 and 48;2 select it, is drawn in the colour the host sent. Freeing the
+styles no cell uses, which 24-bit colour fills a terminal's table with
+(LEXTER-DRAFT-inline-colours-D3), has a plan of its own
+([LEXTER-DRAFT-style-freeing](Plan.StyleFreeing.md)).
 
 **Date:** 2026-11-28
 
@@ -110,9 +111,10 @@ approximation that was there already; drawn as the host sends it, the loss
 shows.
 
 **Decision:** At the steward's direction: when the table is full, the
-styles that the screens, their history, and the handler's current and saved
-styles still use are kept, and the rest are freed for new styles; built as
-a step of its own, after this one, and recorded in an update of this Log.
+styles that the screens and their history still use are kept, and the rest
+are freed for new styles; built as a step of its own, after this one, as
+planned in [LEXTER-DRAFT-style-freeing](Plan.StyleFreeing.md), which also
+deals with the ids held outside the cells.
 
 **Alternatives:**
 - Leaving it to the packing of history, where LEXTER-D118 places the freeing
@@ -219,62 +221,71 @@ change its cell checksum; their pixels, background alone, do not change.
 
 ## Implementation
 
-Code references are given without revisions until the code is committed,
-when they are pinned to the commit that holds it.
-
 ### The record, `src/manifests.lisp`
 
-`+inline-glyph-words+`, the manifests `inline-colour` and `inline-record`,
-and its accessors `write-inline-record`, `patch-inline-record`,
-`read-inline-record`, and `read-inline-record*`; `inline-colours-of`,
-`glyph-format-p`, and `format-glyph-words`; the accessors of glyph words for
-both glyph formats, by `%by-glyph-format`, `read-glyph-word*` with its
-format, and `%type-bits` from byte 1; and `record-invariant-violations` and
-`half-pair-violations` for both formats
+`+inline-glyph-words+`, the manifests `src/manifests.lisp:inline-colour@4f498b1`
+and `src/manifests.lisp:inline-record@4f498b1`, and its accessors
+`write-inline-record`, `patch-inline-record`, `read-inline-record`, and
+`read-inline-record*`; `src/manifests.lisp:inline-colours-of@4f498b1`,
+`src/manifests.lisp:glyph-format-p@4f498b1`, and
+`src/manifests.lisp:format-glyph-words@4f498b1`; the accessors of glyph words for
+both glyph formats, by `src/manifests.lisp:%by-glyph-format@4f498b1`,
+`src/manifests.lisp:read-glyph-word*@4f498b1` with its format, and
+`src/manifests.lisp:%type-bits@4f498b1` from byte 1; and
+`src/manifests.lisp:record-invariant-violations@4f498b1` and
+`src/manifests.lisp:half-pair-violations@4f498b1` for both formats
 (LEXTER-DRAFT-inline-colours-D6).
 
 ### Styles and rows, `src/styles.lisp` and `src/model.lisp`
 
-The style table's `colours`; `style-inline-colours`, `%foreground-index`,
-which `style-swatch` shares, and `forget-style-colours`
-(LEXTER-DRAFT-inline-colours-D4, LEXTER-DRAFT-inline-colours-D5). The
-model's `%build-row` writes an inline-colour cell for a style with a 24-bit
-colour, and `%palette-changed`, called by `set-palette-entry` and
-`reset-palette`, forgets the styles' colours and marks the rows dirty
-(LEXTER-DRAFT-inline-colours-D1, LEXTER-DRAFT-inline-colours-D2).
+The style table's `colours`, in `src/styles.lisp:style-table@4f498b1`;
+`src/styles.lisp:style-inline-colours@4f498b1`,
+`src/styles.lisp:%foreground-index@4f498b1`, which `style-swatch` shares, and
+`src/styles.lisp:forget-style-colours@4f498b1` (LEXTER-DRAFT-inline-colours-D4,
+LEXTER-DRAFT-inline-colours-D5). The model's
+`src/model.lisp:%build-row@4f498b1` writes an inline-colour cell for a style
+with a 24-bit colour, and `src/model.lisp:%palette-changed@4f498b1`, called by
+`set-palette-entry` and `reset-palette`, forgets the styles' colours and
+marks the rows dirty (LEXTER-DRAFT-inline-colours-D1,
+LEXTER-DRAFT-inline-colours-D2).
 
 ### The grid, `src/grid.lisp`
 
-`write-text-record` takes `:colours`, and writes the cell in the
-inline-colour format when it is given; `cell-glyph` reads either glyph
-format.
+`src/grid.lisp:write-text-record@4f498b1` takes `:colours`, and writes the cell
+in the inline-colour format when it is given;
+`src/grid.lisp:cell-glyph@4f498b1` reads either glyph format.
 
 ### The renderers, `src/shaders.lisp` and `src/cpu-renderer.lisp`
 
-The fragment shader draws the glyphs of both glyph formats, its glyph count
-clamped to the format's glyph words, and takes an inline-colour record's
-colour from bytes 20 to 31 by `record_byte`, reading neither store. The CPU
-renderer's `decode-cell` reads either glyph format and fills an
-inline-colour cell's colours from its payload, which `%cell-colours` then
-leaves as they are.
+The fragment shader, `src/shaders.lisp:+cell-frag+@4f498b1`, draws the glyphs of
+both glyph formats, its glyph count clamped to the format's glyph words, and
+takes an inline-colour record's colour from bytes 20 to 31 by `record_byte`,
+reading neither store. The CPU renderer's
+`src/cpu-renderer.lisp:decode-cell@4f498b1` reads either glyph format and fills
+an inline-colour cell's colours from its payload, which
+`src/cpu-renderer.lisp:%cell-colours@4f498b1` then leaves as they are.
 
 ### Overlays, `src/overlays.lisp`
 
-`exchange-for-cursor`, `cursor-colour`, which gives an inline-colour cell's
-colours as a fourth value, `add-glyph-cursor` with `:colours`, `add-cursor`,
-and `add-highlight` serve both glyph formats.
+`src/overlays.lisp:exchange-for-cursor@4f498b1`,
+`src/overlays.lisp:cursor-colour@4f498b1`, which gives an inline-colour cell's
+colours as a fourth value, `src/overlays.lisp:add-glyph-cursor@4f498b1` with
+`:colours`, `src/overlays.lisp:add-cursor@4f498b1`, and
+`src/overlays.lisp:add-highlight@4f498b1` serve both glyph formats.
 
 ### The test rig, `src/test-rig.lisp`, and the fixtures
 
-`%record-fields` counts an inline-colour record's glyphs and colours
-(LEXTER-DRAFT-inline-colours-D7). `%record-drawing-grid` and
-`%record-drawing-overlays` add inline-colour records to the check of both
-renderers against records the manifests wrote (LEXTER-D130): text underlined;
-reversed and blinking; three glyph words, a layer, a mask, and a layer;
-none, in slot 3; a double-width glyph's halves; and, over them, a block
-cursor, the hollow block's halves, an underline cursor, and a highlight.
-`tests/fixtures/truecolour.ptyb` is new, and `tools/check-fixtures.lisp`
-holds its checksums and the re-authored ones of `colours`.
+`src/test-rig.lisp:%record-fields@4f498b1` counts an inline-colour record's
+glyphs and colours (LEXTER-DRAFT-inline-colours-D7).
+`src/test-rig.lisp:%record-drawing-grid@4f498b1` and
+`src/test-rig.lisp:%record-drawing-overlays@4f498b1` add inline-colour records to
+the check of both renderers against records the manifests wrote
+(LEXTER-D130): text underlined; reversed and blinking; three glyph words, a
+layer, a mask, and a layer; none, in slot 3; a double-width glyph's halves;
+and, over them, a block cursor, the hollow block's halves, an underline
+cursor, and a highlight. `tests/fixtures/truecolour.ptyb` is new, and
+`tools/check-fixtures.lisp:*fonts*@4f498b1` holds its checksums and the
+re-authored ones of `colours`.
 
 ### Tests
 
@@ -348,7 +359,7 @@ Table: The fixtures' checksums that this step changes or adds, in the configurat
 
 ## Files
 
-Table: Files added or changed by this step.
+Table: Files added or changed by this step, in commit `4f498b1`.
 
 | File | Action | Description |
 |---|---|---|
@@ -369,14 +380,17 @@ Table: Files added or changed by this step.
 ## Outstanding Work
 
 - **Freeing styles** when a terminal's table is full
-  (LEXTER-DRAFT-inline-colours-D3), the next step, recorded in an update of
-  this Log.
-- **Glyph words for lines:** an inline-colour cell holds three glyph words,
-  of which text and its underline take two; strikethrough and overline, in
-  the Later Formats, would take the third and a fourth, which LEXTER-O47
-  leaves open.
+  (LEXTER-DRAFT-inline-colours-D3), the next step, planned in
+  [LEXTER-DRAFT-style-freeing](Plan.StyleFreeing.md).
+- **Glyph words for lines:** none needed. An inline-colour cell holds three
+  glyph words. Every combination of underline, strikethrough, and overline
+  in the text's colour is one line glyph (LEXTER-D89), drawn as the cell's
+  one last mask (LEXTER-D88), so text and its lines take two words, as text
+  and its underline do now; a coloured underline, SGR 58, adds a layer
+  beneath the text, the third. The Later Formats' step of lines generates
+  the line glyphs beyond the underline alone.
 - **The cost of building rows** in 24-bit colour, not measured: a
   benchmark workload of 24-bit colour, which `tools/bench-frames.lisp` has
   none of, would measure it.
 - **Code references** to the code this step changes, pinned to the commit
-  that holds it.
+  that holds it. Done: pinned to `4f498b1`.

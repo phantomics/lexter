@@ -53,6 +53,7 @@ Table: Documents in the LEXTER namespace.
 | [LEXTER-DRAFT-data-structures-1e](Spec.DataStructures1e.md) | Data Structures, First Edition: Specification | Spec | project | Deprecated | — |
 | [LEXTER-DRAFT-inline-colours](Log.InlineColours.md) | Inline Colours: Development Log | Log | project | Draft | — |
 | [LEXTER-DRAFT-mouse-reporting](Log.MouseReporting.md) | Mouse Reporting: Development Log | Log | component | Draft | vt |
+| [LEXTER-DRAFT-style-freeing](Plan.StyleFreeing.md) | Freeing Unused Styles: Development Plan | Plan | project | Draft | — |
 
 Table: Decision, open-question, and memo records in the LEXTER namespace.
 
@@ -350,6 +351,11 @@ Table: Decision, open-question, and memo records in the LEXTER namespace.
 | [LEXTER-DRAFT-mouse-reporting-D5](Log.MouseReporting.md#lexter-draft-mouse-reporting-d5--direct-host-write-back) | Decision | Direct host write-back | Proposed | LEXTER-DRAFT-mouse-reporting |
 | [LEXTER-DRAFT-mouse-reporting-D6](Log.MouseReporting.md#lexter-draft-mouse-reporting-d6--substrate-fall-through) | Decision | Substrate fall-through | Proposed | LEXTER-DRAFT-mouse-reporting |
 | [LEXTER-DRAFT-mouse-reporting-D7](Log.MouseReporting.md#lexter-draft-mouse-reporting-d7--redirect-captures-the-pointer-too) | Decision | Redirect captures the pointer too | Proposed | LEXTER-DRAFT-mouse-reporting |
+| [LEXTER-DRAFT-style-freeing-D1](Plan.StyleFreeing.md#lexter-draft-style-freeing-d1--a-full-table-marks-the-styles-in-use-and-frees-the-rest-without-renumbering) | Decision | A full table marks the styles in use and frees the rest, without renumbering | Proposed | LEXTER-DRAFT-style-freeing |
+| [LEXTER-DRAFT-style-freeing-D2](Plan.StyleFreeing.md#lexter-draft-style-freeing-d2--a-style-table-knows-the-screens-that-share-it) | Decision | A style table knows the screens that share it | Proposed | LEXTER-DRAFT-style-freeing |
+| [LEXTER-DRAFT-style-freeing-D3](Plan.StyleFreeing.md#lexter-draft-style-freeing-d3--an-id-held-outside-the-cells-is-checked-against-the-tables-sweeps-and-the-id-interned-last-is-kept) | Decision | An id held outside the cells is checked against the table's sweeps, and the id interned last is kept | Proposed | LEXTER-DRAFT-style-freeing |
+| [LEXTER-DRAFT-style-freeing-D4](Plan.StyleFreeing.md#lexter-draft-style-freeing-d4--a-tables-limit-is-its-own-so-that-the-suite-fills-a-small-one) | Decision | A table's limit is its own, so that the suite fills a small one | Proposed | LEXTER-DRAFT-style-freeing |
+| [LEXTER-DRAFT-style-freeing-D5](Plan.StyleFreeing.md#lexter-draft-style-freeing-d5--the-tool-gains-a-workload-of-24-bit-colour-that-fills-the-table) | Decision | The tool gains a workload of 24-bit colour that fills the table | Proposed | LEXTER-DRAFT-style-freeing |
 | [LEXTER-O1](Log.EncodingRanges.md#lexter-o1--where-utf-8-is-decoded-relative-to-cl-vt) | Open question | Where UTF-8 is decoded relative to cl-vt | — | LEXTER-0009 |
 | [LEXTER-O2](Plan.CompassMigration.md#lexter-o2--which-documents-are-numbered-first) | Open question | Which documents are numbered first | — | LEXTER-0011 |
 | [LEXTER-O3](Plan.CompassMigration.md#lexter-o3--a-compiled-readme) | Open question | A compiled README | — | LEXTER-0011 |
@@ -465,3 +471,6 @@ Table: Decision, open-question, and memo records in the LEXTER namespace.
 | [LEXTER-DRAFT-cell-field-format-O10](Survey.CellFieldFormat.md#lexter-draft-cell-field-format-o10--how-is-a-surfaces-geometry-kept-consistent-with-its-cells) | Open question | How is a surface's geometry kept consistent with its cells? | — | LEXTER-DRAFT-cell-field-format |
 | [LEXTER-DRAFT-cell-field-format-O11](Survey.CellFieldFormat.md#lexter-draft-cell-field-format-o11--should-masks-have-targets-and-in-which-encoding) | Open question | Should masks have targets, and in which encoding? | — | LEXTER-DRAFT-cell-field-format |
 | [LEXTER-DRAFT-cell-field-format-O12](Survey.CellFieldFormat.md#lexter-draft-cell-field-format-o12--how-does-a-mask-apply-to-a-wide-display-glyph) | Open question | How does a mask apply to a wide display glyph? | — | LEXTER-DRAFT-cell-field-format |
+| [LEXTER-DRAFT-style-freeing-O1](Plan.StyleFreeing.md#lexter-draft-style-freeing-o1--how-often-may-a-table-sweep-when-a-sweep-frees-little) | Open question | How often may a table sweep when a sweep frees little? | — | LEXTER-DRAFT-style-freeing |
+| [LEXTER-DRAFT-style-freeing-O2](Plan.StyleFreeing.md#lexter-draft-style-freeing-o2--what-does-a-table-full-in-earnest-do) | Open question | What does a table full in earnest do? | — | LEXTER-DRAFT-style-freeing |
+| [LEXTER-DRAFT-style-freeing-O3](Plan.StyleFreeing.md#lexter-draft-style-freeing-o3--does-a-terminal-sweep-at-other-moments) | Open question | Does a terminal sweep at other moments? | — | LEXTER-DRAFT-style-freeing |

@@ -81,9 +81,15 @@
 (defconstant +max-styles+ 65536
   "The most styles a table holds: as many as a 16-bit style id names.")
 
+(defconstant +kept-style-ids+ 4
+  "How many of the ids a table gave out last a sweep keeps, so that an id
+   given out is not freed before the call that asked for it has written it
+   (LEXTER-DRAFT-style-freeing-D3).")
+
 (defstruct (style-table (:constructor %make-style-table))
   "A terminal's styles, by id, shared by its screens, with the terminal's
    presentation settings and the swatch each style is drawn in under them."
+  ;; Each id's style, or NIL for an id freed and not yet given out again
   (styles  (make-array 16 :adjustable t :fill-pointer 0) :type vector)
   (index   (make-hash-table :test 'equalp) :type hash-table)
   ;; The global swatch of each style under the settings, or -1 until built
@@ -97,37 +103,142 @@
   ;; the settings and the palette; :PLAIN for a style that holds none; NIL
   ;; until built (LEXTER-D82)
   (colours (make-array 16 :adjustable t :fill-pointer 0) :type vector)
+  ;; How many times a new style was refused, the table being full, and given
+  ;; style 0 (LEXTER-D169)
+  (refused 0 :type fixnum)
+  ;; Freeing (LEXTER-DRAFT-style-freeing): the most styles the table holds;
+  ;; the ids freed and not given out again; the screens whose text cells name
+  ;; its styles; the sweeps made, the styles they freed, and each one's time
+  ;; in milliseconds, the latest first; the new styles still to be asked for
+  ;; before the next sweep may run; and the ids given out last
+  (limit +max-styles+ :type (integer 1 #.+max-styles+))
+  (free '() :type list)
+  (screens '() :type list)
+  (sweeps 0 :type fixnum)
+  (freed 0 :type fixnum)
+  (sweep-times '() :type list)
+  (sweep-wait 0 :type fixnum)
+  (kept (make-array +kept-style-ids+ :initial-element 0) :type simple-vector)
   (%bold-as-bright nil :type boolean))
 
-(defun make-style-table (&key bold-as-bright)
+(defun make-style-table (&key bold-as-bright (limit +max-styles+))
   "Make a style table whose style 0 is the default: default colours and no
    attributes, the style of every blank cell. BOLD-AS-BRIGHT is the
-   terminal's setting of that presentation rule (LEXTER-D125)."
-  (let ((table (%make-style-table :%bold-as-bright bold-as-bright)))
+   terminal's setting of that presentation rule (LEXTER-D125). LIMIT is the
+   most styles it holds, as many as a 16-bit id names unless a test asks for
+   fewer (LEXTER-DRAFT-style-freeing-D4)."
+  (let ((table (%make-style-table :%bold-as-bright bold-as-bright :limit limit)))
     (intern-style table (make-style))
     table))
 
 (defun style-table-count (table)
-  "How many styles TABLE holds."
-  (fill-pointer (style-table-styles table)))
+  "How many styles TABLE holds: its ids, but those freed."
+  (- (fill-pointer (style-table-styles table)) (length (style-table-free table))))
+
+(defun style-table-sweep-ms (table)
+  "The time of each sweep TABLE made, in milliseconds, the first first."
+  (reverse (style-table-sweep-times table)))
+
+(defun register-style-screen (table screen)
+  "Make SCREEN one of the screens whose text cells name TABLE's styles, which
+   a sweep marks (LEXTER-DRAFT-style-freeing-D2). Returns SCREEN."
+  (pushnew screen (style-table-screens table) :test #'eq)
+  screen)
+
+(defun keep-style-id (table id)
+  "Note that TABLE gave out ID, so that the sweeps keep it until more ids are
+   given out (LEXTER-DRAFT-style-freeing-D3). Returns ID."
+  (let ((kept (style-table-kept table)))
+    (unless (= id (svref kept 0))
+      (replace kept kept :start1 1 :end2 (1- +kept-style-ids+))
+      (setf (svref kept 0) id)))
+  id)
+
+(defun %new-style-id (table)
+  "An id for a new style of TABLE: a freed one, a new one below its limit, or
+   one a sweep frees, when the last sweep's rule lets one run
+   (LEXTER-DRAFT-style-freeing-O1); NIL when there is none."
+  (when (plusp (style-table-sweep-wait table))
+    (decf (style-table-sweep-wait table)))
+  (let ((styles (style-table-styles table)))
+    (cond ((style-table-free table)
+           (pop (style-table-free table)))
+          ((< (fill-pointer styles) (style-table-limit table))
+           (vector-push-extend nil styles)
+           (vector-push-extend -1 (style-table-swatches table))
+           (vector-push-extend -1 (style-table-erased table))
+           (vector-push-extend nil (style-table-colours table))
+           (1- (fill-pointer styles)))
+          ((zerop (style-table-sweep-wait table))
+           (sweep-styles table)
+           (pop (style-table-free table))))))
 
 (defun intern-style (table style)
-  "The id of STYLE in TABLE, interning it if it is new. A full table interns
-   nothing and gives style 0, the default."
-  (or (gethash style (style-table-index table))
-      (let ((id (style-table-count table)))
-        (if (>= id +max-styles+)
-            0
-            (progn
-              (vector-push-extend style (style-table-styles table))
-              (vector-push-extend -1 (style-table-swatches table))
-              (vector-push-extend -1 (style-table-erased table))
-              (vector-push-extend nil (style-table-colours table))
-              (setf (gethash style (style-table-index table)) id))))))
+  "The id of STYLE in TABLE, interning it if it is new. A full table sweeps
+   the styles no cell uses (SWEEP-STYLES), as its rule lets it; a table full
+   still interns nothing and gives style 0, the default (LEXTER-D169,
+   LEXTER-DRAFT-style-freeing-O2)."
+  (keep-style-id
+   table
+   (or (gethash style (style-table-index table))
+       (let ((id (%new-style-id table)))
+         (if (null id)
+             (progn (incf (style-table-refused table)) 0)
+             (progn
+               (setf (aref (style-table-styles table) id) style
+                     (aref (style-table-swatches table) id) -1
+                     (aref (style-table-erased table) id) -1
+                     (aref (style-table-colours table) id) nil
+                     (gethash style (style-table-index table)) id)
+               id))))))
 
 (defun table-style (table id)
-  "The style whose id in TABLE is ID."
-  (aref (style-table-styles table) id))
+  "The style whose id in TABLE is ID; for an id freed, which no cell names,
+   the default style."
+  (or (aref (style-table-styles table) id)
+      (aref (style-table-styles table) 0)))
+
+(defun sweep-styles (table)
+  "Free the styles of TABLE that no text cell of its screens names, on a
+   screen or in its history, but style 0 and the ids it gave out last, without
+   renumbering those kept (LEXTER-DRAFT-style-freeing-D1,
+   LEXTER-DRAFT-style-freeing-D3): each freed style leaves the index, its
+   caches are cleared, and its id is put on the free list; an erased style
+   that names a freed id is forgotten. The count of sweeps moves, so that
+   the holders of ids outside the cells intern their styles again. A sweep
+   that frees fewer than a sixteenth of the limit is followed by no other
+   until as many new styles have been asked for
+   (LEXTER-DRAFT-style-freeing-O1). Returns the number freed."
+  (let* ((start (lexter/frame-stats:now-ns))
+         (styles (style-table-styles table))
+         (count (fill-pointer styles))
+         (marks (make-array count :element-type 'bit :initial-element 0))
+         (erased (style-table-erased table))
+         (freed 0))
+    (setf (sbit marks 0) 1)
+    (loop :for id :across (style-table-kept table)
+          :when (< id count) :do (setf (sbit marks id) 1))
+    (dolist (screen (style-table-screens table))
+      (mark-screen-styles screen marks))
+    (dotimes (id count)
+      (when (and (zerop (sbit marks id)) (aref styles id))
+        (remhash (aref styles id) (style-table-index table))
+        (setf (aref styles id) nil
+              (aref (style-table-swatches table) id) -1
+              (aref erased id) -1
+              (aref (style-table-colours table) id) nil)
+        (push id (style-table-free table))
+        (incf freed)))
+    (dotimes (id count)
+      (let ((target (aref erased id)))
+        (when (and (>= target 0) (null (aref styles target)))
+          (setf (aref erased id) -1))))
+    (incf (style-table-sweeps table))
+    (incf (style-table-freed table) freed)
+    (push (/ (- (lexter/frame-stats:now-ns) start) 1d6) (style-table-sweep-times table))
+    (let ((enough (max 1 (floor (style-table-limit table) 16))))
+      (setf (style-table-sweep-wait table) (if (< freed enough) enough 0)))
+    freed))
 
 (defun style-table-bold-as-bright (table)
   "True when TABLE's terminal draws bold text of palette colours 0-7 in colours
@@ -149,7 +260,7 @@
    a cell's swatch and cleared its attributes."
   (let ((cached (aref (style-table-erased table) id)))
     (if (>= cached 0)
-        cached
+        (keep-style-id table cached)
         (let ((style (table-style table id)))
           (setf (aref (style-table-erased table) id)
                 (intern-style table (make-style :foreground (style-foreground style)

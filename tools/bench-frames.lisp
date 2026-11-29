@@ -38,6 +38,11 @@
 ;;;;   w7  A vertical bar, four cells wide and as tall as the window, moving
 ;;;;       three cells a frame, for the eye to judge tearing by: a tear shows
 ;;;;       as a step in the bar's edge (LEXTER-DRAFT-frame-pacing-log).
+;;;;   w8  cat of a generated file of pictures in 24-bit colour, each cell an
+;;;;       upper half block in a foreground and background of its own, as a
+;;;;       picture drawn in characters has, each picture drawn over the last
+;;;;       from the top of the window (LEXTER-DRAFT-style-freeing-D5).
+;;;;   w9  As w8, the pictures scrolling, one after another, into the history.
 ;;;;
 ;;;; The tool writes w2, w3, and w6 to a named pipe that cat reads in the
 ;;;; terminal, so that they reach Lexter through the PTY
@@ -74,7 +79,8 @@
   (:local-nicknames (#:fs #:lexter/frame-stats)
                     (#:panes #:lexter/panes)
                     (#:term #:lexter/unix-term)
-                    (#:gui #:lexter/gui))
+                    (#:gui #:lexter/gui)
+                    (#:model #:lexter/model))
   (:export #:run-workload
            #:run-area
            #:run-scrolls
@@ -111,6 +117,11 @@
 
 (defparameter *stream-bytes* 20000000
   "The size of the files w4 and w5 cat.")
+
+(defparameter *pictures* 12
+  "The pictures w8 and w9 cat: at the large size, 18,000 cells each, every one
+   in a style of its own, enough to fill a table of 65,536 styles more than
+   three times (LEXTER-DRAFT-style-freeing-D5).")
 
 (defparameter *typed-characters* 1000
   "The characters w3 types.")
@@ -194,6 +205,40 @@
                                   :external-format :latin-1)
           (loop :while (< (file-position out) *stream-bytes*)
                 :do (write-stream-line rng out colour)))))
+    path))
+
+(defun picture-file (workload cols rows)
+  "The file WORKLOAD, :W8 or :W9, cats in a window of COLS by ROWS cells:
+   *PICTURES* pictures of COLS - 1 by ROWS upper half blocks, each block's
+   foreground and background 24-bit colours from the seed, so that no two
+   cells share a style; for w8 each picture from the window's top, drawn
+   over the last, and for w9 each line ended by a line feed, so that the
+   pictures scroll into the history. A line leaves the last column empty,
+   since Lexter wraps on writing it where xterm waits for the next
+   character, and a line feed would then make a blank line. Generated once,
+   and kept in the cache."
+  (let ((path (merge-pathnames (format nil "~(~a~)-~d-~d-~dx~d.txt" workload *seed* *pictures*
+                                       cols rows)
+                               *cache-directory*)))
+    (unless (probe-file path)
+      (ensure-directories-exist path)
+      (format t "~&Generating ~a ...~%" (file-namestring path))
+      (let ((rng (make-rng)))
+        (with-open-file (out path :direction :output :if-exists :supersede
+                                  :external-format :utf-8)
+          (dotimes (picture *pictures*)
+            (when (eq workload :w8) (esc out "H"))
+            (dotimes (row rows)
+              (dotimes (col (1- cols))
+                (esc out (format nil "38;2;~d;~d;~d;48;2;~d;~d;~dm"
+                                 (next-random rng 256) (next-random rng 256) (next-random rng 256)
+                                 (next-random rng 256) (next-random rng 256) (next-random rng 256)))
+                (write-char (code-char #x2580) out))
+              (esc out "0m")
+              ;; In w8 the last line of a picture stays, so that it does not scroll
+              (when (or (eq workload :w9) (< row (1- rows)))
+                (write-char #\Return out)
+                (write-char #\Newline out)))))))
     path))
 
 (defun octets (string)
@@ -602,8 +647,8 @@
 
 (defun %fmt (x) (if (floatp x) (format nil "~,2f" x) x))
 
-(defun print-run (result)
-  (let ((s *standard-output*))
+(defun print-run-measures (result s)
+  (progn
     (format s "~&~%=== ~(~a~) at ~(~a~) (~d by ~d cells, scale ~d, ~{~d by ~d~} pixels), swap ~(~a~), ~
                desktop compositor ~(~a~)~%"
             (getf result :workload) (getf result :size) (getf result :cols) (getf result :rows)
@@ -650,6 +695,16 @@
   `(sb-int:with-float-traps-masked (:invalid :divide-by-zero :overflow :inexact)
      ,@body))
 
+(defun print-run (result)
+  (let ((s *standard-output*))
+    (print-run-measures result s)
+    (when (getf result :styles)
+      (format s "~&  Styles: ~d held, ~d refused, ~d cells shown in the default style~
+                 ~@[; ~d sweeps, freeing ~d styles~]~@[, ~{~,2f~^ ~} ms~]~%"
+              (getf result :styles) (getf result :styles-refused)
+              (getf result :default-style-cells) (getf result :sweeps)
+              (getf result :styles-freed) (getf result :sweep-ms)))))
+
 (defun %terminal-for (workload cols rows scale pipe done-file)
   "The terminal of a run of WORKLOAD, not initialized: a shell for w1, cat
    of the pipe for the tool's workloads, and for w4 and w5 a shell that waits
@@ -660,10 +715,14 @@
       (ecase workload
         (:w1 (values "/bin/sh" '("-i")))
         ((:w2 :w3 :w6 :w7) (values "cat" (list (namestring pipe))))
-        ((:w4 :w5) (values "/bin/sh"
-                           (list "-c" "read go < \"$2\"; cat \"$0\"; : > \"$1\"; exec sleep 1000000"
-                                 (namestring (stream-file workload)) (namestring done-file)
-                                 (namestring pipe)))))
+        ((:w4 :w5 :w8 :w9)
+         (values "/bin/sh"
+                 (list "-c" "read go < \"$2\"; cat \"$0\"; : > \"$1\"; exec sleep 1000000"
+                       (namestring (if (member workload '(:w8 :w9))
+                                       (picture-file workload cols rows)
+                                       (stream-file workload)))
+                       (namestring done-file)
+                       (namestring pipe)))))
     (term:make-terminal command :args args :font-path *font-path*
                                 :cols cols :rows rows :pixel-scale scale
                                 :title (format nil "lexter bench ~(~a~)" workload))))
@@ -692,7 +751,7 @@
                                                      (:w6 (full-screens cols rows))
                                                      (:w7 (moving-bar cols rows)))
                                             :deadline deadline))
-      ((:w4 :w5) (let ((feeder (make-instance 'feeder :kind :stream :stats stats :stop stop
+      ((:w4 :w5 :w8 :w9) (let ((feeder (make-instance 'feeder :kind :stream :stats stats :stop stop
                                                       :fd fd :done-file done-file
                                                       :deadline deadline)))
                    ;; The line the shell waits for
@@ -830,6 +889,31 @@
      (when (member (feeder-kind feeder) '(:items :typist))
        (list :latency (ms-summary (latencies stats (feeder-write-times feeder))))))))
 
+(defun style-measures (term)
+  "What TERM's style table holds after a run (LEXTER-DRAFT-style-freeing-D5):
+   its styles, the new styles it refused, being full, and the cells of the
+   screen shown that hold a character in style 0, the default, as a refused
+   style leaves them; and the sweeps it made, the styles they freed, and
+   their times, once it makes them."
+  (let* ((screen (term:terminal-screen term))
+         (styles (and screen (model:screen-styles screen))))
+    (when styles
+      (let ((text (model::screen-text screen))
+            (plain 0))
+        (dotimes (i (lexter/manifests:text-array-count text))
+          (multiple-value-bind (content style) (lexter/manifests:read-text-cell text i :content :style)
+            (when (and (/= content 0) (/= content lexter/manifests:+continuation-marker+)
+                       (zerop style))
+              (incf plain))))
+        (append (list :styles (model:style-table-count styles)
+                      :styles-refused (model:style-table-refused styles)
+                      :default-style-cells plain)
+                (let ((sweeps (find-symbol "STYLE-TABLE-SWEEPS" :lexter/model)))
+                  (when (and sweeps (fboundp sweeps))
+                    (list :sweeps (funcall sweeps styles)
+                          :styles-freed (funcall (find-symbol "STYLE-TABLE-FREED" :lexter/model) styles)
+                          :sweep-ms (funcall (find-symbol "STYLE-TABLE-SWEEP-MS" :lexter/model) styles)))))))))
+
 (defun run-workload (workload size &key (swap :auto) (limit *default-limit*) desktop out)
   "Run WORKLOAD at SIZE, its swap interval SWAP, stopping after LIMIT seconds
    at most; print what it measured, append it to the file OUT when given,
@@ -851,7 +935,8 @@
             (multiple-value-bind (cpu1 switches1) (rusage)
               (let ((result (append (list :workload workload) setting
                                     (report stats (/ (- (fs:now-ns) start) 1d9)
-                                            (- cpu1 cpu0) (- switches1 switches0) feeder))))
+                                            (- cpu1 cpu0) (- switches1 switches0) feeder)
+                                    (style-measures term))))
                 (panes:disable-frame-stats comp)
                 (print-run result)
                 (when out (append-result result out))

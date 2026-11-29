@@ -94,24 +94,46 @@
    default palette. Every cell starts empty, in style 0. SCROLLBACK-ENABLED
    false keeps no history; CURSOR-STYLE is the cursor's, :BLOCK, :UNDERLINE,
    or :BAR, and CURSOR-BLINK true makes it blink."
-  (%make-screen
-   :cols            cols
-   :rows            rows
-   :mode            mode
-   :text            (make-text-array (* cols rows))
-   :clusters        (make-array rows :initial-element nil)
-   :terminal-rows   (make-terminal-row-array rows)
-   :styles          (or styles (make-style-table))
-   :swatches        (or swatches (make-swatch-table (make-swatch-store)))
-   :scroll-top      0
-   :scroll-bottom   (1- rows)
-   :cursor-blink    (and cursor-blink t)
-   :cursor-style    cursor-style
-   :scrollback-enabled (and scrollback-enabled t)
-   :scrollback-max  scrollback-max
-   :scrollback-lines (make-array scrollback-max :initial-element nil)
-   :row-dirty       (make-array rows :element-type 'bit :initial-element 1)
-   :palette         (if palette (copy-seq palette) (make-default-palette))))
+  (%register-screen
+   (%make-screen
+    :cols            cols
+    :rows            rows
+    :mode            mode
+    :text            (make-text-array (* cols rows))
+    :clusters        (make-array rows :initial-element nil)
+    :terminal-rows   (make-terminal-row-array rows)
+    :styles          (or styles (make-style-table))
+    :swatches        (or swatches (make-swatch-table (make-swatch-store)))
+    :scroll-top      0
+    :scroll-bottom   (1- rows)
+    :cursor-blink    (and cursor-blink t)
+    :cursor-style    cursor-style
+    :scrollback-enabled (and scrollback-enabled t)
+    :scrollback-max  scrollback-max
+    :scrollback-lines (make-array scrollback-max :initial-element nil)
+    :row-dirty       (make-array rows :element-type 'bit :initial-element 1)
+    :palette         (if palette (copy-seq palette) (make-default-palette)))))
+
+(defun %register-screen (screen)
+  "Register SCREEN with its style table, whose sweeps mark the styles its
+   text cells name (LEXTER-DRAFT-style-freeing-D2). Returns SCREEN."
+  (register-style-screen (screen-styles screen) screen))
+
+(defun mark-screen-styles (screen marks)
+  "Set the bit of MARKS, a bit vector indexed by style id, of every style a
+   text cell of SCREEN names, on the screen and in its history
+   (LEXTER-DRAFT-style-freeing-D1). Returns MARKS."
+  (flet ((mark-text (text)
+           (dotimes (i (text-array-count text))
+             (let ((id (read-text-cell text i :style)))
+               (when (< id (length marks))
+                 (setf (sbit marks id) 1))))))
+    (mark-text (screen-text screen))
+    (let ((lines (screen-scrollback-lines screen)))
+      (when lines
+        (loop :for line :across lines
+              :when line :do (mark-text (history-row-text line))))))
+  marks)
 
 ;;; --------------------------------------------------------------------------
 ;;; Palettes

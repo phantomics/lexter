@@ -55,6 +55,9 @@
   ;; and its id once interned
   (current-style    (make-style) :type style)
   (current-style-id 0 :type (or null fixnum))
+  ;; The count of its style table's sweeps when the id above was given; a
+  ;; sweep since may have freed it (LEXTER-DRAFT-style-freeing-D3)
+  (current-style-sweeps 0 :type fixnum)
   ;; Saved cursor state (DECSC/DECRC -- ESC 7 / ESC 8)
   (saved-col       0  :type fixnum)
   (saved-row       0  :type fixnum)
@@ -626,11 +629,18 @@
         (vt-handler-current-style-id handler) nil))
 
 (defun %current-style-id (handler)
-  "The id, in the terminal's style table, of the current style."
-  (or (vt-handler-current-style-id handler)
-      (setf (vt-handler-current-style-id handler)
-            (intern-style (screen-styles (vt-handler-screen handler))
-                          (vt-handler-current-style handler)))))
+  "The id, in the terminal's style table, of the current style: the id kept
+   since it was last interned, while no sweep of the table has run since, and
+   given out again as the table's latest; or else the style interned anew
+   (LEXTER-DRAFT-style-freeing-D3)."
+  (let* ((styles (screen-styles (vt-handler-screen handler)))
+         (id (vt-handler-current-style-id handler)))
+    (if (and id (= (vt-handler-current-style-sweeps handler) (style-table-sweeps styles)))
+        (keep-style-id styles id)
+        (let ((id (intern-style styles (vt-handler-current-style handler))))
+          ;; The count read after interning, which may itself have swept
+          (setf (vt-handler-current-style-sweeps handler) (style-table-sweeps styles)
+                (vt-handler-current-style-id handler) id)))))
 
 ;;; --------------------------------------------------------------------------
 ;;; DEC Private Mode handlers (DECSET/DECRST)

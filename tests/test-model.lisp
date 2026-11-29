@@ -175,18 +175,25 @@ default: default colours and no attributes (LEXTER-D118)."
         (is (/= 0 a))))))
 
 (def-test a-full-style-table-gives-the-default-style ()
-  "A style table holds as many styles as a 16-bit id names; once full it
-interns nothing more and gives style 0, the default."
-  (let ((styles (lexter/model:make-style-table)))
+  "LEXTER-D169, LEXTER-DRAFT-style-freeing-O2: a style table holds as many
+styles as a 16-bit id names; once full, with every style in use by a cell,
+its sweep frees nothing, and it interns nothing more and gives style 0, the
+default."
+  (let* ((screen (lexter/model:make-screen :cols 256 :rows 256 :scrollback-enabled nil))
+         (styles (lexter/model:screen-styles screen)))
     (loop :for i :from 1 :below lexter/model:+max-styles+
-          :do (lexter/model:intern-style
-               styles (lexter/model:make-style
-                       :foreground (lexter/model:rgb-colour (ldb (byte 8 16) i)
-                                                            (ldb (byte 8 8) i)
-                                                            (ldb (byte 8 0) i)))))
+          :do (lexter/model:write-char-at
+               screen (mod i 256) (floor i 256) 65
+               :style (lexter/model:intern-style
+                       styles (lexter/model:make-style
+                               :foreground (lexter/model:rgb-colour (ldb (byte 8 16) i)
+                                                                    (ldb (byte 8 8) i)
+                                                                    (ldb (byte 8 0) i))))))
     (is (= lexter/model:+max-styles+ (lexter/model:style-table-count styles)))
     (is (= 0 (lexter/model:intern-style
               styles (lexter/model:make-style :background (lexter/model:palette-colour 9)))))
+    (is (= 1 (lexter/model:style-table-sweeps styles)))
+    (is (= 0 (lexter/model:style-table-freed styles)))
     (is (= lexter/model:+max-styles+ (lexter/model:style-table-count styles)))))
 
 (def-test bold-as-bright-is-applied-as-rows-are-built ()

@@ -105,7 +105,8 @@
                              (:file "test-frame-stats")
                              (:file "test-compositor")
                              (:file "test-pacing")
-                             (:file "test-waiting"))))
+                             (:file "test-waiting")
+                             (:file "test-style-freeing"))))
   :perform (asdf:test-op (o s)
              (uiop:symbol-call '#:lexter-tests '#:run-all-tests)))
 

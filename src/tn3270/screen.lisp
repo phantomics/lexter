@@ -68,7 +68,10 @@
   ;; and local key handling move.
   (buffer-address 0 :type fixnum)
   ;; Style ids by (intensity, colour, highlight), in the model's style table
-  (style-ids (make-hash-table) :type hash-table))
+  (style-ids (make-hash-table) :type hash-table)
+  ;; The count of the style table's sweeps when the ids above were kept
+  ;; (LEXTER-DRAFT-style-freeing-D3)
+  (style-sweeps 0 :type fixnum))
 
 (defun make-tn3270-screen (&key (cols 80) (rows 24) swatches)
   "Make a 3270 screen of COLS by ROWS, every position a space with no field
@@ -118,7 +121,13 @@
 (defun %style-id (screen intensity color highlight)
   "The id of the style of a cell whose field has INTENSITY, the field
    attribute's bits #x0C, and which has the extended COLOR and HIGHLIGHT."
-  (let ((key (logior (ash intensity 16) (ash color 8) highlight)))
+  (let ((key (logior (ash intensity 16) (ash color 8) highlight))
+        (styles (lexter/model:screen-styles (screen-model screen))))
+    ;; A sweep of the table may have freed the ids kept
+    ;; (LEXTER-DRAFT-style-freeing-D3)
+    (unless (= (screen-style-sweeps screen) (lexter/model:style-table-sweeps styles))
+      (clrhash (screen-style-ids screen))
+      (setf (screen-style-sweeps screen) (lexter/model:style-table-sweeps styles)))
     (or (gethash key (screen-style-ids screen))
         (setf (gethash key (screen-style-ids screen))
               (lexter/model:intern-style

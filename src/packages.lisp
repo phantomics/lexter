@@ -460,6 +460,13 @@
            #:style-table
            #:make-style-table
            #:style-table-count
+           #:style-table-refused
+           #:style-table-limit
+           #:style-table-sweeps
+           #:style-table-freed
+           #:style-table-sweep-ms
+           #:sweep-styles
+           #:keep-style-id
            #:intern-style
            #:table-style
            #:erased-style

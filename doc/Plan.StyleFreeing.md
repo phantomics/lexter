@@ -266,6 +266,12 @@ A sweep costs a few milliseconds whatever it frees. Ways:
   as LEXTER-DRAFT-style-freeing-O2 decides. A sweep then costs at most about
   a microsecond for each style asked for. This is the plan's recommendation.
 
+**Resolution:** 2026-11-28 — accepted, recorded at the steward's direction:
+a sweep that frees fewer than a sixteenth of the table's limit, 4,096 ids of
+65,536, is followed by no other until as many new styles have been asked
+for; until then, a full table refuses new styles as
+LEXTER-DRAFT-style-freeing-O2's Resolution has it.
+
 ### LEXTER-DRAFT-style-freeing-O2 — What does a table full in earnest do?
 
 When a sweep frees nothing, the screens and history use every style. Ways:
@@ -280,6 +286,10 @@ When a sweep frees nothing, the screens and history use every style. Ways:
 - **The oldest history given up:** the styles of the oldest lines of
   history drawn in style 0, to free their ids for the screen.
 
+**Resolution:** 2026-11-28 — accepted, recorded at the steward's direction:
+style 0, as LEXTER-D169 has it; new text is written in the default style,
+and what is on the screens and in the history is kept.
+
 ### LEXTER-DRAFT-style-freeing-O3 — Does a terminal sweep at other moments?
 
 A table could also sweep when the history is cleared, by ED 3 or a reset,
@@ -287,6 +297,10 @@ or when the host leaves the alternate screen, so that the styles of what it
 cleared are free before the table fills. The plan's recommendation is no:
 a sweep at the moment of need frees the same styles, and costs nothing
 until then.
+
+**Resolution:** 2026-11-28 — accepted, recorded at the steward's direction:
+a table sweeps only when it finds itself full; clearing the history,
+resetting, or leaving the alternate screen does not sweep.
 
 ## Prior Art
 

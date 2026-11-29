@@ -54,6 +54,7 @@ Table: Documents in the LEXTER namespace.
 | [LEXTER-DRAFT-inline-colours](Log.InlineColours.md) | Inline Colours: Development Log | Log | project | Draft | — |
 | [LEXTER-DRAFT-mouse-reporting](Log.MouseReporting.md) | Mouse Reporting: Development Log | Log | component | Draft | vt |
 | [LEXTER-DRAFT-style-freeing](Plan.StyleFreeing.md) | Freeing Unused Styles: Development Plan | Plan | project | Draft | — |
+| [LEXTER-DRAFT-style-freeing-log](Log.StyleFreeing.md) | Freeing Unused Styles: Development Log | Log | project | Draft | — |
 
 Table: Decision, open-question, and memo records in the LEXTER namespace.
 
@@ -356,6 +357,11 @@ Table: Decision, open-question, and memo records in the LEXTER namespace.
 | [LEXTER-DRAFT-style-freeing-D3](Plan.StyleFreeing.md#lexter-draft-style-freeing-d3--an-id-held-outside-the-cells-is-checked-against-the-tables-sweeps-and-the-id-interned-last-is-kept) | Decision | An id held outside the cells is checked against the table's sweeps, and the id interned last is kept | Proposed | LEXTER-DRAFT-style-freeing |
 | [LEXTER-DRAFT-style-freeing-D4](Plan.StyleFreeing.md#lexter-draft-style-freeing-d4--a-tables-limit-is-its-own-so-that-the-suite-fills-a-small-one) | Decision | A table's limit is its own, so that the suite fills a small one | Proposed | LEXTER-DRAFT-style-freeing |
 | [LEXTER-DRAFT-style-freeing-D5](Plan.StyleFreeing.md#lexter-draft-style-freeing-d5--the-tool-gains-a-workload-of-24-bit-colour-that-fills-the-table) | Decision | The tool gains a workload of 24-bit colour that fills the table | Proposed | LEXTER-DRAFT-style-freeing |
+| [LEXTER-DRAFT-style-freeing-log-D1](Log.StyleFreeing.md#lexter-draft-style-freeing-log-d1--pictures-that-scroll-are-measured-beside-pictures-drawn-in-place) | Decision | Pictures that scroll are measured beside pictures drawn in place | Proposed | LEXTER-DRAFT-style-freeing-log |
+| [LEXTER-DRAFT-style-freeing-log-D2](Log.StyleFreeing.md#lexter-draft-style-freeing-log-d2--a-picture-leaves-the-windows-last-column-empty) | Decision | A picture leaves the window's last column empty | Proposed | LEXTER-DRAFT-style-freeing-log |
+| [LEXTER-DRAFT-style-freeing-log-D3](Log.StyleFreeing.md#lexter-draft-style-freeing-log-d3--a-table-counts-the-styles-it-refuses) | Decision | A table counts the styles it refuses | Proposed | LEXTER-DRAFT-style-freeing-log |
+| [LEXTER-DRAFT-style-freeing-log-D4](Log.StyleFreeing.md#lexter-draft-style-freeing-log-d4--a-sweep-keeps-the-last-four-ids-given-out-by-every-path-that-gives-one) | Decision | A sweep keeps the last four ids given out, by every path that gives one | Proposed | LEXTER-DRAFT-style-freeing-log |
+| [LEXTER-DRAFT-style-freeing-log-D5](Log.StyleFreeing.md#lexter-draft-style-freeing-log-d5--a-freed-id-reads-as-the-default-style-and-is-not-counted) | Decision | A freed id reads as the default style, and is not counted | Proposed | LEXTER-DRAFT-style-freeing-log |
 | [LEXTER-O1](Log.EncodingRanges.md#lexter-o1--where-utf-8-is-decoded-relative-to-cl-vt) | Open question | Where UTF-8 is decoded relative to cl-vt | — | LEXTER-0009 |
 | [LEXTER-O2](Plan.CompassMigration.md#lexter-o2--which-documents-are-numbered-first) | Open question | Which documents are numbered first | — | LEXTER-0011 |
 | [LEXTER-O3](Plan.CompassMigration.md#lexter-o3--a-compiled-readme) | Open question | A compiled README | — | LEXTER-0011 |

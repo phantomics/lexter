@@ -51,6 +51,9 @@
   (cursor-visible t   :type boolean)
   (cursor-style   :block :type keyword)  ; :block, :underline, :bar
   (cursor-blink   nil :type boolean)
+  ;; A character was written in the last column, and the cursor waits there
+  ;; until the next printed character wraps it (LEXTER-DRAFT-terminal-fixes-1e-D17)
+  (wrap-pending   nil :type boolean)
   ;; --- Scrolling region (VT only) ---
   (scroll-top    0    :type fixnum)
   (scroll-bottom 23   :type fixnum)  ; inclusive
@@ -212,8 +215,25 @@
 (defun cursor-style (screen) (screen-cursor-style screen))
 (defun cursor-blink-p (screen) (screen-cursor-blink screen))
 
+(defun wrap-pending-p (screen)
+  "True when a character written in SCREEN's last column has left its wrap
+   pending: the cursor waits in the last column, and the next printed
+   character wraps first (LEXTER-DRAFT-terminal-fixes-1e-D17)."
+  (screen-wrap-pending screen))
+
+(defun set-wrap-pending (screen pending)
+  "Make the wrap of SCREEN's cursor pending, or cancel it."
+  (setf (screen-wrap-pending screen) (and pending t)))
+
+(defun %cancel-wrap (screen)
+  "Cancel a pending wrap, as every movement of the cursor, erase, insertion,
+   and deletion does in xterm (LEXTER-DRAFT-terminal-fixes-1e-D17)."
+  (setf (screen-wrap-pending screen) nil))
+
 (defun set-cursor-position (screen col row)
-  "Move cursor to (COL, ROW), clamped to screen bounds."
+  "Move cursor to (COL, ROW), clamped to screen bounds, cancelling a pending
+   wrap (LEXTER-DRAFT-terminal-fixes-1e-D17)."
+  (%cancel-wrap screen)
   (let ((old-row (screen-cursor-row screen)))
     (setf (screen-cursor-col screen) (max 0 (min col (1- (screen-cols screen))))
           (screen-cursor-row screen) (max 0 (min row (1- (screen-rows screen)))))
@@ -387,10 +407,14 @@
 
 (defun join-character (screen codepoint)
   "Join CODEPOINT, a character of width 0, to the cell of the character before
-   the cursor: on its row, or at the end of the row before when autowrap
-   carried the text on (LEXTER-D119). A character with none before it is
+   the cursor: on its row, in the cursor's own cell while a wrap is pending
+   (LEXTER-DRAFT-terminal-fixes-1e-D17), or at the end of the row before when
+   autowrap carried the text on (LEXTER-D119). A character with none before it is
    dropped. Only the cell's first codepoint is drawn (LEXTER-O63)."
-  (let ((col (1- (screen-cursor-col screen)))
+  (let ((col (if (screen-wrap-pending screen)
+                 ;; The character before the cursor is in its cell
+                 (screen-cursor-col screen)
+                 (1- (screen-cursor-col screen))))
         (row (screen-cursor-row screen)))
     (when (and (< col 0) (plusp row) (row-soft-wrap-p screen (1- row)))
       (setf row (1- row)
@@ -464,6 +488,7 @@
    MODE 1: start of screen to cursor
    MODE 2: entire screen
    MODE 3: entire screen + scrollback"
+  (%cancel-wrap screen)
   (let ((cols (screen-cols screen))
         (rows (screen-rows screen))
         (cc (screen-cursor-col screen))
@@ -488,6 +513,7 @@
    MODE 0: cursor to end of line
    MODE 1: start of line to cursor
    MODE 2: entire line"
+  (%cancel-wrap screen)
   (let ((cols (screen-cols screen))
         (row (screen-cursor-row screen))
         (cc (screen-cursor-col screen)))
@@ -498,6 +524,7 @@
 
 (defun erase-chars (screen n)
   "Erase N characters starting at cursor (replace with blanks)."
+  (%cancel-wrap screen)
   (let ((cc (screen-cursor-col screen)))
     (%erase-range screen (screen-cursor-row screen) cc (+ cc n))))
 
@@ -515,6 +542,7 @@
 
 (defun insert-chars (screen n)
   "Insert N blank characters at cursor, shifting rest of line right."
+  (%cancel-wrap screen)
   (let* ((row (screen-cursor-row screen))
          (col (screen-cursor-col screen))
          (cols (screen-cols screen))
@@ -536,6 +564,7 @@
 (defun delete-chars (screen n)
   "Delete N characters at cursor, shifting rest of line left. The blanks
    shifted in at the row's end leave it unwrapped."
+  (%cancel-wrap screen)
   (let* ((row (screen-cursor-row screen))
          (col (screen-cursor-col screen))
          (cols (screen-cols screen))
@@ -577,6 +606,7 @@
 
 (defun insert-lines (screen n)
   "Insert N blank lines at cursor row, scrolling lines down within scroll region."
+  (%cancel-wrap screen)
   (let ((top (screen-cursor-row screen))
         (bottom (screen-scroll-bottom screen)))
     (loop :for row :from bottom :downto (+ top n)
@@ -586,6 +616,7 @@
 
 (defun delete-lines (screen n)
   "Delete N lines at cursor row, scrolling lines up within scroll region."
+  (%cancel-wrap screen)
   (let ((top (screen-cursor-row screen))
         (bottom (screen-scroll-bottom screen)))
     (loop :for row :from top :to (- bottom n)
@@ -631,6 +662,7 @@
    cursor moves down, stopping on the screen's last row. Every path that moves
    to the next line, autowrap included, goes through here, so that the
    region's rule has one home (LEXTER-D69)."
+  (%cancel-wrap screen)
   (let ((row (screen-cursor-row screen)))
     (cond ((= row (screen-scroll-bottom screen))
            (scroll-up screen))
@@ -641,6 +673,7 @@
   "Move the cursor up one row, keeping its column, as a reverse index does: on
    the scrolling region's top margin the region scrolls down; elsewhere the
    cursor moves up, stopping on the screen's first row (LEXTER-D69)."
+  (%cancel-wrap screen)
   (let ((row (screen-cursor-row screen)))
     (cond ((= row (screen-scroll-top screen))
            (scroll-down screen))
@@ -726,6 +759,7 @@
 
 (defun resize-screen (screen new-cols new-rows)
   "Resize the screen. Preserves content where possible."
+  (%cancel-wrap screen)
   (let* ((old-cols (screen-cols screen))
          (old-rows (screen-rows screen))
          (old-text (screen-text screen))

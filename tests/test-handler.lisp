@@ -114,6 +114,80 @@ inside it (LEXTER-D69)."
     (is (= #x41 (screen-char *screen* 4 3)))
     (is (= 0 (screen-char *screen* 0 5)))))
 
+;;; ------------------------------------------------------------
+;;; The last column  (LEXTER-DRAFT-terminal-fixes-1e-D17)
+;;; ------------------------------------------------------------
+
+(def-test a-full-row-ended-by-cr-lf-leaves-no-blank-line ()
+  "LEXTER-DRAFT-terminal-fixes-1e-D17: a character written in the last column
+leaves the cursor there, its wrap pending, so that a row as wide as the screen
+ended by CR and LF is followed by the next row, not a blank one, and is not
+marked wrapped (LEXTER-D119)."
+  (with-clean-terminal (:cols 5 :rows 3)
+    (feed "ABCDE")
+    (is (= 4 (lexter/model:cursor-col *screen*)))
+    (is (= 0 (lexter/model:cursor-row *screen*)))
+    (feed 13 10 "F")
+    (is (= #x46 (screen-char *screen* 0 1)))
+    (is-false (lexter/model:row-soft-wrap-p *screen* 0))))
+
+(def-test writing-the-bottom-right-cell-does-not-scroll ()
+  "LEXTER-DRAFT-terminal-fixes-1e-D17: writing the last cell of the bottom row
+leaves the screen where it is, since the wrap waits for the next character;
+a CR and LF after it then scroll once."
+  (with-clean-terminal (:cols 3 :rows 2)
+    (feed "A" (csi "2;1H") "XYZ")
+    (is (= #x41 (screen-char *screen* 0 0)))
+    (is (= #x5A (screen-char *screen* 2 1)))
+    (is (= 0 (lexter/model:scrollback-lines *screen*)))
+    (feed 13 10)
+    (is (= 1 (lexter/model:scrollback-lines *screen*)))
+    (is (= #x58 (screen-char *screen* 0 0)))))
+
+(def-test the-next-character-wraps-from-the-last-column ()
+  "LEXTER-DRAFT-terminal-fixes-1e-D17: the character after one written in the
+last column wraps first, to the next row's first column, and marks the row
+wrapped (LEXTER-D119); a double-width character that ends in the last column
+leaves its wrap pending as a narrow one does."
+  (with-clean-terminal (:cols 4 :rows 3)
+    (feed "ABCD" "E")
+    (is (= #x45 (screen-char *screen* 0 1)))
+    (is-true (lexter/model:row-soft-wrap-p *screen* 0))
+    (feed (csi "3;1H") "AB" (string (code-char #x4E00)))
+    (is (= 3 (lexter/model:cursor-col *screen*)))
+    (is (= 2 (lexter/model:cursor-row *screen*)))))
+
+(def-test moving-the-cursor-cancels-a-pending-wrap ()
+  "LEXTER-DRAFT-terminal-fixes-1e-D17: a backspace, a cursor movement, or a
+line feed cancels the wrap pending after the last column, as in xterm, so
+that the next character is written where the cursor stands."
+  (with-clean-terminal (:cols 3 :rows 4)
+    (feed "ABC" 8 "x")
+    (is (= #x78 (screen-char *screen* 1 0)))
+    (feed (csi "2;1H") "DEF" (csi "D") "y")
+    (is (= #x79 (screen-char *screen* 1 1)))
+    (feed (csi "3;1H") "GHI" 10 "z")
+    (is (= #x7A (screen-char *screen* 2 3)))
+    (is (= 0 (screen-char *screen* 0 3)))))
+
+(def-test an-erase-cancels-a-pending-wrap ()
+  "LEXTER-DRAFT-terminal-fixes-1e-D17: an erase in the line cancels the wrap
+pending after the last column, as in xterm, so that the next character is
+written in the last column again."
+  (with-clean-terminal (:cols 3 :rows 3)
+    (feed "ABC" (csi "K") "Z")
+    (is (= #x5A (screen-char *screen* 2 0)))
+    (is (= 0 (screen-char *screen* 0 1)))))
+
+(def-test saving-the-cursor-keeps-a-pending-wrap ()
+  "LEXTER-DRAFT-terminal-fixes-1e-D17: DECSC saves a wrap pending after the
+last column and DECRC restores it, as xterm keeps it with the saved cursor,
+so that the character after the restore wraps."
+  (with-clean-terminal (:cols 3 :rows 3)
+    (feed "ABC" #x1B "7" (csi "3;1H") "Q" #x1B "8" "D")
+    (is (= #x44 (screen-char *screen* 0 1)))
+    (is (= #x43 (screen-char *screen* 2 0)))))
+
 (def-test line-feed-below-the-region-does-not-scroll-it ()
   "LEXTER-O33: a line feed on the screen's last row, below the scrolling
 region, leaves the region as it is, since the region scrolls only from its

@@ -62,6 +62,9 @@
   (saved-col       0  :type fixnum)
   (saved-row       0  :type fixnum)
   (saved-style     (make-style) :type style)
+  ;; Whether a wrap was pending, which xterm saves with the cursor
+  ;; (LEXTER-DRAFT-terminal-fixes-1e-D17)
+  (saved-wrap      nil :type boolean)
   ;; Alternate screen buffer (DEC private modes 47 / 1047 / 1048 / 1049).
   ;; SCREEN is always the *active* buffer (all write ops use it). PRIMARY-SCREEN
   ;; holds the normal buffer while the alternate is active; ALT-SCREEN is the
@@ -76,6 +79,7 @@
   (alt-saved-col   0  :type fixnum)
   (alt-saved-row   0  :type fixnum)
   (alt-saved-style (make-style) :type style)
+  (alt-saved-wrap  nil :type boolean)
   ;; Autowrap mode
   (autowrap        t   :type boolean)
   ;; The cursor style and blinking the terminal is configured with, which
@@ -266,6 +270,13 @@
       (return-from %print-codepoint))
     (when (and (= width 2) (< (screen-cols screen) 2))
       (setf width 1))
+    ;; A character written in the last column left its wrap pending: the next
+    ;; one wraps first, with autowrap, or is written over it without
+    ;; (LEXTER-DRAFT-terminal-fixes-1e-D17)
+    (when (wrap-pending-p screen)
+      (set-wrap-pending screen nil)
+      (when (vt-handler-autowrap handler)
+        (%wrap-to-next-line handler :soft t)))
     ;; A pair cannot begin in the last column: blank it and wrap first, or,
     ;; without autowrap, write the pair in the last two columns.
     (when (and (= width 2) (= (cursor-col screen) (1- (screen-cols screen))))
@@ -279,8 +290,10 @@
 (defun %write-printed-char (handler codepoint width)
   "Write CODEPOINT, of WIDTH 1 or 2, at the cursor in the current style, where
    it has room, and advance the cursor by WIDTH. A character that reaches the
-   last column wraps the row when autowrap is on, and otherwise leaves it
-   unwrapped (LEXTER-D119)."
+   last column leaves the cursor there, its wrap pending until the next
+   printed character, as in xterm (LEXTER-DRAFT-terminal-fixes-1e-D17); the
+   row is marked wrapped when that character wraps it, and unwrapped when
+   autowrap is off (LEXTER-D119)."
   (let* ((screen (vt-handler-screen handler))
          (cols (screen-cols screen))
          (col (cursor-col screen))
@@ -294,12 +307,12 @@
       (cond
         ((< new-col cols)
          (set-cursor-position screen new-col row))
-        ((vt-handler-autowrap handler)
-         (%wrap-to-next-line handler :soft t))
         (t
-         ;; Stay at right edge
-         (set-row-soft-wrap screen row nil)
-         (set-cursor-position screen (1- cols) row))))))
+         ;; Stay at the right edge, the wrap pending
+         (unless (vt-handler-autowrap handler)
+           (set-row-soft-wrap screen row nil))
+         (set-cursor-position screen (1- cols) row)
+         (set-wrap-pending screen t))))))
 
 (defun %utf8-step (byte needed codepoint)
   "Take BYTE into a UTF-8 decoder whose state is NEEDED, the continuation
@@ -656,7 +669,8 @@
   (let ((screen (vt-handler-screen handler)))
     (setf (vt-handler-alt-saved-col   handler) (cursor-col screen)
           (vt-handler-alt-saved-row   handler) (cursor-row screen)
-          (vt-handler-alt-saved-style handler) (vt-handler-current-style handler))))
+          (vt-handler-alt-saved-style handler) (vt-handler-current-style handler)
+          (vt-handler-alt-saved-wrap  handler) (wrap-pending-p screen))))
 
 (defun %restore-alt-cursor (handler)
   "Restore the cursor and SGR state saved by %SAVE-ALT-CURSOR onto the (now
@@ -665,7 +679,8 @@
     (%set-current-style handler (vt-handler-alt-saved-style handler))
     (set-cursor-position screen
                          (min (vt-handler-alt-saved-col handler) (1- (screen-cols screen)))
-                         (min (vt-handler-alt-saved-row handler) (1- (screen-rows screen))))))
+                         (min (vt-handler-alt-saved-row handler) (1- (screen-rows screen))))
+    (set-wrap-pending screen (vt-handler-alt-saved-wrap handler))))
 
 (defun %ensure-alt-screen (handler)
   "Lazily create the persistent alternate buffer, matching the primary's
@@ -895,11 +910,13 @@
          (#x37 ; ESC 7 - DECSC (Save Cursor)
           (setf (vt-handler-saved-col handler) (cursor-col screen)
                 (vt-handler-saved-row handler) (cursor-row screen)
-                (vt-handler-saved-style handler) (vt-handler-current-style handler)))
+                (vt-handler-saved-style handler) (vt-handler-current-style handler)
+                (vt-handler-saved-wrap handler) (wrap-pending-p screen)))
          (#x38 ; ESC 8 - DECRC (Restore Cursor)
           (set-cursor-position screen
                                (vt-handler-saved-col handler)
                                (vt-handler-saved-row handler))
+          (set-wrap-pending screen (vt-handler-saved-wrap handler))
           (%set-current-style handler (vt-handler-saved-style handler)))
          (#x44 ; ESC D - IND (Index, line feed)
           (line-feed screen))

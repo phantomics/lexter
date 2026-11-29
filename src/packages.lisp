@@ -484,6 +484,8 @@
            #:cursor-style
            #:cursor-blink-p
            #:set-cursor-position
+           #:wrap-pending-p
+           #:set-wrap-pending
            #:set-cursor-style
            #:set-cursor-blink
            #:add-screen-cursor

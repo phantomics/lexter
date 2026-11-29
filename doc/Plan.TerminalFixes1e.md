@@ -12,7 +12,7 @@ approved-by:   Andrew Sengul
 reviewed:      2026-11-05
 provenance:
   assistant:   opencode
-  session:     "Terminal fixes plan (2026-11-02); the headless flag (2026-11-17); the protocol tests' loopback peer (2026-11-19); LEXTER-D72's progress after Phase 3 of the cell-model revision (2026-11-21)"
+  session:     "Terminal fixes plan (2026-11-02); the headless flag (2026-11-17); the protocol tests' loopback peer (2026-11-19); LEXTER-D72's progress after Phase 3 of the cell-model revision (2026-11-21); the cursor in the last column (2026-11-29)"
 relates-to:
   - LEXTER-0014
   - LEXTER-DRAFT-data-structures-1e
@@ -41,6 +41,7 @@ decisions:
   - LEXTER-D79
   - LEXTER-D80
   - LEXTER-D141
+  - LEXTER-DRAFT-terminal-fixes-1e-D17
 open-questions:
   - LEXTER-O41
   - LEXTER-O42
@@ -52,6 +53,9 @@ cites:
     external: true
   - title:    "TN3270 Enhancements"
     locator:  "RFC 2355, section 4 (Command Meanings) and section 7.1 (DEVICE-TYPE Negotiation)"
+    external: true
+  - title:    "xterm source"
+    locator:  "github.com/ThomasDickey/xterm-snapshots, charproc.c: the do_wrap flag set when text reaches the right margin and taken by the next character; cursor.c: ResetWrap in CursorSet, CursorBack, CursorForward, CursorDown, CursorUp, and CarriageReturn, and the flag saved with the cursor; util.c: ResetWrap in the erases, insertions, and deletions"
     external: true
   - title:    "Telnet Protocol Specification"
     locator:  "RFC 854, the rules for preventing option negotiation loops"
@@ -514,6 +518,35 @@ a real TN3270E server replaces the scripted peer's side when one is made.
   had it. Not chosen: it would test the client's string writer rather than
   what the pane sends.
 
+### LEXTER-DRAFT-terminal-fixes-1e-D17 — The cursor waits in the last column until the next printed character
+
+**Status:** Proposed
+
+**Context:** A character written in the last column moved the cursor at once
+to the next row (`src/vt-handler.lisp:%write-printed-char@43bc877`). xterm,
+like the VT100, leaves the cursor in the last column and marks its wrap
+pending; the next printed character wraps first, and a cursor movement, a
+carriage return, a line feed, an erase, an insertion, or a deletion cancels
+the wrap (*xterm source*). So a program that ends a line as wide as the
+screen with CR and LF got a blank line after it in Lexter, and writing the
+bottom right cell scrolled the screen, which a full-screen program that
+paints that cell does not expect. The fault was found measuring the plan of
+freeing unused styles (LEXTER-DRAFT-style-freeing-log-D2).
+
+**Decision:** As xterm does: a character that reaches the last column leaves
+the cursor there, its wrap pending, with autowrap on or off. The next printed
+character, with autowrap on, wraps first, and marks the row wrapped
+(LEXTER-D119); with autowrap off, it is written in the last column. Every
+movement of the cursor cancels the wrap, line feed and reverse index
+included, even where they scroll, as do the erases, insertions, deletions,
+and a resize; DECSC saves it with the cursor and DECRC restores it, as the
+cursor saved for the alternate screen keeps it. A character of width 0 joins
+the character in the cursor's cell while the wrap is pending.
+
+**Alternatives:**
+- Keeping the immediate wrap and having programs avoid the last column. Not
+  chosen: programs written for xterm and the VT100 rely on the pending wrap.
+
 ## The Consolidated Stack
 
 After LEXTER-D67, one compositor serves both uses. The
@@ -639,7 +672,9 @@ Table: Prior systems and what this plan draws from each.
    step. A Log records it.
 3. **The VT handler (LEXTER-D68, LEXTER-D69, LEXTER-D70, LEXTER-D78,
    LEXTER-D79).** Host input at the boundary, autowrap through line feed,
-   readers through the handler, one home for modes, and the keystroke encoder.
+   readers through the handler, one home for modes, and the keystroke encoder;
+   and, found later, the cursor's pending wrap in the last column
+   (LEXTER-DRAFT-terminal-fixes-1e-D17).
 4. **Panes and the compositor (LEXTER-D71, LEXTER-D75, LEXTER-D77).** The
    workspace-switch repaint, which the cell plan's Phase 3 waits for; backend
    sizing; and the globals, after LEXTER-O42 is settled.

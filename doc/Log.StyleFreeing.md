@@ -142,38 +142,45 @@ the ids freed. A sweep's time is taken by the frame statistics' clock, `now-ns`.
 
 ## Implementation
 
-Code references are given without revisions until the code is committed,
-when they are pinned to the commit that holds it.
-
 ### Phase 0: the workloads, `tools/bench-frames.lisp`
 
-`picture-file` generates W8's and W9's files, kept in `tools/bench-cache/`;
-`%terminal-for` and `%prepare-feeder` cat them as W4 and W5 are catted; and
-`style-measures`, called by `run-workload`, gives the measures of
-LEXTER-DRAFT-style-freeing-log-D3, which `print-run` prints.
-`src/styles.lisp` gains the count of refusals.
+`tools/bench-frames.lisp:picture-file@43bc877` generates W8's and W9's files,
+kept in `tools/bench-cache/`; `tools/bench-frames.lisp:%terminal-for@43bc877`
+and `tools/bench-frames.lisp:%prepare-feeder@43bc877` cat them as W4 and W5 are
+catted; and `tools/bench-frames.lisp:style-measures@43bc877`, called by
+`tools/bench-frames.lisp:run-workload@43bc877`, gives the measures of
+LEXTER-DRAFT-style-freeing-log-D3, which
+`tools/bench-frames.lisp:print-run@43bc877` prints. `src/styles.lisp` gains the
+count of refusals.
 
 ### Phase 1: the sweep
 
 - **`src/styles.lisp`:** the table's `limit`, `free`, `screens`, `sweeps`,
-  `freed`, `sweep-times`, `sweep-wait`, and `kept`; `make-style-table` with
-  `:limit` (LEXTER-DRAFT-style-freeing-D4); `register-style-screen`
-  (LEXTER-DRAFT-style-freeing-D2); `keep-style-id`
-  (LEXTER-DRAFT-style-freeing-log-D4); `%new-style-id`, which takes a freed
-  id, a new one below the limit, or one a sweep frees when the rule of
-  LEXTER-DRAFT-style-freeing-O1 lets it run; `intern-style`, which gives
-  style 0 when none is free (LEXTER-DRAFT-style-freeing-O2); `sweep-styles`
-  (LEXTER-DRAFT-style-freeing-D1); and `table-style`, `erased-style`, and
-  `style-table-count` as LEXTER-DRAFT-style-freeing-log-D5 and
-  LEXTER-DRAFT-style-freeing-log-D4 have them.
-- **`src/model.lisp`:** `make-screen` registers the screen with its table;
-  `mark-screen-styles` marks the styles a screen's text cells and history
-  rows name.
+  `freed`, `sweep-times`, `sweep-wait`, and `kept`, in
+  `src/styles.lisp:style-table@43bc877`; `src/styles.lisp:make-style-table@43bc877`
+  with `:limit` (LEXTER-DRAFT-style-freeing-D4);
+  `src/styles.lisp:register-style-screen@43bc877`
+  (LEXTER-DRAFT-style-freeing-D2); `src/styles.lisp:keep-style-id@43bc877`
+  (LEXTER-DRAFT-style-freeing-log-D4); `src/styles.lisp:%new-style-id@43bc877`,
+  which takes a freed id, a new one below the limit, or one a sweep frees
+  when the rule of LEXTER-DRAFT-style-freeing-O1 lets it run;
+  `src/styles.lisp:intern-style@43bc877`, which gives style 0 when none is free
+  (LEXTER-DRAFT-style-freeing-O2); `src/styles.lisp:sweep-styles@43bc877`
+  (LEXTER-DRAFT-style-freeing-D1); and `src/styles.lisp:table-style@43bc877`,
+  `src/styles.lisp:erased-style@43bc877`, and
+  `src/styles.lisp:style-table-count@43bc877` as
+  LEXTER-DRAFT-style-freeing-log-D5 and LEXTER-DRAFT-style-freeing-log-D4
+  have them.
+- **`src/model.lisp`:** `src/model.lisp:make-screen@43bc877` registers the screen
+  with its table, by `src/model.lisp:%register-screen@43bc877`;
+  `src/model.lisp:mark-screen-styles@43bc877` marks the styles a screen's text
+  cells and history rows name.
 - **`src/vt-handler.lisp`:** the handler's `current-style-sweeps`, and
-  `%current-style-id`, which interns its style again after a sweep
-  (LEXTER-DRAFT-style-freeing-D3).
-- **`src/tn3270/screen.lisp`:** the screen's `style-sweeps`, and `%style-id`,
-  which clears its cache of ids after a sweep.
+  `src/vt-handler.lisp:%current-style-id@43bc877`, which interns its style again
+  after a sweep (LEXTER-DRAFT-style-freeing-D3).
+- **`src/tn3270/screen.lisp`:** the screen's `style-sweeps`, and
+  `src/tn3270/screen.lisp:%style-id@43bc877`, which clears its cache of ids after
+  a sweep.
 - **`src/packages.lisp`:** the exports.
 
 A sweep runs only when a table is full and a new style is asked for; no
@@ -260,7 +267,7 @@ What the measurement shows, against the plan's goals:
 
 ## Files
 
-Table: Files added or changed by this work.
+Table: Files added or changed by this work, in commit `43bc877`.
 
 | File | Action | Description |
 |---|---|---|
@@ -283,9 +290,11 @@ Table: Files added or changed by this work.
   column, where xterm waits for the next printed character, so that a line
   as wide as the window ended by CR and LF leaves a blank line, and writing
   the bottom right cell scrolls the screen. Where it is recorded and
-  repaired is the steward's to decide.
+  repaired is the steward's to decide. Done: repaired as
+  LEXTER-DRAFT-terminal-fixes-1e-D17 of the terminal-fixes plan, and
+  recorded in an update of [LEXTER-0033](Log.HandlerFixes.md).
 - **A sweep that frees most of the table,** 5.1 to 5.6 ms against Goal 4's
   5: the index could be rebuilt from the styles kept, rather than each freed
   style taken out of it, when most are freed.
 - **Code references** to the code this work changes, pinned to the commit
-  that holds it.
+  that holds it. Done: pinned to `43bc877`.

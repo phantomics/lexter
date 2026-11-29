@@ -12,7 +12,7 @@ approved-by:   Andrew Sengul
 reviewed:      2026-11-26
 provenance:
   assistant:   opencode
-  session:     "Step 0 before Phase 3: the handler's terminal fixes (2026-11-20)"
+  session:     "Step 0 before Phase 3: the handler's terminal fixes (2026-11-20); the cursor in the last column (2026-11-29)"
 relates-to:
   - LEXTER-0015
   - LEXTER-0017
@@ -21,6 +21,9 @@ relates-to:
   - LEXTER-0016
   - CLVT-0001
 cites:
+  - title:    "xterm source"
+    locator:  "github.com/ThomasDickey/xterm-snapshots, charproc.c: the do_wrap flag set when text reaches the right margin and taken by the next character; cursor.c: ResetWrap in CursorSet, CursorBack, CursorForward, CursorDown, CursorUp, and CarriageReturn, xtermIndex and RevIndex moving by CursorDown and CursorUp even where they scroll, and the flag saved with the cursor; util.c: ResetWrap in the erases, insertions, and deletions"
+    external: true
   - title:    "XTerm Control Sequences"
     locator:  "Moy, Gildea, Dickey; https://invisible-island.net/xterm/ctlseqs/ctlseqs.txt, updated for patch #411 (2026-08-23): SGR's indexed and direct colour, ED, EL, TBC, DECSTBM, and Operating System Commands"
     external: true
@@ -350,3 +353,121 @@ Table: Files changed by the OSC update.
   machine that built cl-vt during the change may need the same.
 - **Code references.** Done: the update's references are pinned to
   `158933b`, the commit that holds it.
+
+## Update 2026-11-29 — The cursor in the last column
+
+This update records LEXTER-DRAFT-terminal-fixes-1e-D17 of the terminal-fixes
+plan ([LEXTER-0015](Plan.TerminalFixes1e.md)): a character written in the
+last column leaves the cursor there, its wrap pending until the next printed
+character, as in xterm. The fault was found by the workloads of pictures of
+the plan for freeing unused styles (LEXTER-DRAFT-style-freeing-log-D2).
+
+### Problem
+
+`%write-printed-char` moved the cursor to the next row as soon as a
+character was written in the last column, with autowrap on
+(`src/vt-handler.lisp:%write-printed-char@43bc877`). Two things followed:
+
+- **A blank line after a full row.** A line as wide as the screen, ended by
+  CR and LF, as `printf` and most programs end a line, went on to the row
+  after next: the wrap had already moved the cursor down, and the line feed
+  moved it again. In a terminal of 10 columns, ten characters and CR LF put
+  the next character on row 2.
+- **A scroll at the bottom right cell.** Writing the last cell of the bottom
+  row scrolled the screen, where xterm and the VT100 keep the cursor in that
+  cell until another character comes; a full-screen program that paints the
+  last cell lost its top row.
+
+### Design Decisions
+
+The decision is the plan's, LEXTER-DRAFT-terminal-fixes-1e-D17, which follows
+xterm's source (*xterm source*) for what sets, takes, and cancels the
+pending wrap:
+
+- **Set** when text reaches the right margin, with autowrap on or off.
+- **Taken** by the next printed character: with autowrap on, it wraps to the
+  next row's first column, through the path that line feed and autowrap share
+  (LEXTER-D69), and marks the row it leaves wrapped (LEXTER-D119); with
+  autowrap off, it is written in the last column.
+- **Cancelled** by every movement of the cursor, a carriage return,
+  backspace, tab, and cursor positioning among them; by line feed and
+  reverse index, even where they scroll, since xterm's index moves the
+  cursor by its cursor-down, which cancels the wrap, before it scrolls; by
+  the erases, insertions, and deletions of characters and lines; and by a
+  resize. A scroll by SU or SD keeps it, as xterm's scroll does.
+- **Saved** with the cursor by DECSC and restored by DECRC, and kept with
+  the cursor that switching to the alternate screen saves.
+- **A character of width 0** joins the character in the cursor's own cell
+  while the wrap is pending, since that is the character it follows.
+
+### Implementation
+
+Code references are given without revisions until the code is committed,
+when they are pinned to the commit that holds it.
+
+- **`src/model.lisp`:** the screen's `wrap-pending`; `wrap-pending-p`,
+  `set-wrap-pending`, and `%cancel-wrap`; `set-cursor-position`, which
+  cancels the wrap, so that every movement of the cursor does;
+  `line-feed`, `reverse-line-feed`, `erase-in-display`, `erase-in-line`,
+  `erase-chars`, `insert-chars`, `delete-chars`, `insert-lines`,
+  `delete-lines`, and `resize-screen`, which cancel it; and
+  `join-character`, which takes the cursor's cell while it is pending.
+- **`src/vt-handler.lisp`:** `%write-printed-char`, which leaves the cursor
+  in the last column with the wrap pending; `%print-codepoint`, which takes
+  a pending wrap before it writes; and the saved cursor's `saved-wrap` and
+  `alt-saved-wrap`, kept by DECSC, DECRC, `%save-alt-cursor`, and
+  `%restore-alt-cursor`.
+- **`src/packages.lisp`:** the exports.
+
+### Tests
+
+Six tests in `tests/test-handler.lisp`, under a heading of their own: a row
+as wide as the screen ended by CR and LF followed by the next row and not
+marked wrapped; the bottom right cell written without a scroll, and CR and LF
+after it scrolling once; the next character wrapping from the last column and
+marking the row wrapped, and a double-width character ending in the last
+column leaving its wrap pending; a backspace, a cursor movement, and a line
+feed cancelling the wrap; an erase cancelling it; and DECSC and DECRC keeping
+it. The first five failed before the repair; the sixth passed by chance, the
+immediate wrap having left the saved cursor on the next row, and guards the
+restore. The tests of autowrap, soft wraps, and characters of width 0 already
+in the suite pass unchanged.
+
+### Faults injected
+
+- Nothing cancelling the wrap: four of the new tests fail.
+- DECRC not restoring it: the test of the saved cursor fails.
+- A character of width 0 joining the cell before the cursor: the test of
+  joining across a soft wrap fails.
+- The immediate wrap restored: five of the new tests fail.
+
+### Verification
+
+- **The suite.** `(lexter-tests:run-all-tests :skip-slow t)` runs 1303
+  checks: 1297 pass and 6 fail, the reproduction tests of LEXTER-O25 and
+  LEXTER-O34, as before; `pty-slow`'s two failures are those of LEXTER-O35.
+- **The fixtures.** `tools/check-fixtures.lisp` matches every fixture on the
+  GPU and the CPU renderer, on the NVIDIA driver and the pinned llvmpipe: no
+  fixture writes in the last column.
+- **The other test systems.** `lexter/mouse-tests` passes, 32 checks;
+  `lexter/origin-tests` gives its same 23 passes and 28 failures.
+
+### Files
+
+Table: Files changed by this update.
+
+| File | Action | Description |
+|---|---|---|
+| `src/model.lisp` | Modified | The screen's pending wrap, cancelled by movements, erases, insertions, and deletions |
+| `src/vt-handler.lisp` | Modified | The wrap left pending in the last column, taken by the next character, and saved with the cursor |
+| `src/packages.lisp` | Modified | Exports |
+| `tests/test-handler.lisp` | Modified | Six tests of the last column |
+
+### Outstanding Work
+
+- **The pictures of W8 and W9** in `tools/bench-frames.lisp` are one column
+  narrower than the window, to avoid this fault
+  (LEXTER-DRAFT-style-freeing-log-D2); they may be widened, at the cost of
+  measurements that no longer compare with the plan's.
+- **Code references** to the code this update changes, pinned to the commit
+  that holds it.

@@ -90,12 +90,12 @@
            #:read-glyph-word*
            #:patch-record-common
            #:record-format
-           ;; The inline-colour format (LEXTER-D82)
+           ;; The inline-color format (LEXTER-D82)
            #:write-inline-record
            #:patch-inline-record
            #:read-inline-record
            #:read-inline-record*
-           #:inline-colours-of
+           #:inline-colors-of
            #:glyph-format-p
            #:format-glyph-words
            #:copy-records
@@ -197,7 +197,7 @@
                 #:write-plain-record #:patch-plain-record #:read-record-common
                 #:patch-record-common #:copy-records
                 #:record-glyph #:record-ink-slot #:record-selector
-                #:write-inline-record #:patch-inline-record #:inline-colours-of
+                #:write-inline-record #:patch-inline-record #:inline-colors-of
                 #:record-format #:+inline-glyph-words+
                 #:write-text-cell #:read-text-cell)
   (:import-from #:lexter/grid
@@ -224,7 +224,7 @@
                 #:copy-record-to-overlay #:make-record-array #:copy-records
                 #:write-plain-record #:read-record-common #:patch-record-common
                 #:record-format #:record-topmost-layer #:record-ink-slot
-                #:write-inline-record #:inline-colours-of)
+                #:write-inline-record #:inline-colors-of)
   (:import-from #:lexter/grid
                 #:display-grid-cols #:display-grid-records
                 #:cell-index #:continuation-p #:wide-left-p)
@@ -243,7 +243,7 @@
            #:add-block-cursor
            #:cursor-glyph
            #:add-glyph-cursor
-           #:cursor-colour
+           #:cursor-color
            #:add-cursor
            #:cursor-phase-on-p
            #:cursor-phase-change-in
@@ -449,7 +449,7 @@
            #:copy-style
            #:style-foreground
            #:style-background
-           #:style-underline-colour
+           #:style-underline-color
            #:style-bold
            #:style-underline
            #:style-line-style
@@ -583,7 +583,7 @@
                 #:make-swatch-store #:swatch-store-display-table #:intern-swatch)
   (:export #:run-demo
            #:run-cjk-demo
-           ;; 24-bit colour drawn inline (LEXTER-D82)
+           ;; 24-bit color drawn inline (LEXTER-D82)
            #:run-color-demo
            #:draw-color-demo
            #:wave-color

@@ -199,7 +199,7 @@
 (defun vt-pane-init-screen (pane atlas &key (encoding :utf8) bold-as-bright)
   "Initialize the screen and VT handler for a vt-pane. Called by subclasses.
    ENCODING is :utf8 (default) or :cp437 (for BBS/DOS compatibility).
-   BOLD-AS-BRIGHT when T draws bold text of palette colours 0-7 in colours
+   BOLD-AS-BRIGHT when T draws bold text of palette colors 0-7 in colors
    8-15 (LEXTER-D125).
    Uses content-width and content-height so chrome panes reserve space for
    scroll bars, headers, and footers.

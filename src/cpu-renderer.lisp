@@ -8,11 +8,11 @@
 ;;;; through the manifests (LEXTER-D130), into a structure that is reused from
 ;;;; cell to cell, and each pixel then follows the procedure of Drawing a
 ;;;; Pixel in the cell-model architecture (LEXTER-0016) for the plain and the
-;;;; inline-colour formats, on integers, selecting one colour without blending
+;;;; inline-color formats, on integers, selecting one color without blending
 ;;;; (LEXTER-D110), as the shader does. A record of another format is drawn
 ;;;; in its background slot (LEXTER-D82). Glyph pixels come from the atlas's
 ;;;; packing, by position (LEXTER-D189); swatches from the swatch store; and
-;;;; colours from a palette store's bytes, laid out as the GPU's
+;;;; colors from a palette store's bytes, laid out as the GPU's
 ;;;; (LEXTER-D195). It is the test rig's reference made into a renderer
 ;;;; (LEXTER-D191).
 
@@ -59,7 +59,7 @@
 (defstruct (cell (:constructor make-cell ()))
   "A record decoded for drawing, reused from cell to cell, so that decoding
    allocates nothing."
-  ;; Whether the record is of the inline-colour format, whose colours it
+  ;; Whether the record is of the inline-color format, whose colors it
   ;; holds itself (LEXTER-D82)
   (inline nil :type boolean)
   (count 0 :type (integer 0 #.+glyph-words+))
@@ -68,10 +68,10 @@
   (magnified 0 :type bit)
   (background 0 :type (integer 0 3))
   (palette-slot 0 :type (unsigned-byte 8))
-  ;; The palette indices of the swatch's four slots, and the colours they
+  ;; The palette indices of the swatch's four slots, and the colors they
   ;; take, red, green, and blue of each in turn, when the cell is drawn
   (swatch (make-array 4 :element-type '(unsigned-byte 8)) :type (simple-array (unsigned-byte 8) (4)))
-  (colours (make-array 12 :element-type '(unsigned-byte 8))
+  (colors (make-array 12 :element-type '(unsigned-byte 8))
            :type (simple-array (unsigned-byte 8) (12)))
   ;; Each glyph word: whether it is a mask, its selector, its ink slot or its
   ;; operation and reach, and its glyph's pixels, stride, and offset
@@ -95,25 +95,25 @@
 (defun decode-cell (cell records index atlas store)
   "Decode record INDEX of RECORDS into CELL for drawing, reading it unchecked
    through the manifests (LEXTER-D130): its flags and slots, the palette
-   indices of its swatch in STORE, or, in the inline-colour format, its
-   slots' own colours (LEXTER-D82), and each glyph word in use, with the
+   indices of its swatch in STORE, or, in the inline-color format, its
+   slots' own colors (LEXTER-D82), and each glyph word in use, with the
    pixels of its glyph in ATLAS (LEXTER-D189). Returns CELL."
   (let* ((format (lexter/manifests:read-record-common* records index :format))
          (glyphs (lexter/manifests:glyph-format-p format))
-         (inline (eq format :inline-colours)))
+         (inline (eq format :inline-colors)))
     (setf (cell-inline cell) inline)
     (multiple-value-bind (swatch palette-slot background)
         (lexter/manifests:read-record-common* records index :swatch :palette-slot :background-slot)
       (setf (cell-palette-slot cell) palette-slot
             (cell-background cell) background)
       (if inline
-          (let ((colours (cell-colours cell)))
-            (loop :for colour :in (multiple-value-list
-                                   (lexter/manifests:inline-colours-of records index))
+          (let ((colors (cell-colors cell)))
+            (loop :for color :in (multiple-value-list
+                                   (lexter/manifests:inline-colors-of records index))
                   :for k :from 0 :by 3
-                  :do (setf (aref colours k) (ldb (byte 8 16) colour)
-                            (aref colours (+ k 1)) (ldb (byte 8 8) colour)
-                            (aref colours (+ k 2)) (ldb (byte 8 0) colour))))
+                  :do (setf (aref colors k) (ldb (byte 8 16) color)
+                            (aref colors (+ k 1)) (ldb (byte 8 8) color)
+                            (aref colors (+ k 2)) (ldb (byte 8 0) color))))
           (multiple-value-bind (s0 s1 s2 s3) (lexter/swatches:store-swatch store swatch)
             (let ((sw (cell-swatch cell)))
               (setf (aref sw 0) s0 (aref sw 1) s1 (aref sw 2) s2 (aref sw 3) s3)))))
@@ -210,24 +210,24 @@
 ;;; Drawing a grid
 ;;; --------------------------------------------------------------------------
 
-(defun %cell-colours (cell palettes)
-  "Fill CELL's colours from PALETTES, a palette store's bytes: the colour of
+(defun %cell-colors (cell palettes)
+  "Fill CELL's colors from PALETTES, a palette store's bytes: the color of
    each slot of its swatch in its palette slot, or in slot 0 when the store
-   has no such slot; a cell of the inline-colour format has its own, filled
+   has no such slot; a cell of the inline-color format has its own, filled
    when it was decoded (LEXTER-D82)."
   (declare (type cell cell) (type (simple-array (unsigned-byte 8) (*)) palettes))
   (when (cell-inline cell)
-    (return-from %cell-colours nil))
+    (return-from %cell-colors nil))
   (let ((palette-slot (if (< (cell-palette-slot cell) (palette-store-slots palettes))
                           (cell-palette-slot cell)
                           0))
-        (colours (cell-colours cell)))
+        (colors (cell-colors cell)))
     (dotimes (s 4)
       (let ((base (* (+ (* palette-slot lexter/swatches:+palette-entries+)
                         (aref (cell-swatch cell) s))
                      lexter/manifests:+texel-bytes+)))
         (dotimes (k 3)
-          (setf (aref colours (+ (* s 3) k)) (aref palettes (+ base k))))))))
+          (setf (aref colors (+ (* s 3) k)) (aref palettes (+ base k))))))))
 
 (defun %draw-cell (image cell left top cell-w cell-h scale palettes blink-off
                    draws-background clip-top clip-bottom)
@@ -248,16 +248,16 @@
          (row-hi (min (array-dimension image 0) clip-bottom (+ top (* cell-h scale))))
          (col-lo (max 0 left))
          (col-hi (min width (+ left (* cell-w scale))))
-         (colours (cell-colours cell)))
+         (colors (cell-colors cell)))
     (declare (type (unsigned-byte 24) width) (type fixnum row-lo row-hi col-lo col-hi))
     (when (and (< row-lo row-hi) (< col-lo col-hi)
                (or draws-background (plusp (cell-count cell))))
-      (%cell-colours cell palettes)
+      (%cell-colors cell palettes)
       (flet ((fill-rect (slot top bottom left right)
                (declare (type (integer 0 3) slot) (type (unsigned-byte 24) top bottom left right))
-               (let ((r (aref colours (* slot 3)))
-                     (g (aref colours (+ (* slot 3) 1)))
-                     (b (aref colours (+ (* slot 3) 2))))
+               (let ((r (aref colors (* slot 3)))
+                     (g (aref colors (+ (* slot 3) 1)))
+                     (b (aref colors (+ (* slot 3) 2))))
                  (loop :for sy fixnum :from top :below bottom
                        :do (loop :for i fixnum :from (* 3 (+ (* sy width) left))
                                    :below (* 3 (+ (* sy width) right)) :by 3
@@ -285,7 +285,7 @@
   "Draw GRID, its records naming positions of ATLAS, into IMAGE with its first
    cell's top left at X, Y, each atlas pixel SCALE image pixels square, and
    then the instances of OVERLAYS over it, in list order (LEXTER-D93).
-   Swatches are read from STORE, a swatch store, and colours from PALETTES, a
+   Swatches are read from STORE, a swatch store, and colors from PALETTES, a
    palette store's bytes (LEXTER-D195); a palette slot beyond it draws in
    slot 0. BLINK-OFF is the blink phase (LEXTER-D94). ROWS, spans of rows as
    (first-row count), draws those rows alone, and the overlays over them;
@@ -361,7 +361,7 @@
    or into a fresh black image of WIDTH by HEIGHT pixels, by default just
    large enough for every entry (LEXTER-D190, LEXTER-D194). Each is drawn by
    RENDER-GRID with its own atlas, origin, scale, overlays, and spans; every
-   entry reads swatches from STORE and colours from PALETTES, a palette
+   entry reads swatches from STORE and colors from PALETTES, a palette
    store's bytes (LEXTER-D195). BLINK-OFF is the blink phase. Returns the
    image."
   (let ((image (or image

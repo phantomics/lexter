@@ -133,7 +133,7 @@
    origin, each character at its glyph's natural width.
    SWATCH is a global swatch index, from (DISPLAY-SWATCH PANE bg fg), since a
    function pane draws in the display's table
-   (LEXTER-DRAFT-cell-model-revision-D24); by default the default colours."
+   (LEXTER-DRAFT-cell-model-revision-D24); by default the default colors."
   (lexter/surface:put-string (function-pane-ensure-surface pane) col row string
                              :swatch swatch))
 

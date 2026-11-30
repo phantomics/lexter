@@ -5,18 +5,18 @@
 ;;;; Renders two scenes in a single GLFW window:
 ;;;;
 ;;;; Row 0  — simple path: "Hello from lexter!"  white-on-black
-;;;; Row 1  — simple path: a sampling of glyph indices, coloured
+;;;; Row 1  — simple path: a sampling of glyph indices, colored
 ;;;; Row 3  — layered path demonstration (3-layer model: base + 2 overlays):
-;;;;            layer 0: '#' in colour slot 1 (dark-green) on slot 0 (black)
-;;;;            layer 1: 'X' in colour slot 2 (red) with :bg transparent
+;;;;            layer 0: '#' in color slot 1 (dark-green) on slot 0 (black)
+;;;;            layer 1: 'X' in color slot 2 (red) with :bg transparent
 ;;;;                     → red X pixels overlay the green #
 ;;;;
 ;;;; RUN-CJK-DEMO draws double-wide characters, RUN-FONT-DEMO several fonts
 ;;;; drawn on the CPU and shown by a presenter (LEXTER-D192), and
-;;;; RUN-COLOR-DEMO 24-bit colour, animated, drawn inline (LEXTER-D82).
+;;;; RUN-COLOR-DEMO 24-bit color, animated, drawn inline (LEXTER-D82).
 
 ;;; --------------------------------------------------------------------------
-;;; Standard xterm 256-colour palette
+;;; Standard xterm 256-color palette
 ;;; --------------------------------------------------------------------------
 
 ;; The renderer gives palette slot 0 the default palette
@@ -46,7 +46,7 @@
     (fill-cells grid 0 0 cols (display-grid-rows grid))
     ;; Row 0: simple white-on-black text
     (put-string grid 1 0 "Hello from lexter!" :swatch white)
-    ;; Row 1: colour sampler, each letter A-Z on black in palette colour i+1
+    ;; Row 1: color sampler, each letter A-Z on black in palette color i+1
     (loop :for i :from 0 :below (min 32 (- cols 1))
           :do (put-char grid (1+ i) 1 (code-char (+ 65 (mod i 26)))
                         :swatch (demo-swatch store 0 (1+ i) 0 0)))

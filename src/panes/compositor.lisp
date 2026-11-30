@@ -1101,7 +1101,7 @@ new context current, so the atlas/renderer GL objects belong to it."
                                          (compositor-palette-slots comp)))))
           ;; The renderer gives palette slot 0 the default palette, and global
           ;; swatch 0 is the default swatch of the display's table, so a fresh
-          ;; grid draws in the default colours.
+          ;; grid draws in the default colors.
           ;; Populate the persistent compositor object.
           (setf (compositor-window   comp) win
                 (compositor-renderer comp) renderer
@@ -1326,7 +1326,7 @@ new context current, so the atlas/renderer GL objects belong to it."
 
 (defun make-xterm-palette ()
   "Return the default palette, the model's (MAKE-DEFAULT-PALETTE), so that a
-   colour is the same before a pane's palette is first uploaded as after it
+   color is the same before a pane's palette is first uploaded as after it
    (LEXTER-O36). Kept under this name for its callers."
   (lexter/model:make-default-palette))
 

@@ -99,8 +99,8 @@
    integers, read without their reserved bits: the format byte, the drawing
    flags, the palette and background slots, the four palette indices its
    swatch resolves to in STORE in place of the swatch, and for the plain and
-   inline-colour formats the glyphs in use, with the type bits of those
-   alone, and for the inline-colour format its four colours (LEXTER-D82)."
+   inline-color formats the glyphs in use, with the type bits of those
+   alone, and for the inline-color format its four colors (LEXTER-D82)."
   (let* ((start (* index lexter/manifests:+record-bytes+))
          (common (specops:unmarshal lexter/manifests::record-common records
                                     (:at start :check nil)))
@@ -122,8 +122,8 @@
                   (loop :for i :below n
                         :append (%plain-glyph-fields
                                  (getf plain (intern (format nil "G~d" i) :keyword))))))
-        (if (eq (getf common :format) :inline-colours)
-            ;; The glyphs in use, and the four colours of the payload
+        (if (eq (getf common :format) :inline-colors)
+            ;; The glyphs in use, and the four colors of the payload
             ;; (LEXTER-D82)
             (let* ((record (specops:unmarshal lexter/manifests::inline-record records
                                               (:at start :check nil)))
@@ -136,10 +136,10 @@
                             :append (%plain-glyph-fields
                                      (getf record (intern (format nil "G~d" i) :keyword))))
                       (multiple-value-list
-                       (lexter/manifests:inline-colours-of records index))))
+                       (lexter/manifests:inline-colors-of records index))))
             ;; No other format is built: its structure and parameters, as they are
             (append fields (list (getf common :structure) (getf common :parameters)
-                                 (getf common :format-flags) (getf common :colour-parameters)))))))
+                                 (getf common :format-flags) (getf common :color-parameters)))))))
 
 (defun cell-checksum (grid store palettes
                       &key (palette-slots lexter/swatches:+default-palette-slots+) overlays)
@@ -702,14 +702,14 @@ void main() {
             :do (lexter/surface:put-char grid c 1 #\g :swatch a)
                 (lexter/manifests:patch-record-common
                  records (lexter/grid:cell-index grid c 1) :palette-slot slot))
-      ;; Row 1, from column 5: the inline-colour format (LEXTER-D82), its
-      ;; slots' colours its own: text underlined; reversed and blinking; three
+      ;; Row 1, from column 5: the inline-color format (LEXTER-D82), its
+      ;; slots' colors its own: text underlined; reversed and blinking; three
       ;; glyph words, the most it holds; no glyph, in slot 3; the two halves
       ;; of a wide glyph; and a letter for the glyph cursor
-      (let ((colours (vector #x102030 #xF0C040 #x40E0A0 #x9030C0)))
-        (lexter/grid:write-text-record grid 5 1 :glyph (glyph #\g) :colours colours
+      (let ((colors (vector #x102030 #xF0C040 #x40E0A0 #x9030C0)))
+        (lexter/grid:write-text-record grid 5 1 :glyph (glyph #\g) :colors colors
                                        :underline-glyph (lexter/atlas:line-glyph-position 0 1))
-        (lexter/grid:write-text-record grid 6 1 :glyph (glyph #\R) :colours colours
+        (lexter/grid:write-text-record grid 6 1 :glyph (glyph #\R) :colors colors
                                        :background-slot 1 :ink-slot 0 :blink t)
         (lexter/manifests:write-inline-record records (lexter/grid:cell-index grid 7 1)
           :glyph-count 3 :type-1 1 :background-slot 0
@@ -718,12 +718,12 @@ void main() {
           :g2 (:glyph (glyph #\_) :ink-slot 2)
           :c0 (:red #x10 :green #x20 :blue #x30) :c1 (:red #xF0 :green #xC0 :blue #x40)
           :c2 (:red #x40 :green #xE0 :blue #xA0) :c3 (:red #x90 :green #x30 :blue #xC0))
-        (lexter/grid:write-text-record grid 8 1 :colours colours :background-slot 3)
+        (lexter/grid:write-text-record grid 8 1 :colors colors :background-slot 3)
         (lexter/grid:write-text-record grid 10 1 :glyph (glyph (code-char #x4E00))
-                                       :colours colours :wide t)
+                                       :colors colors :wide t)
         (lexter/grid:write-text-record grid 11 1 :glyph (1+ (glyph (code-char #x4E00)))
-                                       :colours colours :wide t :right-half t)
-        (lexter/grid:write-text-record grid 12 1 :glyph (glyph #\Q) :colours colours
+                                       :colors colors :wide t :right-half t)
+        (lexter/grid:write-text-record grid 12 1 :glyph (glyph #\Q) :colors colors
                                        :ink-slot 2))
       ;; Row 2: text through the API
       (lexter/surface:put-string grid 0 2 "Hello, record." :swatch a))
@@ -764,12 +764,12 @@ void main() {
       ;; One over another: a block cursor, then an underline cursor over it
       (lexter/overlays:add-record-overlay overlays records (index 9 0) 9 1 :draws-background t)
       (lexter/overlays:add-glyph-cursor overlays grid 9 1 (glyph :underline) :swatch b :ink-slot 3)
-      ;; A highlight, a fill in swatch B under the text in its own colours,
+      ;; A highlight, a fill in swatch B under the text in its own colors,
       ;; across the end of row 1 and the start of row 2
       (lexter/overlays:add-highlight overlays grid 14 1 3 2 :swatch b)
-      ;; Over the inline-colour cells of row 1 (LEXTER-D82): a block cursor,
+      ;; Over the inline-color cells of row 1 (LEXTER-D82): a block cursor,
       ;; the hollow block's halves over the wide glyph and an underline cursor,
-      ;; each in the colours of the text beneath, and a highlight
+      ;; each in the colors of the text beneath, and a highlight
       (lexter/overlays:add-block-cursor overlays grid 5 1)
       (lexter/overlays:add-cursor overlays grid 10 1 :hollow)
       (lexter/overlays:add-cursor overlays grid 12 1 :underline)
@@ -798,11 +798,11 @@ void main() {
    cell-model architecture and the cases beyond them: each mask operation, a
    reach of two layers, selectors, blink, the halves of a wide glyph, a line
    size, a format the renderer does not draw, palette slots of the cell's
-   own and beyond the store, and records of the inline-colour format
+   own and beyond the store, and records of the inline-color format
    (LEXTER-D82). The overlays cover block and glyph cursors, instances placed
    in pixels with and without their background, instances over one another,
    highlights, and instances past the grid's edges (LEXTER-D93), over plain
-   and inline-colour cells. Floating-point traps are masked, as llvmpipe needs.
+   and inline-color cells. Floating-point traps are masked, as llvmpipe needs.
    Owns the GLFW lifecycle. Returns the number of pixels compared, or signals
    an error naming the first pixel, and its cell, at which the images
    differ."
@@ -829,7 +829,7 @@ void main() {
                   (palettes (lexter/cpu-renderer:make-palette-store))
                   (overlays (lexter/overlays:make-overlay-list))
                   (compared 0))
-             ;; Slot 1: the default palette with colours 9-15 made dark, so a
+             ;; Slot 1: the default palette with colors 9-15 made dark, so a
              ;; cell in it differs from the same cell in slot 0
              (loop :for i :from 9 :to 15
                    :do (lexter/manifests:write-palette-texel custom i (* 8 i) 40 (- 255 (* 8 i))))

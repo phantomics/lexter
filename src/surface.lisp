@@ -4,7 +4,7 @@
 ;;;;
 ;;;; Chrome, decorators, function panes, and Common Lisp applications write
 ;;;; cells through these calls, which write records of the plain format, or
-;;;; of the inline-colour format when they are given colours (LEXTER-D82),
+;;;; of the inline-color format when they are given colors (LEXTER-D82),
 ;;;; and, on a surface, the text cells beside them (LEXTER-D124). They take
 ;;;; codepoints, looked up in the target's atlas at the width the caller asks
 ;;;; for, by default the glyph's natural width (LEXTER-D117), or atlas
@@ -49,7 +49,7 @@
 
 (defun %write-blank (records index colors &key (swatch 0) (palette-slot 0) (background-slot 0))
   "Write record INDEX of RECORDS as a cell with no glyphs, in BACKGROUND-SLOT:
-   of the inline-colour format with COLORS, four colours #xRRGGBB, and
+   of the inline-color format with COLORS, four colors #xRRGGBB, and
    otherwise of the plain format in SWATCH."
   (if colors
       (flet ((c (i shift) (ldb (byte 8 shift) (elt colors i))))
@@ -63,15 +63,15 @@
         :swatch swatch :palette-slot palette-slot :background-slot background-slot)))
 
 (defun %record-colors (records index)
-  "The colours of record INDEX of RECORDS, as a list of four, when it is of
-   the inline-colour format, and otherwise NIL."
-  (and (eq (record-format records index) :inline-colours)
-       (multiple-value-list (inline-colours-of records index))))
+  "The colors of record INDEX of RECORDS, as a list of four, when it is of
+   the inline-color format, and otherwise NIL."
+  (and (eq (record-format records index) :inline-colors)
+       (multiple-value-list (inline-colors-of records index))))
 
 (defun %break-pair (target col row)
   "Before the cell at COL, ROW of TARGET is written, empty the other half of
-   the double-width glyph it is half of, keeping its swatch, or its colours
-   in the inline-colour format, so that no half is left alone (LEXTER-D126)."
+   the double-width glyph it is half of, keeping its swatch, or its colors
+   in the inline-color format, so that no half is left alone (LEXTER-D126)."
   (let ((records (display-grid-records target)))
     (flet ((empty (c)
              (let ((index (cell-index target c row)))
@@ -96,17 +96,17 @@
   "Write GLYPHS, a list of glyph words each (kind glyph selector slot-or-op
    reach), KIND :LAYER or :MASK, as the cell at COL, ROW of TARGET, with
    SWATCH, BACKGROUND-SLOT, and BLINK, and CONTENT as its text; with COLORS,
-   a sequence of four colours #xRRGGBB, in the inline-colour format, its
-   slots those colours and SWATCH unused, three glyph words at most
+   a sequence of four colors #xRRGGBB, in the inline-color format, its
+   slots those colors and SWATCH unused, three glyph words at most
    (LEXTER-D82). When any glyph begins a wide entry of the atlas and the next
    column is in TARGET, the cell is written as two halves, each glyph word of
    the right half naming the glyph's second column if it is wide, and itself
    if it is narrow (LEXTER-D126). Return the columns written, 1 or 2."
   (when (and colors (/= 4 (length colors)))
-    (error "An inline-colour cell takes four colours, one for each slot, not ~d."
+    (error "An inline-color cell takes four colors, one for each slot, not ~d."
            (length colors)))
   (when (and colors (> (length glyphs) +inline-glyph-words+))
-    (error "An inline-colour cell holds ~d glyph words; ~d were given."
+    (error "An inline-color cell holds ~d glyph words; ~d were given."
            +inline-glyph-words+ (length glyphs)))
   (let* ((records (display-grid-records target))
          (cols (display-grid-cols target))
@@ -153,7 +153,7 @@
                          :structure (dpb bit (byte 1 (+ 2 i)) structure))))
 
 (defun %set-mask (records index i glyph selector operation reach)
-  (when (eq (record-format records index) :inline-colours)
+  (when (eq (record-format records index) :inline-colors)
     (return-from %set-mask
       (ecase i
         (1 (patch-inline-record records index (:g1 :glyph) glyph (:g1 :selector) selector
@@ -180,10 +180,10 @@
                                           width underline blink colors)
   "Write CHAR, a character or codepoint, at COL, ROW of TARGET, in INK-SLOT
    over BACKGROUND-SLOT of SWATCH, at WIDTH, by default its glyph's natural
-   width; with UNDERLINE, cut by the single underline as a mask in its colour
+   width; with UNDERLINE, cut by the single underline as a mask in its color
    (LEXTER-D88); with BLINK, blinking (LEXTER-D94). With COLORS, a sequence
-   of four colours #xRRGGBB, the slots take those colours in place of
-   SWATCH's, in the inline-colour format (LEXTER-D82). Return the columns it
+   of four colors #xRRGGBB, the slots take those colors in place of
+   SWATCH's, in the inline-color format (LEXTER-D82). Return the columns it
    takes, 1 or 2."
   (let ((codepoint (if (characterp char) (char-code char) char))
         (glyph (char-glyph target char width)))
@@ -242,7 +242,7 @@
    wide, each half drawing its own column of a wide glyph and the whole of a
    narrow one (LEXTER-D126). Its text is TEXT, by default the character of its
    last layer named by one. With COLORS, as PUT-CHAR takes them, the cell is
-   of the inline-colour format, of three glyph words at most (LEXTER-D82).
+   of the inline-color format, of three glyph words at most (LEXTER-D82).
    Return the columns it takes."
   (let ((words '())
         (last-char nil))
@@ -264,7 +264,7 @@
    in BACKGROUND-SLOT of SWATCH, or of COLORS as PUT-CHAR takes them, and
    their text empty (LEXTER-D86)."
   (when (and colors (/= 4 (length colors)))
-    (error "An inline-colour cell takes four colours, one for each slot, not ~d."
+    (error "An inline-color cell takes four colors, one for each slot, not ~d."
            (length colors)))
   (loop :for r :from row :below (min (+ row rows) (display-grid-rows target))
         :do (loop :for c :from col :below (min (+ col cols) (display-grid-cols target))

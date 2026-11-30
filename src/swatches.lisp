@@ -13,7 +13,7 @@
 ;;;;
 ;;;; The store's display table, which holds everything drawn at the level of
 ;;;; Lexter's display, takes range 0 when the store is made, so global swatch 0
-;;;; is always the default colours (LEXTER-D83).
+;;;; is always the default colors (LEXTER-D83).
 ;;;;
 ;;;; The renderer's upload decision is here too, with no GL, so that the tests
 ;;;; call the decision the renderer makes (LEXTER-D106).
@@ -39,10 +39,10 @@
   "Ranges one table may hold, so that one pane cannot take the whole store.")
 
 (defconstant +palette-entries+ 256
-  "Colours in one palette.")
+  "Colors in one palette.")
 
 (defconstant +palette-bytes+ (* +palette-entries+ 4)
-  "Bytes in one palette: an RGBA8 texel for each colour.")
+  "Bytes in one palette: an RGBA8 texel for each color.")
 
 (defconstant +default-palette-slots+ 128
   "Palette slots in the palette store unless the configuration sets another
@@ -53,18 +53,18 @@
 ;;; --------------------------------------------------------------------------
 
 (deftype palette ()
-  "A palette: 256 colours as RGBA bytes, as the GPU's integer store holds them
+  "A palette: 256 colors as RGBA bytes, as the GPU's integer store holds them
    (LEXTER-D109)."
   `(simple-array (unsigned-byte 8) (,+palette-bytes+)))
 
 (defun make-default-palette ()
-  "Return a fresh copy of the standard xterm 256-colour palette, as RGBA bytes."
+  "Return a fresh copy of the standard xterm 256-color palette, as RGBA bytes."
   (let ((p (make-array +palette-bytes+ :element-type '(unsigned-byte 8)
                                        :initial-element 255)))
     (flet ((set-rgb (i r g b)
              (write-palette-texel p i r g b))
            (comp6 (v) (if (zerop v) 0 (+ 55 (* 40 v)))))
-      ;; Colours 0-15: standard ANSI
+      ;; Colors 0-15: standard ANSI
       (loop :for (r g b) :in '((0   0   0)    ; 0  black
                                (170 0   0)    ; 1  dark red
                                (0   170 0)    ; 2  dark green
@@ -83,14 +83,14 @@
                                (255 255 255)) ; 15 white
             :for i :from 0
             :do (set-rgb i r g b))
-      ;; Colours 16-231: 6x6x6 cube
+      ;; Colors 16-231: 6x6x6 cube
       (loop :for i :from 16 :to 231
             :for n = (- i 16)
             :do (set-rgb i
                          (comp6 (floor n 36))
                          (comp6 (mod (floor n 6) 6))
                          (comp6 (mod n 6))))
-      ;; Colours 232-255: greyscale ramp
+      ;; Colors 232-255: greyscale ramp
       (loop :for i :from 232 :to 255
             :for v = (+ 8 (* 10 (- i 232)))
             :do (set-rgb i v v v)))
@@ -186,7 +186,7 @@
    swatch, background 0 and foreground 7, as its local 0. Its global index is
    the table's default swatch (SWATCH-TABLE-DEFAULT). A table made when STORE
    has no range free holds none, and every swatch it is asked for is global
-   swatch 0, the default colours of the display's table."
+   swatch 0, the default colors of the display's table."
   (let ((table (%make-swatch-table :id (incf *next-table-id*) :store store)))
     (when (%take-range store table)
       (intern-swatch table 0 7 7 0))
@@ -196,7 +196,7 @@
                                (max-table-ranges +max-table-ranges+))
   "Make a swatch store whose tables may use its first USABLE-RANGES ranges, at
    most MAX-TABLE-RANGES each. Its display table takes range 0, so global
-   swatch 0 is the default colours."
+   swatch 0 is the default colors."
   (let ((store (%make-swatch-store :usable-ranges usable-ranges
                                    :max-table-ranges max-table-ranges)))
     (setf (swatch-store-display-table store) (make-swatch-table store))
@@ -221,7 +221,7 @@
 ;;; Interning
 ;;; --------------------------------------------------------------------------
 
-(defun %colour-distance (palette a b)
+(defun %color-distance (palette a b)
   "The squared distance between the RGB values of palette entries A and B."
   (multiple-value-bind (ra ga ba) (read-palette-texel palette a)
     (multiple-value-bind (rb gb bb) (read-palette-texel palette b)
@@ -235,10 +235,10 @@
         (best-distance nil))
     (dotimes (local (swatch-table-count table))
       (multiple-value-bind (t0 t1 t2 t3) (read-swatch-texel data local)
-        (let ((d (+ (%colour-distance palette s0 t0)
-                    (%colour-distance palette s1 t1)
-                    (%colour-distance palette s2 t2)
-                    (%colour-distance palette s3 t3))))
+        (let ((d (+ (%color-distance palette s0 t0)
+                    (%color-distance palette s1 t1)
+                    (%color-distance palette s2 t2)
+                    (%color-distance palette s3 t3))))
           (when (or (null best-distance) (< d best-distance))
             (setf best local best-distance d)))))
     (if best (%local->global table best) 0)))
@@ -246,7 +246,7 @@
 (defun intern-swatch (table s0 s1 s2 s3 &optional palette)
   "Return the global index of the swatch of palette indices S0-S3 in TABLE,
    interning it if it is new. A full table interns nothing, and returns its
-   existing swatch nearest in colour, as drawn in PALETTE (by default the
+   existing swatch nearest in color, as drawn in PALETTE (by default the
    default palette), so that drawing never fails
    (LEXTER-DRAFT-cell-model-revision-D24)."
   (%check-live table)

@@ -130,8 +130,8 @@
     tabs))
 
 (defun vt-handler-bold-as-bright (handler)
-  "True when HANDLER's terminal draws bold text of palette colours 0-7 in
-   colours 8-15 (LEXTER-D125)."
+  "True when HANDLER's terminal draws bold text of palette colors 0-7 in
+   colors 8-15 (LEXTER-D125)."
   (style-table-bold-as-bright (screen-styles (vt-handler-screen handler))))
 
 (defun (setf vt-handler-bold-as-bright) (value handler)
@@ -148,7 +148,7 @@
   "Create a VT handler for SCREEN using ATLAS for codepoint mapping.
    CALLBACK is called for unhandled sequences: (funcall callback :type data).
    ENCODING is :utf8 (default) or :cp437 (for BBS/DOS compatibility).
-   BOLD-AS-BRIGHT when T draws bold text of palette colours 0-7 in colours
+   BOLD-AS-BRIGHT when T draws bold text of palette colors 0-7 in colors
    8-15, a setting of the terminal's that its rows are built under
    (LEXTER-D125). CURSOR-STYLE, :BLOCK, :UNDERLINE, or :BAR, and
    CURSOR-BLINK are the cursor the terminal is configured with, which the
@@ -562,7 +562,7 @@
 
 (defun handle-sgr (handler)
   "Handle an SGR sequence, which sets the attributes of the text that follows.
-   The current style is recorded as the host sent it: colours as the default,
+   The current style is recorded as the host sent it: colors as the default,
    a palette index, or 24-bit values, and the other attributes as flags; how
    they are drawn is decided when rows are built (LEXTER-D125)."
   (let* ((parser (vt-handler-parser handler))
@@ -591,33 +591,33 @@
                   ((= p 28) (setf (style-invisible style) nil))
                   ((= p 29) (setf (style-strikethrough style) nil))
                   ((<= 30 p 37) (setf (style-foreground style) (palette-color (- p 30))))
-                  ((= p 39) (setf (style-foreground style) +default-colour+))
+                  ((= p 39) (setf (style-foreground style) +default-color+))
                   ((<= 40 p 47) (setf (style-background style) (palette-color (- p 40))))
-                  ((= p 49) (setf (style-background style) +default-colour+))
+                  ((= p 49) (setf (style-background style) +default-color+))
                   ((= p 53) (setf (style-overline style) t))
                   ((= p 55) (setf (style-overline style) nil))
-                  ((= p 59) (setf (style-underline-colour style) +default-colour+))
+                  ((= p 59) (setf (style-underline-color style) +default-color+))
                   ((<= 90 p 97) (setf (style-foreground style) (palette-color (+ 8 (- p 90)))))
                   ((<= 100 p 107) (setf (style-background style) (palette-color (+ 8 (- p 100)))))
-                  ;; Extended colours: 38 foreground, 48 background, 58 lines
+                  ;; Extended colors: 38 foreground, 48 background, 58 lines
                   ((member p '(38 48 58))
-                   (multiple-value-bind (colour consumed) (%sgr-extended-colour params i)
-                     (when colour
+                   (multiple-value-bind (color consumed) (%sgr-extended-color params i)
+                     (when color
                        (case p
-                         (38 (setf (style-foreground style) colour))
-                         (48 (setf (style-background style) colour))
-                         (58 (setf (style-underline-colour style) colour))))
+                         (38 (setf (style-foreground style) color))
+                         (48 (setf (style-background style) color))
+                         (58 (setf (style-underline-color style) color))))
                      (incf i consumed))))
                 (incf i)))
     (%set-current-style handler style)))
 
-(defun %sgr-extended-colour (params i)
-  "Read the extended colour whose 38, 48, or 58 is element I of the SGR
-   PARAMS: 5;n, an index of the 256-colour palette, or 2;r;g;b, a 24-bit
-   colour, kept as the host sent it (LEXTER-D125). Return the colour, or NIL
+(defun %sgr-extended-color (params i)
+  "Read the extended color whose 38, 48, or 58 is element I of the SGR
+   PARAMS: 5;n, an index of the 256-color palette, or 2;r;g;b, a 24-bit
+   color, kept as the host sent it (LEXTER-D125). Return the color, or NIL
    when it is incomplete or out of range, and so is ignored (LEXTER-D68): an
    index above 255, or a component above 255, outside the range xterm
-   documents. The second value is how many parameters after I the colour
+   documents. The second value is how many parameters after I the color
    took."
   (let* ((remaining (- (length params) i 1))
          (kind (and (plusp remaining) (nth (1+ i) params))))
@@ -630,7 +630,7 @@
         (2 (if (>= remaining 4)
                (let ((r (arg 1)) (g (arg 2)) (b (arg 3)))
                  (values (and r g b (<= 0 r 255) (<= 0 g 255) (<= 0 b 255)
-                              (rgb-colour r g b))
+                              (rgb-color r g b))
                          4))
                (values nil remaining)))
         (otherwise (values nil 0))))))
@@ -686,7 +686,7 @@
   "Lazily create the persistent alternate buffer, matching the primary's
    dimensions. It shares the primary's style and swatch tables
    (LEXTER-DRAFT-cell-model-revision-D24) and starts from a copy of the
-   primary's palette, so that colours the host redefined before it existed
+   primary's palette, so that colors the host redefined before it existed
    hold in it too (LEXTER-D70). The alternate buffer carries no scrollback."
   (or (vt-handler-alt-screen handler)
       (let* ((primary (vt-handler-primary-screen handler))
@@ -1042,7 +1042,7 @@
         (104 (%osc-reset-color-104 handler data)) ; reset palette color(s)
         (10  (%osc-set-default-color handler data 7))  ; default foreground
         (11  (%osc-set-default-color handler data 0))  ; default background
-        (12  nil)  ; cursor color: parsed but unsupported (no cursor-colour model)
+        (12  nil)  ; cursor color: parsed but unsupported (no cursor-color model)
         (otherwise
          (when (vt-handler-callback handler)
            (funcall (vt-handler-callback handler) :unknown-osc

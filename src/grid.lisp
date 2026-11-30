@@ -75,7 +75,7 @@
 
 (defun make-display-grid (&key (cols 80) (rows 24) atlas)
   "Create a display grid with COLS columns and ROWS rows, every cell a record
-   of zeros, a blank in global swatch 0, the default colours (LEXTER-D83),
+   of zeros, a blank in global swatch 0, the default colors (LEXTER-D83),
    whose API writes take glyphs from ATLAS. Every row is newer than any stamp
    a reader took before."
   (%make-display-grid :cols cols :rows rows :atlas atlas
@@ -140,15 +140,15 @@
 (defun write-text-record (grid col row &key (glyph 0) (visible t) (swatch 0)
                                             (palette-slot 0) (background-slot 0)
                                             (ink-slot 1) underline-glyph
-                                            wide right-half blink colours)
+                                            wide right-half blink colors)
   "Write the cell at COL, ROW of GRID as a cell of text: GLYPH as one layer in
    INK-SLOT, cut by UNDERLINE-GLYPH as a union mask when it is given, so that
-   the underline takes the text's colour (LEXTER-D88); no glyphs at all when
+   the underline takes the text's color (LEXTER-D88); no glyphs at all when
    VISIBLE is false or GLYPH is 0. SWATCH, PALETTE-SLOT, and BACKGROUND-SLOT
    are the header word's; WIDE and RIGHT-HALF place the cell in a
-   double-width character, and BLINK sets its blink flag. With COLOURS, a
-   vector of four colours #xRRGGBB, the cell is of the inline-colour format,
-   whose slots take those colours, and SWATCH is not written; otherwise of
+   double-width character, and BLINK sets its blink flag. With COLORS, a
+   vector of four colors #xRRGGBB, the cell is of the inline-color format,
+   whose slots take those colors, and SWATCH is not written; otherwise of
    the plain format (LEXTER-D82)."
   (let ((records (display-grid-records grid))
         (index (%idx grid col row))
@@ -157,8 +157,8 @@
         (blink (if blink 1 0)))
     (macrolet ((write-cell (&rest glyphs)
                  ;; The record in either format, with the glyph words GLYPHS
-                 `(if colours
-                      (flet ((c (i shift) (ldb (byte 8 shift) (aref colours i))))
+                 `(if colors
+                      (flet ((c (i shift) (ldb (byte 8 shift) (aref colors i))))
                         (write-inline-record records index
                           :wide wide :right-half right-half :blink blink
                           :palette-slot palette-slot :background-slot background-slot

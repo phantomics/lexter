@@ -118,7 +118,7 @@
       (lexter/model:flush-to-display
        (lexter/tn3270:screen-model screen) grid
        :atlas atlas
-       ;; Its colours are the default palette's, slot 0 (LEXTER-D92)
+       ;; Its colors are the default palette's, slot 0 (LEXTER-D92)
        :palette-slot 0
        :col-offset (lexter/panes:pane-col pane)
        :row-offset (lexter/panes:pane-row pane)))))

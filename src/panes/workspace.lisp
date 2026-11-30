@@ -179,7 +179,7 @@ private profile PROFILE-PARENT as its parent, when one is given."
 (defun clear-grid (grid &key (glyph lexter/atlas:+empty-glyph-position+) (swatch 0))
   "Clear the entire grid with GLYPH, by default the atlas's empty glyph, which
    leaves every cell with no glyph, and SWATCH, a global index, by default
-   global swatch 0, the default colours of the display's table."
+   global swatch 0, the default colors of the display's table."
   (let ((cols (lexter/grid:display-grid-cols grid))
         (rows (lexter/grid:display-grid-rows grid)))
     (if (= glyph lexter/atlas:+empty-glyph-position+)

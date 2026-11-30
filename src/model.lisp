@@ -88,7 +88,7 @@
                          (scrollback-max 2000) (scrollback-enabled t) cursor-blink
                          (cursor-style :block) styles swatches palette)
   "Create a new screen whose text is written in styles of STYLES, a style
-   table, and built in swatches of SWATCHES, a swatch table, and whose colours
+   table, and built in swatches of SWATCHES, a swatch table, and whose colors
    are PALETTE, a palette the screen copies. Without STYLES or SWATCHES the
    screen has tables of its own, the swatch table in a store of its own; a
    terminal's screens share their terminal's tables, the swatch table from the
@@ -145,11 +145,11 @@
 (defun %palette-changed (screen)
   "Note that SCREEN's palette changed: the GPU's copy is synchronised by the
    palette generation, and the rows are built again, since a cell of the
-   inline-colour format holds the colours its palette entries had
+   inline-color format holds the colors its palette entries had
    (LEXTER-D82)."
   (incf (screen-palette-generation screen))
   (when (screen-styles screen)
-    (forget-style-colours (screen-styles screen)))
+    (forget-style-colors (screen-styles screen)))
   (mark-screen-dirty screen))
 
 (defun set-palette-entry (screen idx r g b &optional (a 255))
@@ -201,7 +201,7 @@
   screen)
 
 (defun default-swatch (screen)
-  "The global index of the swatch of SCREEN's default colours: its table's
+  "The global index of the swatch of SCREEN's default colors: its table's
    default swatch, in which style 0 is built."
   (swatch-table-default (screen-swatches screen)))
 
@@ -369,7 +369,7 @@
 
 (defun %blank-cell (screen col row)
   "Empty the cell at COL, ROW: no character, not wide, in the style that keeps
-   only its colours (ERASED-STYLE)."
+   only its colors (ERASED-STYLE)."
   (%set-cell screen col row 0
              (erased-style (screen-styles screen) (cell-style screen col row))
              0))
@@ -797,12 +797,12 @@
 ;;; from text cells, their styles, and the terminal's settings, so that a
 ;;; fault found on either path is repaired for both (LEXTER-D124). What a cell
 ;;; is drawn with is decided here, as a record of the plain format, or of the
-;;; inline-colour format when its style holds a 24-bit colour (LEXTER-D82):
+;;; inline-color format when its style holds a 24-bit color (LEXTER-D82):
 ;;; its glyph, from the atlas, by its codepoint and width; its swatch, or its
-;;; slots' colours, from its style under the presentation rules
+;;; slots' colors, from its style under the presentation rules
 ;;; (LEXTER-D125); reverse video through the
 ;;; background slot (LEXTER-D86); invisible text as no glyphs; the underline
-;;; as a mask of the line glyph in the text's colour (LEXTER-D88); and blink
+;;; as a mask of the line glyph in the text's color (LEXTER-D88); and blink
 ;;; as the blink flag (LEXTER-D94).
 
 (defun %cell-glyph (atlas content width space-glyph)
@@ -835,14 +835,14 @@
     (flet ((put (col glyph style-id &key wide right-half)
              (let* ((grid-col (+ col col-offset))
                     (style (table-style styles style-id))
-                    (colours (style-inline-colors styles style-id palette)))
+                    (colors (style-inline-colors styles style-id palette)))
                (when (< grid-col grid-cols)
                  (lexter/grid:write-text-record
                   display-grid grid-col grid-row
                   :glyph glyph
                   :visible (not (style-invisible style))
-                  :colours colours
-                  :swatch (if colours 0 (style-swatch styles swatches style-id palette))
+                  :colors colors
+                  :swatch (if colors 0 (style-swatch styles swatches style-id palette))
                   :palette-slot palette-slot
                   ;; Reverse video exchanges the slots within the swatch
                   :background-slot (if (style-reverse style) 1 0)

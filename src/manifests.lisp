@@ -26,7 +26,7 @@
   "Glyph words in a record of the plain format, words 2-7.")
 
 (defconstant +inline-glyph-words+ 3
-  "Glyph words in a record of the inline-colour format, words 2-4
+  "Glyph words in a record of the inline-color format, words 2-4
    (LEXTER-D82).")
 
 (defconstant +text-cell-bytes+ 8
@@ -44,7 +44,7 @@
    beyond Unicode, and beyond the names 0x110000 + k of the generated glyphs
    (LEXTER-D119, LEXTER-D89).")
 
-(defenum record-format nil :plain 0 :void 1 :inline-colours 2 :effect 3 :tiles 4)
+(defenum record-format nil :plain 0 :void 1 :inline-colors 2 :effect 3 :tiles 4)
 
 (defenum mask-operation nil :union 0 :intersection 1 :exclusion 2 :mask-less-coverage 3)
 
@@ -68,7 +68,7 @@
 
 ;; The plain format. Word 0: the format, the glyph count and type bits, the
 ;; drawing flags, and no parameters (LEXTER-D81, LEXTER-D83); word 1: the
-;; swatch, the palette slot, and the background slot, with no colour
+;; swatch, the palette slot, and the background slot, with no color
 ;; parameters (LEXTER-D87); words 2-7: glyph 0, always a layer, then glyphs
 ;; 1-5, each a layer or a mask as its type bit says (LEXTER-D85).
 (defmanifest plain-record (:unit 8 :endian :little)
@@ -90,14 +90,14 @@
   (:g4 (:case :type-4 (0 (manifest glyph-layer)) (1 (manifest glyph-mask))))
   (:g5 (:case :type-5 (0 (manifest glyph-layer)) (1 (manifest glyph-mask)))))
 
-;; A colour of an inline-colour record's payload: red, green, and blue, a
+;; A color of an inline-color record's payload: red, green, and blue, a
 ;; byte each, in that order (LEXTER-D82).
-(defmanifest inline-colour (:unit 8 :endian :little)
+(defmanifest inline-color (:unit 8 :endian :little)
   (:red :u8 :default 0) (:green :u8 :default 0) (:blue :u8 :default 0))
 
-;; The inline-colour format (LEXTER-D82). Words 0 and 1 as the plain format's,
+;; The inline-color format (LEXTER-D82). Words 0 and 1 as the plain format's,
 ;; but that the format byte is 2 and only glyphs 1 and 2 have type bits; words
-;; 2-4: glyph 0, always a layer, then glyphs 1 and 2; bytes 20-31: the colours
+;; 2-4: glyph 0, always a layer, then glyphs 1 and 2; bytes 20-31: the colors
 ;; of slots 0-3, which the record's pixels take in place of its swatch's.
 (defmanifest inline-record (:unit 8 :endian :little)
   2
@@ -113,10 +113,10 @@
   (manifest :g0 glyph-layer)
   (:g1 (:case :type-1 (0 (manifest glyph-layer)) (1 (manifest glyph-mask))))
   (:g2 (:case :type-2 (0 (manifest glyph-layer)) (1 (manifest glyph-mask))))
-  (manifest :c0 inline-colour)
-  (manifest :c1 inline-colour)
-  (manifest :c2 inline-colour)
-  (manifest :c3 inline-colour))
+  (manifest :c0 inline-color)
+  (manifest :c1 inline-color)
+  (manifest :c2 inline-color)
+  (manifest :c3 inline-color))
 
 ;; The first eight bytes, which every format reads alike but for its structure
 ;; and parameters (LEXTER-D81, LEXTER-D87). Bits 22-23 are FORMAT-FLAGS: common
@@ -132,7 +132,7 @@
   (:swatch :u16 :default 0)
   (:palette-slot :u8 :default 0)
   (masque "b:ccccccgg" (g :background-slot :u :default 0)
-          (c :colour-parameters :u :default 0)))
+          (c :color-parameters :u :default 0)))
 
 ;;; --------------------------------------------------------------------------
 ;;; The text cell
@@ -230,19 +230,19 @@
   `(unmarshal plain-record ,records (:at (%record-start ,index)) ,@keys))
 
 (defmacro write-inline-record (records index &rest fields)
-  "Write record INDEX of RECORDS as an inline-colour record of FIELDS, the
+  "Write record INDEX of RECORDS as an inline-color record of FIELDS, the
    fields and values of the INLINE-RECORD manifest; a field not given takes
-   its default, zero. A colour's value is a literal list of its fields, as
+   its default, zero. A color's value is a literal list of its fields, as
    :C1 (:RED r :GREEN g :BLUE b)."
   `(marshal inline-record ,records (:at (%record-start ,index)) ,@fields))
 
 (defmacro patch-inline-record (records index &rest fields)
-  "Write only FIELDS into record INDEX of RECORDS, an inline-colour record,
+  "Write only FIELDS into record INDEX of RECORDS, an inline-color record,
    leaving its other fields as they are."
   `(marshal inline-record ,records (:at (%record-start ,index) :patch t) ,@fields))
 
 (defmacro read-inline-record (records index &rest keys)
-  "Read record INDEX of RECORDS as an inline-colour record: the values of
+  "Read record INDEX of RECORDS as an inline-color record: the values of
    KEYS, fields or paths of the INLINE-RECORD manifest, or with no KEYS the
    whole record as a plist. The constants and reserved bits of what is read
    are checked."
@@ -280,17 +280,17 @@
 
 (defun glyph-format-p (format)
   "True when FORMAT, a keyword of RECORD-FORMAT, is a glyph format that is
-   built: plain or inline colours (LEXTER-D82)."
-  (member format '(:plain :inline-colours)))
+   built: plain or inline colors (LEXTER-D82)."
+  (member format '(:plain :inline-colors)))
 
 (defun format-glyph-words (format)
   "The glyph words of a record of FORMAT, a glyph format that is built."
   (ecase format
     (:plain +plain-glyph-words+)
-    (:inline-colours +inline-glyph-words+)))
+    (:inline-colors +inline-glyph-words+)))
 
-(defun inline-colours-of (records index)
-  "The colours of slots 0-3 of record INDEX of RECORDS, an inline-colour
+(defun inline-colors-of (records index)
+  "The colors of slots 0-3 of record INDEX of RECORDS, an inline-color
    record, each as an integer #xRRGGBB."
   (flet ((rgb (r g b) (logior (ash r 16) (ash g 8) b)))
     (multiple-value-bind (r0 g0 b0 r1 g1 b1 r2 g2 b2 r3 g3 b3)
@@ -329,9 +329,9 @@
 
 (defmacro %by-glyph-format ((records index i key &key (from 0)) plain-form inline-form)
   "PLAIN-FORM or INLINE-FORM, as record INDEX of RECORDS is a plain or an
-   inline-colour record, for its glyph word I, KEY standing for the word's
+   inline-color record, for its glyph word I, KEY standing for the word's
    field as in %CASE-GLYPH-WORD."
-  `(if (eq (record-format ,records ,index) :inline-colours)
+  `(if (eq (record-format ,records ,index) :inline-colors)
        (%case-glyph-word ,i (,key :from ,from :words +inline-glyph-words+) ,inline-form)
        (%case-glyph-word ,i (,key :from ,from) ,plain-form)))
 
@@ -387,7 +387,7 @@
    a glyph format, read unchecked, for the paths that draw (LEXTER-D130): for
    a layer, MASK-P false, its atlas position, selector, and ink slot; for a
    mask, its atlas position, selector, operation, and reach field."
-  (if (eq format :inline-colours)
+  (if (eq format :inline-colors)
       (if mask-p
           (%case-glyph-word i (word :from 1 :words +inline-glyph-words+)
             (read-inline-record* records index (word :glyph) (word :selector)
@@ -439,13 +439,13 @@
 (defun record-invariant-violations (records index)
   "The invariants that record INDEX of RECORDS breaks, as a list of keywords,
    empty when it keeps them all (LEXTER-0016, Invariants of a record):
-   :FORMAT, a format other than plain or inline colours, the only ones built;
+   :FORMAT, a format other than plain or inline colors, the only ones built;
    :RESERVED-BITS, a reserved bit set; :GLYPH-COUNT, more glyphs than the
    format's glyph words; :UNUSED-TYPE-BITS and :UNUSED-GLYPH-WORDS, a type bit
    or a glyph word in use beyond the glyph count; :REACH, a mask that reaches
    more layers than lie before it; :RIGHT-HALF, a right-half bit without the
    wide bit; and :MAGNIFIED-HALF, a magnified half without a line size. An
-   inline-colour record's payload is wholly defined, and has nothing to
+   inline-color record's payload is wholly defined, and has nothing to
    break."
   (let ((format (record-format records index)))
     (unless (glyph-format-p format)
@@ -635,7 +635,7 @@
              :slot-0 :slot-1 :slot-2 :slot-3))
 
 (defun write-palette-texel (bytes index red green blue &optional (alpha 255))
-  "Write entry INDEX of BYTES, a palette, with the colour RED, GREEN, BLUE,
+  "Write entry INDEX of BYTES, a palette, with the color RED, GREEN, BLUE,
    and ALPHA."
   (declare (type (simple-array (unsigned-byte 8) (*)) bytes))
   (marshal palette-texel bytes (:at (* index +texel-bytes+))

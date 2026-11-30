@@ -6,7 +6,7 @@
 ;;;; terminal's is (LEXTER-D128, LEXTER-D124). Beside it the 3270 screen keeps,
 ;;;; for each buffer address, what the model has no place for: where field
 ;;;; attributes stand, with their protection, intensity, and modified-data tag,
-;;;; and each cell's extended colour and highlight.
+;;;; and each cell's extended color and highlight.
 ;;;;
 ;;;; A cell's style is made from its field's intensity and its own extended
 ;;;; attributes: a non-display field is invisible, an intensified one bold, and
@@ -20,7 +20,7 @@
 (in-package #:lexter/tn3270)
 
 ;;; --------------------------------------------------------------------------
-;;; 3270 colours
+;;; 3270 colors
 ;;; --------------------------------------------------------------------------
 
 (defparameter *3270-color-map*
@@ -67,7 +67,7 @@
   ;; processed. Distinct from the cursor, the Lexter screen's, which only IC
   ;; and local key handling move.
   (buffer-address 0 :type fixnum)
-  ;; Style ids by (intensity, colour, highlight), in the model's style table
+  ;; Style ids by (intensity, color, highlight), in the model's style table
   (style-ids (make-hash-table) :type hash-table)
   ;; The count of the style table's sweeps when the ids above were kept
   ;; (LEXTER-DRAFT-style-freeing-D3)
@@ -142,7 +142,7 @@
 
 (defun screen-restyle (screen)
   "Give every cell the style its field and extended attributes make: a field
-   attribute's position the plain style, and every other cell its own colour
+   attribute's position the plain style, and every other cell its own color
    and highlight in the intensity of the field that governs it, the nearest
    field attribute before it, wrapping round; an unformatted screen has none.
    Only cells whose style changes are marked dirty."

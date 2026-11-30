@@ -197,6 +197,8 @@
                 #:write-plain-record #:patch-plain-record #:read-record-common
                 #:patch-record-common #:copy-records
                 #:record-glyph #:record-ink-slot #:record-selector
+                #:write-inline-record #:patch-inline-record #:inline-colours-of
+                #:record-format #:+inline-glyph-words+
                 #:write-text-cell #:read-text-cell)
   (:import-from #:lexter/grid
                 #:display-grid-cols #:display-grid-rows #:display-grid-records
@@ -581,6 +583,12 @@
                 #:make-swatch-store #:swatch-store-display-table #:intern-swatch)
   (:export #:run-demo
            #:run-cjk-demo
+           ;; 24-bit colour drawn inline (LEXTER-D82)
+           #:run-color-demo
+           #:draw-color-demo
+           #:wave-color
+           #:complement-color
+           #:*color-demo-size*
            ;; Fonts drawn on the CPU (LEXTER-D192)
            #:*sample-lines*
            #:*enlarge-below*

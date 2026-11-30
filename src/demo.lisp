@@ -11,8 +11,9 @@
 ;;;;            layer 1: 'X' in colour slot 2 (red) with :bg transparent
 ;;;;                     → red X pixels overlay the green #
 ;;;;
-;;;; RUN-CJK-DEMO draws double-wide characters, and RUN-FONT-DEMO several
-;;;; fonts drawn on the CPU and shown by a presenter (LEXTER-D192).
+;;;; RUN-CJK-DEMO draws double-wide characters, RUN-FONT-DEMO several fonts
+;;;; drawn on the CPU and shown by a presenter (LEXTER-D192), and
+;;;; RUN-COLOR-DEMO 24-bit colour, animated, drawn inline (LEXTER-D82).
 
 ;;; --------------------------------------------------------------------------
 ;;; Standard xterm 256-colour palette
@@ -170,6 +171,136 @@
           (destroy-renderer renderer))))))
 
 ;;; --------------------------------------------------------------------------
+;;; Color demo: 24-bit color drawn inline (LEXTER-D82)
+;;; --------------------------------------------------------------------------
+;;;
+;;; Every color is a point on a sinusoid through RGB space: red, green, and
+;;; blue each 127.5 + 127.5 sin(s + k 2pi/3), k = 0, 1, 2, which walks once
+;;; round the color wheel as s goes round once. The scene is written through
+;;; the API in four-slot colors, animated by the time it is given.
+
+(defparameter *color-demo-size* '(64 22)
+  "The color demo's grid, in columns and rows.")
+
+(defparameter *color-demo-text*
+  "Lexter draws every color the host sends, cell by cell. "
+  "The text the color demo writes in its rainbow rows.")
+
+(defun wave-color (s)
+  "The color #xRRGGBB at S on the sinusoid through RGB space: red, green,
+   and blue each 127.5 + 127.5 sin(S + k 2pi/3), for k = 0, 1, and 2."
+  (flet ((c (k) (round (+ 127.5d0 (* 127.5d0 (sin (+ s (* k 2/3 pi))))))))
+    (logior (ash (c 0) 16) (ash (c 1) 8) (c 2))))
+
+(defun complement-color (color)
+  "The color opposite COLOR, #xRRGGBB, each component 255 less it."
+  (logxor color #xFFFFFF))
+
+(defun %slots (background foreground)
+  "The four slot colors of a cell of FOREGROUND text on BACKGROUND, as a
+   swatch of text holds them: the background, the foreground twice, and
+   black (LEXTER-D82)."
+  (vector background foreground foreground 0))
+
+(defun %plasma (x y time)
+  "The plasma's value at pixel X, Y at TIME seconds: a sum of four sines,
+   two of them along the axes, one along a diagonal, and one round a centre."
+  (+ (sin (+ (/ x 6d0) time))
+     (sin (- (/ y 4d0) (* 0.8d0 time)))
+     (sin (+ (/ (+ x y) 8d0) (* 0.6d0 time)))
+     (sin (- (/ (sqrt (+ (expt (- x 32) 2) (expt (- y 8) 2))) 5d0) time))))
+
+(defun draw-color-demo (grid store time)
+  "Write the color demo's scene into GRID, at TIME seconds, through the API
+   (LEXTER-D82): rainbow text on black; text on a rainbow, in the
+   complementary color; a plasma of upper half blocks, each cell two pixels,
+   its foreground the upper and its background the lower; and one gradient
+   twice, in the nearest of the 256 palette colors, by swatches interned in
+   STORE, and in 24-bit color."
+  (let* ((cols (display-grid-cols grid))
+         (black #x000000)
+         (label (%slots black #xA0A0A0))
+         (text *color-demo-text*))
+    (flet ((label (row string)
+             (fill-cells grid 0 row cols 1 :colors (%slots black black))
+             (put-string grid 1 row string :colors label)))
+      (fill-cells grid 0 0 cols 1 :colors (%slots black black))
+      (put-string grid 1 0 "Lexter: 24-bit color, drawn inline" :colors (%slots black #xFFFFFF))
+      ;; Rainbow text on black
+      (label 2 "Rainbow text:")
+      (dotimes (x cols)
+        (put-char grid x 3 (char text (mod x (length text)))
+                  :colors (%slots black (wave-color (- (* 0.12d0 x) (* 2 time))))))
+      ;; Text on a rainbow, in the complementary color
+      (label 5 "Text on a rainbow, in the complementary color:")
+      (dotimes (x cols)
+        (let ((background (wave-color (+ (* 0.08d0 x) (* 1.3d0 time)))))
+          (put-char grid x 6 (char text (mod (+ x 17) (length text)))
+                    :colors (%slots background (complement-color background)))))
+      ;; The plasma, two pixels a cell
+      (label 8 "A plasma, two pixels to a cell in upper half blocks:")
+      (dotimes (row 8)
+        (dotimes (x cols)
+          (let ((top (wave-color (+ (* 1.2d0 (%plasma x (* 2 row) time)) (* 0.5d0 time))))
+                (bottom (wave-color (+ (* 1.2d0 (%plasma x (1+ (* 2 row)) time)) (* 0.5d0 time)))))
+            (put-char grid x (+ 9 row) (code-char #x2580) :colors (%slots bottom top)))))
+      ;; One gradient, in the palette's colors and in 24-bit color
+      (label 18 "One gradient in the nearest of 256 palette colors:")
+      (label 20 "And in 24-bit color, inline:")
+      (dotimes (x cols)
+        (let ((color (wave-color (+ (/ (* 2 pi x) cols) (* 0.4d0 time)))))
+          (fill-cells grid x 19 1 1
+                      :swatch (let ((index (lexter/model:rgb-to-256 (ldb (byte 8 16) color)
+                                                                    (ldb (byte 8 8) color)
+                                                                    (ldb (byte 8 0) color))))
+                                (demo-swatch store index index index 0)))
+          (fill-cells grid x 21 1 1 :colors (%slots color color)))))
+    grid))
+
+(defun run-color-demo (&key (font-path "../terminus-18n.pcf") (pixel-scale nil)
+                            (stop-flag nil))
+  "Open a GLFW window and draw the color demo, animated, a frame for each of
+   the display's refreshes. Press Escape or close the window to quit.
+   PIXEL-SCALE: integer multiplier for nearest-neighbour scaling, or NIL to
+   detect it from the monitor. STOP-FLAG: a list whose CAR is checked each
+   frame; a NIL CAR ends the demo."
+  (format t "~&Loading font ~a ...~%" font-path)
+  (let* ((font (load-pcf font-path))
+         (cols (first *color-demo-size*))
+         (rows (second *color-demo-size*)))
+    (glfw:initialize)
+    (let* ((scale (or pixel-scale (detect-hidpi-scale) 1))
+           (win-w (* cols (bitmap-font-cell-width font) scale))
+           (win-h (* rows (bitmap-font-cell-height font) scale)))
+      (glfw:with-init-window
+          (:title "lexter color demo"
+           :width win-w :height win-h
+           :resizable nil
+           :context-version-major 3
+           :context-version-minor 3
+           :opengl-profile :opengl-core-profile
+           :opengl-forward-compat t)
+        (gl:viewport 0 0 win-w win-h)
+        ;; A frame for each refresh
+        (glfw:swap-interval 1)
+        (let* ((atlas (build-atlas (list font)))
+               (grid (make-display-grid :cols cols :rows rows :atlas atlas))
+               (store (make-swatch-store))
+               (renderer (make-renderer atlas win-w win-h :pixel-scale scale)))
+          (glfw:def-key-callback quit-color-demo-on-escape (window key scancode action mods)
+            (declare (ignore scancode mods))
+            (when (and (eq key :escape) (eq action :press))
+              (glfw:set-window-should-close window t)))
+          (glfw:set-key-callback 'quit-color-demo-on-escape)
+          (loop :until (or (glfw:window-should-close-p)
+                           (and stop-flag (not (car stop-flag))))
+                :do (draw-color-demo grid store (glfw:get-time))
+                    (render-frame renderer grid store)
+                    (glfw:swap-buffers)
+                    (glfw:poll-events))
+          (destroy-renderer renderer))))))
+
+;;; --------------------------------------------------------------------------
 ;;; CJK demo: double-wide character rendering with zpix.bdf
 ;;; --------------------------------------------------------------------------
 
@@ -262,7 +393,7 @@
   "The lines of each font's sample.")
 
 (defparameter *sample-inks* '(15 7 14 11)
-  "The palette colour each line of a sample is drawn in.")
+  "The palette color each line of a sample is drawn in.")
 
 (defparameter *sample-cols* 46 "The columns of a sample's grid.")
 

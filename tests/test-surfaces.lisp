@@ -241,3 +241,97 @@ writers now writing through the API; SET-SIMPLE-CELL stays for the 3270 pane
 until step 5 of Phase 3."
   (dolist (name '("SET-CELL-LAYER" "SET-CELL-SWATCH" "CLEAR-CELL-LAYERS" "CELL-LAYERED-P"))
     (is (null (find-symbol name '#:lexter/grid)) "~a" name)))
+
+;;; ------------------------------------------------------------
+;;; Inline colours  (LEXTER-D82)
+;;; ------------------------------------------------------------
+
+(defparameter *api-colors* '(#x102030 #xF0C040 #x40E0A0 #x9030C0)
+  "The four slot colours the API tests write.")
+
+(defun surface-colors (col row &optional (surface *surface*))
+  "The format of the record at COL, ROW of SURFACE, and its four colours when
+it is of the inline-colour format."
+  (let ((records (lexter/grid:display-grid-records surface))
+        (index (lexter/grid:cell-index surface col row)))
+    (values (lexter/manifests:record-format records index)
+            (and (eq :inline-colours (lexter/manifests:record-format records index))
+                 (multiple-value-list (lexter/manifests:inline-colours-of records index))))))
+
+(def-test a-character-written-in-colors-holds-them ()
+  "LEXTER-D82: a character written through the API with four colours is a
+record of the inline-colour format holding them, its glyph in the ink slot
+asked for, and its text beside it as any character's; it keeps every
+invariant of a record."
+  (with-clean-surface ()
+    (let ((lexter/manifests:*check-records* t))
+      (lexter/surface:put-char *surface* 0 0 #\A :colors *api-colors* :ink-slot 2
+                                                 :underline t))
+    (multiple-value-bind (format colors) (surface-colors 0 0)
+      (is (eq :inline-colours format))
+      (is (equal *api-colors* colors)))
+    (let ((records (lexter/grid:display-grid-records *surface*)))
+      (is (= (glyph *atlas* #x41) (lexter/manifests:record-glyph records 0 0)))
+      (is (= 2 (lexter/manifests:record-ink-slot records 0 0)))
+      (is (equal '(2 1) (multiple-value-list (lexter/manifests:record-type-bits records 0)))))
+    (is (= #x41 (lexter/surface:surface-char *surface* 0 0)))))
+
+(def-test a-string-and-a-wide-character-in-colors ()
+  "LEXTER-D82, LEXTER-D126: a string written in colours gives each of its
+cells them, and a wide character's two halves both, as a pair that keeps the
+invariants of its halves."
+  (with-clean-surface ()
+    (let ((lexter/manifests:*check-records* t))
+      (lexter/surface:put-string *surface* 0 0 (format nil "a~cb" (code-char #x4E00))
+                                 :colors *api-colors*))
+    (dotimes (col 4)
+      (is (equal *api-colors* (nth-value 1 (surface-colors col 0)))))
+    (is (null (lexter/manifests:half-pair-violations
+               (lexter/grid:display-grid-records *surface*) 1)))))
+
+(def-test a-cell-in-colors-holds-three-glyph-words ()
+  "LEXTER-D82: a cell of several glyphs written in colours holds them in the
+inline-colour format, layers and masks as a plain cell holds them, three at
+most, a fourth refused before anything is written; four colours, not another
+number, are asked for."
+  (with-clean-surface ()
+    (lexter/surface:put-cell *surface* 0 0 '((:layer :char #\O :ink-slot 3)
+                                             (:mask :char #\X :operation :exclusion)
+                                             (:layer :char #\_ :ink-slot 2))
+                             :colors *api-colors*)
+    (let ((records (lexter/grid:display-grid-records *surface*)))
+      (is (eq :inline-colours (lexter/manifests:record-format records 0)))
+      (is (equal '(3 1) (multiple-value-list (lexter/manifests:record-type-bits records 0))))
+      (is (equal '(:exclusion 0) (multiple-value-list (lexter/manifests:record-mask records 0 1))))
+      (is (= 2 (lexter/manifests:record-ink-slot records 0 2))))
+    (lexter/surface:put-char *surface* 1 0 #\Z :swatch 5)
+    (let ((before (copy-seq (lexter/grid:display-grid-records *surface*))))
+      (signals error
+        (lexter/surface:put-cell *surface* 1 0 '((:layer :char #\A) (:layer :char #\B)
+                                                 (:layer :char #\C) (:layer :char #\D))
+                                 :colors *api-colors*))
+      (is (equalp before (lexter/grid:display-grid-records *surface*))))
+    (signals error
+      (lexter/surface:put-char *surface* 2 0 #\A :colors '(1 2 3)))))
+
+(def-test cells-filled-in-colors-are-solid-in-their-slot ()
+  "LEXTER-D82, LEXTER-D86: cells filled in colours are of the inline-colour
+format, with no glyphs, solid in the background slot asked for."
+  (with-clean-surface ()
+    (lexter/surface:fill-cells *surface* 0 0 2 1 :colors *api-colors* :background-slot 3)
+    (let ((records (lexter/grid:display-grid-records *surface*)))
+      (is (= 0 (lexter/manifests:record-type-bits records 1)))
+      (is (= 3 (lexter/manifests:read-record-common records 1 :background-slot))))
+    (is (equal *api-colors* (nth-value 1 (surface-colors 1 0))))))
+
+(def-test breaking-a-pair-in-colors-keeps-its-colors ()
+  "LEXTER-D126, LEXTER-D82: writing over one half of a wide character drawn
+in colours empties the other half, keeping its colours, so that it is drawn
+as the background it had."
+  (with-clean-surface ()
+    (lexter/surface:put-char *surface* 0 0 (code-char #x4E00) :colors *api-colors*)
+    (lexter/surface:put-char *surface* 0 0 #\A)
+    (multiple-value-bind (format colors) (surface-colors 1 0)
+      (is (eq :inline-colours format))
+      (is (equal *api-colors* colors)))
+    (is (= 0 (lexter/manifests:record-type-bits (lexter/grid:display-grid-records *surface*) 1)))))

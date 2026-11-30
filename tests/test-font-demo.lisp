@@ -143,3 +143,32 @@ gaps between rows; the image is the one drawn afresh."
     (let ((image (lexter/demo:render-font-list *font-list* 0)))
       (lexter/demo:render-font-list *font-list* 13 image)
       (is (equalp (lexter/demo:render-font-list *font-list* 13) image)))))
+
+;;; ------------------------------------------------------------
+;;; The colour demo  (LEXTER-D82)
+;;; ------------------------------------------------------------
+
+(def-test the-color-wave-walks-round-the-colour-wheel ()
+  "LEXTER-D82: the colour demo's colours lie on a sinusoid through RGB space,
+red, green, and blue a third of a turn apart: at a quarter turn red is at
+its top, 255, and green and blue a quarter of the way up, 64; at 0 red is at
+its middle; and a colour's complement is each component's opposite."
+  (is (= #xFF4040 (lexter/demo:wave-color (/ pi 2))))
+  (is (= #x80EE11 (lexter/demo:wave-color 0)))
+  (is (= #x7F11EE (lexter/demo:complement-color (lexter/demo:wave-color 0)))))
+
+(def-test the-color-demo-draws-in-inline-colours ()
+  "LEXTER-D82: the colour demo writes its scene through the API in 24-bit
+colour, in records of the inline-colour format: the rainbow text in the
+wave's colour on black, and the gradient's 24-bit row in the wave's colour;
+and the gradient's comparison row in the palette, through a swatch."
+  (destructuring-bind (cols rows) lexter/demo:*color-demo-size*
+    (let ((grid (lexter/grid:make-display-grid :cols cols :rows rows :atlas (make-test-atlas)))
+          (store (lexter/swatches:make-swatch-store)))
+      (lexter/demo:draw-color-demo grid store 0d0)
+      (is (eq :inline-colours (grid-cell-format grid 0 3)))
+      (is (equal (list 0 (lexter/demo:wave-color 0) (lexter/demo:wave-color 0) 0)
+                 (grid-cell-inline-colours grid 0 3)))
+      (is (eq :inline-colours (grid-cell-format grid 5 12)))
+      (is (eq :plain (grid-cell-format grid 0 19)))
+      (is (= (lexter/demo:wave-color 0) (first (grid-cell-inline-colours grid 0 21)))))))

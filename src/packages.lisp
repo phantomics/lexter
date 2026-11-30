@@ -435,13 +435,13 @@
            #:screen-cols
            #:screen-rows
            #:screen-mode
-           ;; Colours
-           #:colour
-           #:+default-colour+
-           #:palette-colour
-           #:rgb-colour
-           #:colour-palette-index
-           #:colour-rgb
+           ;; Colors
+           #:color
+           #:+default-color+
+           #:palette-color
+           #:rgb-color
+           #:color-palette-index
+           #:color-rgb
            #:rgb-to-256
            ;; Styles
            #:style

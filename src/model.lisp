@@ -835,7 +835,7 @@
     (flet ((put (col glyph style-id &key wide right-half)
              (let* ((grid-col (+ col col-offset))
                     (style (table-style styles style-id))
-                    (colours (style-inline-colours styles style-id palette)))
+                    (colours (style-inline-colors styles style-id palette)))
                (when (< grid-col grid-cols)
                  (lexter/grid:write-text-record
                   display-grid grid-col grid-row

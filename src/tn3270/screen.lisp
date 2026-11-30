@@ -133,7 +133,7 @@
               (lexter/model:intern-style
                (lexter/model:screen-styles (screen-model screen))
                (lexter/model:make-style
-                :foreground (lexter/model:palette-colour (map-3270-color color))
+                :foreground (lexter/model:palette-color (map-3270-color color))
                 :bold (= intensity +fa-intensity-high+)
                 :invisible (= intensity +fa-intensity-invisible+)
                 :reverse (= highlight +highlight-reverse+)

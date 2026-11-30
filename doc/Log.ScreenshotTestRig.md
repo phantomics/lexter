@@ -260,7 +260,7 @@ GL atlas.
 last uploaded, and those records are bare generation numbers. A fresh grid's
 swatch generation climbs through the same small numbers as the previous
 fixture's, so the second fixture's swatch table is never uploaded and it is
-drawn with the first fixture's colours; palettes have the same flaw, since
+drawn with the first fixture's colors; palettes have the same flaw, since
 every screen's palette generation starts at 1. A fixture's checksum
 therefore depends on which fixtures ran before it, against the determinism
 LEXTER-D47 rests on
@@ -396,7 +396,7 @@ Its items are gathered, in the Log's own words, from the work it defers.
   of the producer with its generation or drawing generations from one global
   counter, belongs to the swatch work the critique proposes
   (LEXTER-O23). A regression test replays
-  two fixtures with different colours in both orders.
+  two fixtures with different colors in both orders.
 - **Unguarded handlers on a `no-pty` terminal.** `handle-key-press`,
   `handle-char-input`, and `handle-resize` should do nothing to the PTY when
   there is none (LEXTER-O35). The same

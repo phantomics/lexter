@@ -152,7 +152,7 @@ states the invariant the repair establishes.
   glyphs, 49,804 wide), for zpix, and for a chain of a 10-by-20 font and a
   Japanese 18-by-18 font, at maximum texture sizes of 16,384, 8192, and 1024.
 - **Pixels unchanged.** A hidden terminal of the test rig, replaying one byte
-  stream of plain, coloured, box-drawing, and CJK text, gave the same pixel
+  stream of plain, colored, box-drawing, and CJK text, gave the same pixel
   checksum before and after the split: `#xF30DE014C5651825` with Terminus and
   `#xF1F04F20171FD8DF` with Unifont.
 - **The other systems.** `lexter/mouse-tests` passes, 32 checks. `lexter/origin-tests`
@@ -242,7 +242,7 @@ Table: The terminal-fixes plan's reproduction tests, by finding.
 
 | Finding | Suite | Tests |
 |---|---|---|
-| LEXTER-O21 | `handler` | `rgb-to-256` stays in the palette; a 24-bit light grey does not stop the parse; an indexed colour above 255 is ignored; a tab after widening reaches the new stops |
+| LEXTER-O21 | `handler` | `rgb-to-256` stays in the palette; a 24-bit light grey does not stop the parse; an indexed color above 255 is ignored; a tab after widening reaches the new stops |
 | LEXTER-O33 | `handler` | Autowrap on the region's bottom row scrolls the region |
 | LEXTER-O29 | `handler`, `structure` | The alternate screen keeps a palette entry redefined before it; the Origin integration does not read `unix-terminal-screen` |
 | LEXTER-O25 | `tn3270` | SEND DEVICE-TYPE is answered with DEVICE-TYPE REQUEST; DEVICE-TYPE IS is followed by FUNCTIONS REQUEST |

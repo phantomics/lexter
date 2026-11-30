@@ -119,7 +119,7 @@ The font selector itself waits for its own survey (LEXTER-D111).
   plain data, and returns the atlas's font list.
 - Chains whose members may be limited to ranges of codepoints.
 - PBM sheets of 16 by 16 glyphs as a font format, read correctly whatever
-  their colours.
+  their colors.
 - Font directories that do not depend on how Lisp was started.
 - Nothing that a later catalog, Stacks, would have to undo.
 
@@ -284,7 +284,7 @@ from the first member's, and both sizes.
 **Status:** Accepted
 
 **Context:** A PBM image holds no glyph size, no codepoints, and no ink
-colour, only bits. Roguelike tilesets lay CP437 out as 16 by 16 tiles
+color, only bits. Roguelike tilesets lay CP437 out as 16 by 16 tiles
 (*Dwarf Fortress and libtcod tilesets*). The steward's CP437 sheets are 9
 by 16 glyphs in 32 columns and 8 rows, white on black.
 
@@ -300,7 +300,7 @@ by 16 glyphs in 32 columns and 8 rows, white on black.
   gives for N; a byte the codec has none for has no glyph. Without a
   token, byte N is U+00NN, Latin-1. A member's `:encoding` overrides the
   name.
-- **The ink** is the less common colour across the whole sheet, so that a
+- **The ink** is the less common color across the whole sheet, so that a
   sheet loads correctly white on black or black on white; with exactly as
   many of each, black, PBM's ink. A member's `:ink`, `:black` or `:white`,
   overrides it.

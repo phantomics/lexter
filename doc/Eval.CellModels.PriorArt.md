@@ -123,7 +123,7 @@ architecture, gathered under Synthesis.
   sixel, and iTerm2; kitty's text-sizing protocol; DEC's line attributes and
   soft fonts; and the proposed mode 2027. The tile and character hardware of
   the NES, SNES, Mega Drive, Game Boy Color, Commodore 64, and teletext, and
-  Deluxe Paint's colour cycling.
+  Deluxe Paint's color cycling.
 - **Evidence.** Each terminal's repository was cloned on 2026-11-09 at the
   commit its entry in `cites:` names, and read in its source; claims cite a
   file, a symbol, and a line range at that commit. Sizes are taken from
@@ -143,8 +143,8 @@ architecture, gathered under Synthesis.
 
 One screen, which each model must hold and draw:
 
-1. A shell prompt coloured with 24-bit SGR, marked as a prompt by OSC 133.
-2. A line of Japanese text, underlined with an SGR 58 colour, that wraps
+1. A shell prompt colored with 24-bit SGR, marked as a prompt by OSC 133.
+2. A line of Japanese text, underlined with an SGR 58 color, that wraps
    onto the next row.
 3. An emoji sequence joined by ZWJ, and a flag.
 4. A menu boxed with box-drawing characters.
@@ -160,7 +160,7 @@ Table: The rubric, applied to each system.
 | Criterion | What it asks |
 |---|---|
 | R1 Cell content | What a cell holds, and its size in bytes |
-| R2 Colour | How colours are stored: palette indices, 24-bit colour, shared styles |
+| R2 Color | How colors are stored: palette indices, 24-bit color, shared styles |
 | R3 Text and glyphs | Where a cell's characters live, and where its glyph is found |
 | R4 Width | What decides a character's width, and how clusters are handled |
 | R5 Rows | What is kept for each row: soft wrap, double-size lines, prompt marks, damage |
@@ -176,11 +176,11 @@ Table: The rubric, applied to each system.
   20-byte GPUCell, 32 bytes in all, enforced by static assertions (*kitty
   source*, kitty/line.h, GPUCell, lines 38–43, and CPUCell, lines 45–88).
   The CPU half holds the text or an index to it, a 16-bit hyperlink id, and
-  text-sizing fields; the GPU half three colours, a sprite index, and
+  text-sizing fields; the GPU half three colors, a sprite index, and
   attributes.
-- **R2:** each colour is a 32-bit word whose low byte says default, palette,
-  or 24-bit colour (kitty/cursor.c, parse_color, lines 62–84); foreground,
-  background, and underline colour per cell.
+- **R2:** each color is a 32-bit word whose low byte says default, palette,
+  or 24-bit color (kitty/cursor.c, parse_color, lines 62–84); foreground,
+  background, and underline color per cell.
 - **R3:** a cell of several codepoints holds an index into an interned text
   cache, limited to 24 codepoints a cell (kitty/text-cache.c, TextCache,
   lines 29–39; kitty/line.h, MAX_NUM_CODEPOINTS_PER_CELL, line 32). Glyphs
@@ -216,11 +216,11 @@ the font-shaped, 24-bit model as Lexter's core.
 ## Alacritty
 
 - **R1:** a cell of at most 24 bytes, asserted by a test: a character, two
-  colours, 16 flag bits, and a shared pointer to rarely used extras, such as
-  combining characters, the underline colour, and hyperlinks
+  colors, 16 flag bits, and a shared pointer to rarely used extras, such as
+  combining characters, the underline color, and hyperlinks
   (*Alacritty source*, alacritty_terminal/src/term/cell.rs, lines 125–147
   and 307–314).
-- **R2:** each colour is named, indexed, or 24-bit (*vte crate*,
+- **R2:** each color is named, indexed, or 24-bit (*vte crate*,
   src/ansi.rs, Color, lines 1126–1132), resolved on the CPU when drawn.
 - **R3:** one character and up to nine zero-width characters; no grapheme
   segmentation. Glyphs are found in a cache keyed by character and font.
@@ -249,9 +249,9 @@ text.
 
 - **R1:** a 24-byte cell, by a test: a 64-bit string, inline for short
   clusters, and 16 bytes of attributes with a boxed extension for 24-bit
-  colour, hyperlinks, images, and the underline colour (*WezTerm source*,
+  color, hyperlinks, images, and the underline color (*WezTerm source*,
   wezterm-cell/src/lib.rs, lines 51–104, 548–565, and 1027–1037).
-- **R2:** palette colours inline, 24-bit colours in the boxed extension; no
+- **R2:** palette colors inline, 24-bit colors in the boxed extension; no
   shared style table.
 - **R3:** a whole grapheme cluster per cell; glyphs shaped by HarfBuzz over
   runs of like cells.
@@ -286,11 +286,11 @@ and runs of attributes; a configurable Unicode version for widths.
 - **R1:** an 8-byte cell, a packed 64-bit word whose zero value is the empty
   cell: a tag, 24 bits of content, a 16-bit style id, width, and flags
   (*Ghostty source*, src/terminal/page.zig, Cell, lines 2385–2485).
-- **R2:** styles of 16 bytes, three colours and flags, stored once per page
+- **R2:** styles of 16 bytes, three colors and flags, stored once per page
   in a set shared by reference count; a cell holds only the style's id, and
   id 0 is the default (src/terminal/style.zig, lines 19–121 and 676–691;
-  src/terminal/ref_counted_set.zig, lines 9–88). A cell of background colour
-  alone keeps its colour in the cell, with no style.
+  src/terminal/ref_counted_set.zig, lines 9–88). A cell of background color
+  alone keeps its color in the cell, with no style.
 - **R3:** the first codepoint in the cell, the rest in storage for the page.
 - **R4:** widths from a table generated at build time; mode 2027 is on by
   default, with VS15 and VS16 changing a cluster's width
@@ -320,8 +320,8 @@ generated glyphs above U+10FFFF (LEXTER-D89), and zero as the empty cell.
 - **R1:** a 20-byte cell, by static assertion: a character or interned
   string id, and 16 bytes of attributes (*VTE source*, src/cell.hh, lines
   156–276).
-- **R2:** three colours packed into 64 bits: 25 bits each for foreground and
-  background, palette or 24-bit, and 14 bits for the underline colour
+- **R2:** three colors packed into 64 bits: 25 bits each for foreground and
+  background, palette or 24-bit, and 14 bits for the underline color
   (src/color-triple.hh, lines 22–31).
 - **R3:** combining sequences interned globally and never freed.
 - **R4:** a table generated from GLib, with a setting for ambiguous widths
@@ -339,20 +339,20 @@ generated glyphs above U+10FFFF (LEXTER-D89), and zero as the empty cell.
   cells.
 - **R9:** cairo or GSK; decorations are rectangles drawn before the text, so
   that "if the descent of a letter crosses an underline of a different
-  colour, it's the letter's colour that wins" (src/vte.cc, lines
+  color, it's the letter's color that wins" (src/vte.cc, lines
   9035–9038).
 - **R10:** unit tests of parts; none of the screen model was found.
 
-**Steal:** history out of memory. **Confirms:** a coloured underline beneath
+**Steal:** history out of memory. **Confirms:** a colored underline beneath
 the text (LEXTER-D88).
 
 ## foot
 
 - **R1:** a 12-byte cell, by static assertion: a character and 8 bytes of
-  attributes with two 24-bit colours (*foot source*, terminal.h, lines
-  35–72). Underline styles, underline colours, and links are kept per row as
+  attributes with two 24-bit colors (*foot source*, terminal.h, lines
+  35–72). Underline styles, underline colors, and links are kept per row as
   ranges of columns.
-- **R2:** each colour tagged as default, 16-colour, 256-colour, or 24-bit.
+- **R2:** each color tagged as default, 16-color, 256-color, or 24-bit.
 - **R3:** composed clusters in a tree of up to 255 codepoints, shaped as
   clusters when the font library can.
 - **R4:** utf8proc or the C library's wcwidth; grapheme clustering with a
@@ -377,7 +377,7 @@ entirely on the CPU, as Lexter's CPU renderer will be.
 - **R1:** parallel arrays per line rather than a cell struct: about 24 bytes
   a cell with the default options, computed (*xterm source*, ptyx.h,
   LineData, lines 1963–2036; screen.c, sizeofScrnRow, lines 308–346).
-- **R2:** palette indices, or X pixel values for direct colour.
+- **R2:** palette indices, or X pixel values for direct color.
 - **R3:** a fixed number of planes for combining characters, two by default.
 - **R4:** Markus Kuhn's table, or the C library's wcwidth if it agrees, with
   a CJK setting (util.c, decode_wcwidth, lines 6313–6349); no clusters.
@@ -405,7 +405,7 @@ Lexter's partial redraw derives (LEXTER-0017, Partial Redraw and Eviction).
   scroll with the text; erasing text does not remove them, and what writing
   over them does is not specified. **Unicode placeholders** reference an
   image from ordinary cells: U+10EEEE, with the image id in the foreground
-  colour, the placement id in the underline colour, and the row and column
+  color, the placement id in the underline color, and the row and column
   in combining diacritics (Unicode placeholders). This is the closest
   precedent for Lexter's void format, whose cells reference a surface
   (LEXTER-D82).
@@ -433,11 +433,11 @@ Lexter's partial redraw derives (LEXTER-0017, Partial Redraw and Eviction).
 
 Table: The tile entries Lexter's tile format descends from.
 
-| System | Entry | Tile | Colour choice | Flips | Priority | Transparency |
+| System | Entry | Tile | Color choice | Flips | Priority | Transparency |
 |---|---|---|---|---|---|---|
-| NES | One byte per 8×8 cell, attributes per 16×16 area | 8 bits | 2 bits per area: 4 palettes of 3 colours and a backdrop | Sprites only | Sprites behind the background | Colour 0 |
-| SNES | 16 bits | 10 bits | 3 bits | H, V | 1 bit | Colour 0 |
-| Mega Drive | 16 bits | 11 bits | 2 bits: 4 lines of 16 colours | H, V | 1 bit | Colour 0 of each line |
+| NES | One byte per 8×8 cell, attributes per 16×16 area | 8 bits | 2 bits per area: 4 palettes of 3 colors and a backdrop | Sprites only | Sprites behind the background | Color 0 |
+| SNES | 16 bits | 10 bits | 3 bits | H, V | 1 bit | Color 0 |
+| Mega Drive | 16 bits | 11 bits | 2 bits: 4 lines of 16 colors | H, V | 1 bit | Color 0 of each line |
 | Game Boy Color | A second byte per entry | 8 bits and a bank bit | 3 bits | H, V | 1 bit | — |
 | Lexter (LEXTER-D91) | Two 16-bit fields per cell | 14 bits | 2-bit offset over four swatches, per tile | H, V | 1 bit for the top tile | Value 0, 4, 8, or 12 of the top tile |
 
@@ -445,16 +445,16 @@ Sources: *NESdev Wiki*, PPU attribute tables, PPU palettes, and PPU OAM;
 *SNESdev Wiki*, Tilemaps; *Plutiedev*, Tile ID flags, and Tiles and palettes;
 *Pan Docs*, BG Map Attributes.
 
-- **The Commodore 64's multicolour characters** give each cell four colours,
+- **The Commodore 64's multicolor characters** give each cell four colors,
   three shared and one its own, at half the horizontal resolution
   (*Commodore 64 Programmer's Reference Guide*, pp. 115–116; *The MOS
   6567/6569 video controller (VIC-II)*, 3.7.3.2), the same budget as a
   Lexter swatch.
 - **Teletext** offers 63 block mosaics, serial attributes that last to the
-  end of a row, and, from Level 2.5, 32 colours in four tables of eight and
+  end of a row, and, from Level 2.5, 32 colors in four tables of eight and
   redefinable characters of 12 by 10 pixels in 1, 2, or 4 bits (*Enhanced
   Teletext specification*, 12.1 and 12.2; *BeebWiki MODE 7*).
-- **Deluxe Paint** cycled contiguous ranges of colour registers at a rate,
+- **Deluxe Paint** cycled contiguous ranges of color registers at a rate,
   forwards or backwards, with four ranges by default (*ILBM IFF Interleaved
   Bitmap*, CRNG); Lexter's cycles by swatch pair (LEXTER-D95) are the same
   idea, driven by clocks.
@@ -463,23 +463,23 @@ Sources: *NESdev Wiki*, PPU attribute tables, PPU palettes, and PPU OAM;
 
 Table: The terminals on the rubric, beside Lexter.
 
-| | Cell bytes | Colour | Width | Row data | History | Blink drawn | Images |
+| | Cell bytes | Color | Width | Row data | History | Blink drawn | Images |
 |---|---|---|---|---|---|---|---|
-| kitty | 32 (CPU 12, GPU 20) | Tagged per colour | Unicode 17 table, clusters | 1 byte: dirty, prompt | Full cells, 2000 lines | Yes, on the cursor's clock | kitty protocol, placeholders |
+| kitty | 32 (CPU 12, GPU 20) | Tagged per color | Unicode 17 table, clusters | 1 byte: dirty, prompt | Full cells, 2000 lines | Yes, on the cursor's clock | kitty protocol, placeholders |
 | Alacritty | ≤ 24 | Named, indexed, RGB | unicode-width (17), no clusters | None; wrap on last cell | Full cells, 10,000 | No | None |
 | WezTerm | 24 | Palette inline, RGB boxed | Tables (16), clusters, settings | Double-size, sequence | Clustered text | Yes, two timers | kitty, sixel, iTerm2, in cells |
 | Ghostty | 8 + shared style | Shared styles per page | Build-time table, mode 2027 | 64-bit row: wrap, prompt, dirty | Pages, LZ4 | No | kitty, placeholders |
 | VTE | 20 | Packed 25-bit | GLib table, ambiguous setting | 1 byte: wrap, bidi | Frozen streams on disk | Yes | Sixel, off by default |
 | foot | 12 | Tagged 24-bit | utf8proc, clusters, 2027 | Dirty, line break, prompt | Rows in memory | Yes | Sixel |
 | xterm | ≈ 24 | Palette or X pixel | Kuhn table, CJK setting | 1 byte: wrap, blink, double-size | Lines in memory | Yes | Sixel |
-| Lexter (LEXTER-0016) | 32 | Swatch and palette slot; inline colours later | The atlas (LEXTER-D98) | None yet | Records, 32 bytes a cell | Yes, on the cursor's clock | Void cells, later |
+| Lexter (LEXTER-0016) | 32 | Swatch and palette slot; inline colors later | The atlas (LEXTER-D98) | None yet | Records, 32 bytes a cell | Yes, on the cursor's clock | Void cells, later |
 
 ## Synthesis
 
 **What Lexter shares.** A dense record drawn by instanced quads from an
 atlas is common ground with kitty, Ghostty, and Alacritty, and kitty's split
 of what the CPU and the GPU read is Lexter's text grid beside its record.
-Interned colours are Ghostty's shared styles; zero as the empty cell, and
+Interned colors are Ghostty's shared styles; zero as the empty cell, and
 generated glyphs named above U+10FFFF, are Ghostty's too. Underlines beneath
 the text follow kitty, VTE, and CSS (*CSS Text Decoration Module*), against
 Alacritty, foot, and xterm. Blink on the cursor's clock is kitty's, and a
@@ -489,11 +489,11 @@ the nearest relative of Lexter's cell checksum.
 **What Lexter does that none of them does.** No terminal surveyed composes
 several glyphs within a cell by masks; none renders by exact selection with a
 CPU renderer that matches the GPU pixel for pixel, and checks both; none
-animates colour by clocks; and none offers tiles with flips, priority, and
+animates color by clocks; and none offers tiles with flips, priority, and
 offsets into swatches, which come instead from the consoles of the 1990s.
-Lexter's palette-first colour, limited by design to four colours a swatch
+Lexter's palette-first color, limited by design to four colors a swatch
 and sixteen a tile, has its precedent in the C64 and the consoles, not in
-terminals, every one of which stores 24-bit colour per cell.
+terminals, every one of which stores 24-bit color per cell.
 
 **What the others account for that Lexter does not yet.** In order of
 urgency:
@@ -519,14 +519,14 @@ urgency:
    streams on disk, and WezTerm keeps text with runs of attributes. Seed:
    history kept as the text grid and interned styles, rebuilt into records
    for the rows shown.
-4. **24-bit colour.** Every terminal stores 24-bit colour per cell, and
-   programs use it constantly. Until Lexter's inline-colour format arrives,
-   such colours are mapped to the 256-colour palette. Seed: state the
-   policy, whether nearest colour, a palette slot used as a cache of 24-bit
-   colours, or inline colours.
+4. **24-bit color.** Every terminal stores 24-bit color per cell, and
+   programs use it constantly. Until Lexter's inline-color format arrives,
+   such colors are mapped to the 256-color palette. Seed: state the
+   policy, whether nearest color, a palette slot used as a cache of 24-bit
+   colors, or inline colors.
 5. **Emoji and shaped text.** kitty, WezTerm, Ghostty, and foot shape
-   clusters and draw colour emoji. Seed: state what Lexter draws for an
-   emoji or a cluster it cannot shape, such as a 16-colour tile made from it
+   clusters and draw color emoji. Seed: state what Lexter draws for an
+   emoji or a cluster it cannot shape, such as a 16-color tile made from it
    when its font is loaded.
 6. **Text larger than a cell.** WezTerm and xterm draw DEC double-size
    lines, and kitty's text-sizing protocol draws characters across up to

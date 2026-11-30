@@ -56,7 +56,7 @@ cites:
     locator:  "session-ses_2263-Lexter4.md, line 867 (swatch table moved to the GPU)"
     external: true
   - title:    "Session transcript ses_2263-Lexter5"
-    locator:  "session-ses_2263-Lexter5.md, lines 84-88 and 2576 (the colour lookup chain; sampler1D)"
+    locator:  "session-ses_2263-Lexter5.md, lines 84-88 and 2576 (the color lookup chain; sampler1D)"
     external: true
   - title:    "Session transcript ses_2263-Lexter6"
     locator:  "session-ses_2263-Lexter6.md, lines 2589, 3043, and 6869-6879 (workspace back-reference; decorator; shared palette slots)"
@@ -123,10 +123,10 @@ Table: The three identifier spaces.
 In the rest of this document, **glyph index** means atlas position. It is
 never a codepoint.
 
-A cell's colour is reached through two indirections: the cell holds a
+A cell's color is reached through two indirections: the cell holds a
 **swatch index**; the swatch holds four **palette indices**; the palette holds
-an RGBA colour for each index. Changing a palette entry recolours every cell
-that uses it without touching cell data, and changing a swatch recolours every
+an RGBA color for each index. Changing a palette entry recolors every cell
+that uses it without touching cell data, and changing a swatch recolors every
 cell that uses that swatch (*Session transcript ses_2263-Lexter5*, lines
 84-88).
 
@@ -149,7 +149,7 @@ flowchart LR
 
 Description: Host bytes arrive through a `pty` or a `telnet-client` and are
 parsed by a `vt-handler`. The handler looks up each codepoint in the `atlas`
-to get a glyph index, interns the current colours as a swatch, and writes both
+to get a glyph index, interns the current colors as a swatch, and writes both
 into a `screen`, which also owns a swatch table and a palette. Each frame,
 `flush-to-display` copies the screen's dirty rows and its swatch table into the
 shared `display-grid`. The renderer packs the grid into GPU instance buffers,
@@ -248,14 +248,14 @@ pixel vector when cursor glyphs needed the texture rebuilt after packing
 (*Session transcript ses_2263-Lexter7*, lines 702-779).
 
 
-## Required Colour Model
+## Required Color Model
 
 ### Palette
 
 A **palette** is a `(simple-array single-float (1024))`: entry *i* occupies
 elements `4i` to `4i+3` as red, green, blue, and alpha, each in [0.0, 1.0].
 `make-default-palette` (`src/model.lisp:make-default-palette@2d4d743`) is the
-single canonical default: the 16 ANSI colours, the 6×6×6 cube at entries
+single canonical default: the 16 ANSI colors, the 6×6×6 cube at entries
 16-231, and the grey ramp at 232-255. Every palette MUST be a copy of it until
 something changes it.
 
@@ -264,7 +264,7 @@ at 1. Every mutation of the palette (`set-palette-entry`,
 `set-palette-entry-rgb8`, `reset-palette`) MUST increase the counter.
 
 **Rationale:** LEXTER-D12 puts the palette on the
-screen model because OSC colour sequences arrive through the handler that
+screen model because OSC color sequences arrive through the handler that
 already holds the screen, and so that each pane can have its own palette.
 LEXTER-D13 chooses the generation counter.
 
@@ -285,7 +285,7 @@ Table: Swatch slot conventions.
 Simple cells read only slots 0 and 1. A writer that has no use for slots 2 and
 3 SHOULD fill slot 2 with the foreground and slot 3 with 0, as the VT path does.
 
-**Rationale:** three layers fit four slots: layer 0 needs two colours and each
+**Rationale:** three layers fit four slots: layer 0 needs two colors and each
 overlay needs one (*Session transcript ses_2263-Lexter7*, line 969).
 
 A `swatch-table` (`src/model.lisp:swatch-table@2d4d743`) interns swatches.
@@ -303,14 +303,14 @@ GPU instance format would allow 15 bits (see
 [Required GPU Instance Layout](#required-gpu-instance-layout)), so 2048 is the
 binding limit.
 
-### GPU colour stores
+### GPU color stores
 
 The **swatch texture** is a 1D GL_RGBA8 texture of 2048 texels with nearest
 filtering. Texel *i* is swatch *i*, with channels r, g, b, and a holding slots
 0 to 3. The shaders read it with `texelFetch` from a `sampler1D` and recover
 each index as `uint(channel × 255.0 + 0.5)`.
 
-**Rationale:** moving swatches to the GPU makes recolouring a swatch one small
+**Rationale:** moving swatches to the GPU makes recoloring a swatch one small
 texture upload rather than an instance rebuild (*Session transcript
 ses_2263-Lexter4*, line 867). The normalised `sampler1D`, rather than an
 integer `usampler1D`, works around a cl-opengl limitation (*Session transcript
@@ -605,14 +605,14 @@ the alternate buffer), and LEXTER-D27 (pointer swap, not snapshot and
 restore).
 
 **Palette across buffers.** OSC 4, 10, 11, and 104 MUST change the palette of
-every buffer the handler owns, so a colour redefinition is shared by the normal
+every buffer the handler owns, so a color redefinition is shared by the normal
 and alternate screens (`src/vt-handler.lisp:%handler-screens@2d4d743`).
 
 Table: Other `vt-handler` state.
 
 | Slot | Type | Requirement |
 |---|---|---|
-| `current-fg`, `current-bg` | `(unsigned-byte 8)` | palette indices 0-255; SGR truecolour MUST be mapped into this range (by `rgb-to-256`) |
+| `current-fg`, `current-bg` | `(unsigned-byte 8)` | palette indices 0-255; SGR truecolor MUST be mapped into this range (by `rgb-to-256`) |
 | `current-attrs` | `(unsigned-byte 32)` | attribute bits for the next printed character |
 | `tab-stops` | simple-bit-vector | length MUST equal the active screen's `cols` |
 | `encoding` | `:utf8` or `:cp437` | in `:cp437`, each printable byte is translated through `cp437-table` (256 codepoints, or the default `+cp437-to-unicode+`) |
@@ -832,7 +832,7 @@ bytes `ESC [ 3 1 m A`. The cursor is at (*c*, *r*) of the pane's screen.
    ([Required Atlas Layout](#required-atlas-layout)).
 4. **Swatch.** `intern-swatch` on the active screen's table with (0 1 1 0)
    returns index *k* below 2048, and increases the table's generation if the
-   swatch is new ([Required Colour Model](#required-colour-model)).
+   swatch is new ([Required Color Model](#required-color-model)).
 5. **Model write.** `write-char-at` sets `glyphs[i] = P` and
    `swatch-indices[i] = k`, where *i* = *r* × `cols` + *c*, stores the
    attributes, clears `wide-flags[i]`, and marks row *r* dirty. The cursor
@@ -892,7 +892,7 @@ may lift them:
   for the whole frame, so every visible pane is drawn with that palette. Four
   slots exist; nothing allocates them.
 - **Capacities.** 2048 swatches per window; 256 palette entries; 3 layers.
-- **Truecolour is lossy.** SGR 24-bit colour is mapped to the nearest of 256
+- **Truecolor is lossy.** SGR 24-bit color is mapped to the nearest of 256
   palette entries.
 - **PCF covers the Basic Multilingual Plane only**, because a PCF encoding is
   two bytes.

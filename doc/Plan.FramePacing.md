@@ -140,7 +140,7 @@ budget, each in turn, so that one busy pane does not starve another.
 - A budget of bytes for each tick, as alacritty bounds what it parses under
   its terminal's lock. Not chosen as the measure: Lexter's rate of parsing
   varies by more than half with the window's width and the output's
-  colours, so a number of bytes is a time only for one size.
+  colors, so a number of bytes is a time only for one size.
 - The read loop kept, and frames drawn from within it. Rejected: a frame
   needs the flush and the overlay list, which the tick does after reading;
   drawing from inside a pane's reading would turn the tick inside out.

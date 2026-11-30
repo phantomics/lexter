@@ -431,7 +431,7 @@ Table: Terminal events raised through pane-terminal-event.
   combination stays as it is. Its keyword-dispatched payload, which the mouse
   work extended (LEXTER-DRAFT-mouse-reporting-D7), could become event objects
   passed to a generic function. That is a separate refactor.
-- **History colours share the swatch problem.** History cells carry swatch
+- **History colors share the swatch problem.** History cells carry swatch
   indices from their screen's table. The critique's main finding, that panes
   sharing one display grid overwrite each other's swatch tables, affects
   history cells as it does live ones; this plan does not change that.

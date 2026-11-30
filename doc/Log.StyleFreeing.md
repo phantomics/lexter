@@ -11,7 +11,7 @@ provenance:
   session:     "Freeing the styles no cell uses: the workloads and the baseline, the sweep, and its measurement (2026-11-28)"
 relates-to:
   - LEXTER-DRAFT-style-freeing
-  - LEXTER-DRAFT-inline-colours
+  - LEXTER-DRAFT-inline-colors
 decisions:
   - LEXTER-DRAFT-style-freeing-log-D1
   - LEXTER-DRAFT-style-freeing-log-D2
@@ -33,9 +33,9 @@ measurement. All three are recorded here.
 
 A terminal's style table holds at most 65,536 styles and freed none; once
 full, text in a new style took style 0, the default (LEXTER-D169). Text in
-24-bit colour, drawn as the host sends it since the inline-colour format
-([LEXTER-DRAFT-inline-colours](Log.InlineColours.md)), gives a style to
-each pair of colours, and fills the table with pictures (the plan's
+24-bit color, drawn as the host sends it since the inline-color format
+([LEXTER-DRAFT-inline-colors](Log.InlineColors.md)), gives a style to
+each pair of colors, and fills the table with pictures (the plan's
 Problem).
 
 ## Design Decisions
@@ -48,7 +48,7 @@ settled before the work; these were made while building and measuring it.
 **Status:** Proposed
 
 **Context:** LEXTER-DRAFT-style-freeing-D5 asks for one workload of
-pictures in 24-bit colour. Pictures drawn over one another, as an animation
+pictures in 24-bit color. Pictures drawn over one another, as an animation
 or a video drawn in characters is, leave their styles in no cell; pictures
 that scroll, as `cat` of several pictures does, keep their styles in the
 history, and a sweep can free them only once their lines leave it.
@@ -233,7 +233,7 @@ Table: The plan's measures before and after the sweep, at the large size.
 
 What the measurement shows, against the plan's goals:
 
-- **Goal 1, met.** Pictures drawn over one another keep their colours: no
+- **Goal 1, met.** Pictures drawn over one another keep their colors: no
   style is refused, where 149,565 were and the last picture was drawn
   wholly in the default style. Pictures that scroll still lose theirs, as
   the goal allows: every style of the twelve is named by a line of the

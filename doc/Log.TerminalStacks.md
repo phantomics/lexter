@@ -204,8 +204,8 @@ and `lexter/origin` depend on `lexter/panes`.
   handler (LEXTER-O29, in part), and a key and a character on a terminal with
   no PTY are ignored (LEXTER-O35, in part). No test that passed fails.
 - **Pixels unchanged.** In a hidden test-rig terminal, three byte streams
-  replayed in a row with a reset between them, one of plain, coloured,
-  box-drawing, and CJK text, one of colours, reverse video, cursor movement,
+  replayed in a row with a reset between them, one of plain, colored,
+  box-drawing, and CJK text, one of colors, reverse video, cursor movement,
   and a palette change by OSC 4, and the first again, gave the same six pixel
   checksums before and after the consolidation, with Terminus and with Unifont:
   `#xF30DE014C5651825`, `#x6FF2D60CB4D1E068`, `#xF30DE014C5651825`, and
@@ -251,7 +251,7 @@ Table: Files added or changed by the consolidation, in commit `ee026f2`.
 - **The rest of LEXTER-O35.** Closing a PTY after its child's end of file
   still leaves the descriptor open and the child unreaped (LEXTER-D74).
 - **The default palette.** The compositor loads `make-xterm-palette` at
-  initialisation, whose colour 7 differs from the model's default; the pane's
+  initialisation, whose color 7 differs from the model's default; the pane's
   palette replaces it at the first frame, but the two definitions remain until
   LEXTER-O36's repair in Phase 1. Since done
   ([LEXTER-0024](Log.FirstEditionRepairs.md)).

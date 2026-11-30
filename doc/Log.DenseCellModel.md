@@ -213,10 +213,10 @@ definitions and before everything else of `lexter`.
 
 - `src/swatches.lisp`: a table's entries are written and read as swatch
   texels (`src/swatches.lisp:%add-entry@e62caa7`), and the default palette
-  and the distance between two colours through palette texels.
+  and the distance between two colors through palette texels.
 - `src/model.lisp`: `src/model.lisp:set-palette-entry@e62caa7` and
   `get-palette-entry` write and read a palette texel.
-- `src/vt-handler.lisp`: OSC 104 reads the default colour of an entry as a
+- `src/vt-handler.lisp`: OSC 104 reads the default color of an entry as a
   palette texel (`src/vt-handler.lisp:%osc-reset-color-104@e62caa7`).
 - `src/packages.lisp` defines `lexter/manifests` and imports the texel
   accessors into `lexter/swatches` and `lexter/model`; `lexter.asd` requires
@@ -292,7 +292,7 @@ Table: Files changed by step 1.
 | `lexter.asd` | Modified | SpecOps 0.2.3 required; the new source and test files |
 | `src/swatches.lisp` | Modified | Swatch and palette texels through their accessors |
 | `src/model.lisp` | Modified | Palette entries through the palette texel |
-| `src/vt-handler.lisp` | Modified | OSC 104's default colours through the palette texel |
+| `src/vt-handler.lisp` | Modified | OSC 104's default colors through the palette texel |
 | `tests/helpers.lisp` | Modified | The `manifests` suite and the `with-clean-records` fixture |
 
 ## Outstanding Work
@@ -330,7 +330,7 @@ longer muffle them.
 The first edition's screen held, for each cell, the atlas position of its
 glyph, its swatch, and an attribute word, beside a hash table of layered
 cells. The handler decided all three as it wrote: it looked the glyph up in
-the atlas, applied bold-as-bright to the colours, and mapped 24-bit colour
+the atlas, applied bold-as-bright to the colors, and mapped 24-bit color
 to the palette. A row could therefore not be drawn again under another
 font, setting, or palette slot, and history kept the drawn cells, not what
 the host sent. LEXTER-D124 has the screen keep text and styles, with every
@@ -371,12 +371,12 @@ step was built:
 
 Choices made while building:
 
-- **A colour is an integer.** Its top two bits say whether it is the
+- **A color is an integer.** Its top two bits say whether it is the
   default, a palette index, or a 24-bit value, so that SGR 39 and 49 are
-  told apart from palette colours 7 and 0. Bold-as-bright depends on that
+  told apart from palette colors 7 and 0. Bold-as-bright depends on that
   difference, since it leaves the default foreground alone (LEXTER-D125).
 - **A style is a structure, interned by its slots** in an `equalp` table. It
-  holds three colours and the flags of bold, underline and the line style,
+  holds three colors and the flags of bold, underline and the line style,
   strikethrough, overline, reverse video, blink, and invisible. The handler
   now records SGR 9, 29, 53, 55, 58, and 59, so that the style holds what the
   host sent, though none of them is drawn yet.
@@ -400,10 +400,10 @@ Choices made while building:
   means no character. The build draws an empty cell in the atlas's empty
   glyph at position 0 (LEXTER-O28), and a screen has no blank glyph of its
   own.
-- **An erased cell keeps its colours.** It is erased to a style of its
+- **An erased cell keeps its colors.** It is erased to a style of its
   foreground and background alone, cached for each style, as the first
   edition's erase kept a cell's swatch and cleared its attributes. A first
-  version kept only the background. It changed the "colours" fixture's
+  version kept only the background. It changed the "colors" fixture's
   checksum, because the block cursor exchanges a blank cell's slots and so
   showed its foreground, and it was not kept. Erasing in the current
   background, as xterm does, would be a change of behaviour of its own.
@@ -419,12 +419,12 @@ Choices made while building:
   codepoints by their place in the row, and its terminal row. The build
   passes over continuations, so a screen row and a history row are built
   by the same loop.
-- **24-bit colour.** `rgb-to-256` moves from the handler to the model, which
-  maps a style's 24-bit colour as rows are built.
+- **24-bit color.** `rgb-to-256` moves from the handler to the model, which
+  maps a style's 24-bit color as rows are built.
 
 ### Implementation
 
-- **`src/styles.lisp`**, new: colours, `style`, the style table with its
+- **`src/styles.lisp`**, new: colors, `style`, the style table with its
   swatch cache and the cache of erased styles,
   `src/styles.lisp:style-swatch@0d4b524`, which applies the presentation
   rules, and `rgb-to-256`.
@@ -442,7 +442,7 @@ Choices made while building:
   manifest and its accessors,
   and `copy-text-cells` and `clear-text-cells`.
 - **`src/vt-handler.lisp`:**
-  - the current, saved, and alternate-saved styles replace the colour and
+  - the current, saved, and alternate-saved styles replace the color and
     attribute slots;
   - `src/vt-handler.lisp:handle-sgr@0d4b524` builds a new style;
   - `%print-codepoint` joins characters of width 0;
@@ -461,8 +461,8 @@ Choices made while building:
 - **Migrated.** Tests that read atlas positions from the screen now read
   codepoints, and the helper `screen-glyph` is replaced by `screen-char`. The
   "no glyph" test, the blank test of LEXTER-O28, and the light grey of
-  LEXTER-O21 now check the grid after a flush, where the glyph and colours
-  are decided. The swatch suite's tests write cells in styles of the colours
+  LEXTER-O21 now check the grid after a flush, where the glyph and colors
+  are decided. The swatch suite's tests write cells in styles of the colors
   they need, and check the swatch the build gives: the same swatches, from
   the same table.
 - **Rewritten.** The zero-width test now asserts that the character joins
@@ -471,7 +471,7 @@ Choices made while building:
 - **Retired.** The four tests of LEXTER-O27's layered cells in screens.
 - **New in `handler`, 9 tests:**
   - SGR kept as sent;
-  - default colours told apart from palette colours;
+  - default colors told apart from palette colors;
   - DECSC and DECRC with the style;
   - the alternate screen sharing the style table;
   - five tests of the soft wrap.
@@ -481,7 +481,7 @@ Choices made while building:
   - joined codepoints moving and clearing;
   - an erased cell's style;
   - interning, and a full style table;
-  - bold-as-bright at the build, a changed setting, and 24-bit colour
+  - bold-as-bright at the build, a changed setting, and 24-bit color
     mapped at the build;
   - history's text and its build.
 - **New in `structure`:** a terminal's screen holds text and styles only.
@@ -505,7 +505,7 @@ Table: Files changed by step 2.
 
 | File | Action | Description |
 |---|---|---|
-| `src/styles.lisp` | **New** | Colours, styles, the style table, and the presentation rules |
+| `src/styles.lisp` | **New** | Colors, styles, the style table, and the presentation rules |
 | `src/model.lisp` | Modified | The screen as text, joined codepoints, terminal rows, and styles; history rows; the one build |
 | `src/manifests.lisp` | Modified | The terminal row; copying and clearing text cells; no muffled warnings |
 | `src/packages.lisp` | Modified | The model's new exports and imports |
@@ -543,7 +543,7 @@ Step 3 makes the composed grid an array of records (LEXTER-D129), with a
 change stamp for each row (LEXTER-D113), and builds a terminal's rows into
 it as records. The build applies the presentation rules: reverse video
 through the background slot, invisible text as no glyphs, the underline as a
-mask in the text's colour, and the blink flag. The interim cursor transforms
+mask in the text's color, and the blink flag. The interim cursor transforms
 its cell. The renderer that draws records is step 6. Until then, the grid's
 records are turned into the first edition's instances. That is enough for
 reverse video and the underline to be drawn now, which the first edition
@@ -575,7 +575,7 @@ and LEXTER-D126. The steward settled four more before this step was built:
   - any other plain cell is layered instances, its first layer opaque over
     its background slot;
   - a union mask that cuts one layer is drawn as a layer in that layer's
-    ink, which colours the same pixels;
+    ink, which colors the same pixels;
   - other masks and blink are not drawn until step 6.
 
   Recorded as LEXTER-D172.
@@ -666,7 +666,7 @@ Choices made while building:
 - **Panes:** the VT pane passes its palette slot to the flush, and the
   compositor and `clear-grid` touch every row where they marked every row
   dirty.
-- **`tools/check-pixel-fixtures.lisp`:** the new checksums of "colours" and
+- **`tools/check-pixel-fixtures.lisp`:** the new checksums of "colors" and
   "palette".
 
 ### Tests
@@ -698,12 +698,12 @@ Choices made while building:
 - **The instances, compared.** The first edition's instances were built
   from each fixture before and after this step, in a headless terminal of
   40 by 8. They differ only where expected:
-  - the cells of "reverse" in "colours" and of "rev" in "palette" are now
+  - the cells of "reverse" in "colors" and of "rev" in "palette" are now
     layered instances in exchanged slots;
   - on the cursor over an empty cell, ink 1 over background 1 replaces ink
     0 over background 1, which with the empty glyph draws the same pixels.
 - **Pixels.** On the NVIDIA driver, in both fonts and both orders, "cjk",
-  "alt", and "many" keep their checksums. "colours" and "palette" take new
+  "alt", and "many" keep their checksums. "colors" and "palette" take new
   ones, which show their reverse video drawn. The GPU's stores match
   everywhere. The new checksums are recorded in
   `tools/check-pixel-fixtures.lisp`, with the reason.
@@ -725,7 +725,7 @@ Table: Files changed by step 3.
 | `src/panes/vt-pane.lisp` | Modified | The palette slot passed to the flush |
 | `src/panes/compositor.lisp` | Modified | Every row touched on resizing |
 | `src/panes/workspace.lisp` | Modified | Every row touched on clearing |
-| `tools/check-pixel-fixtures.lisp` | Modified | New checksums of "colours" and "palette" |
+| `tools/check-pixel-fixtures.lisp` | Modified | New checksums of "colors" and "palette" |
 | `tests/helpers.lisp` | Modified | Readers of records |
 | `tests/test-grid.lisp` | Modified | Records, the cursor, stamps, and the adapter |
 | `tests/test-atlas.lisp` | Modified | The underline glyph |
@@ -949,7 +949,7 @@ and with it `set-simple-cell`, the last of the first edition's writers.
 ### Problem
 
 The 3270 pane drew a screen of its own:
-- buffers of codepoints, field attributes, extended colours, and
+- buffers of codepoints, field attributes, extended colors, and
   highlights;
 - written to the grid cell by cell, in swatches of its own;
 - with the cursor drawn by exchanging slots.
@@ -968,7 +968,7 @@ was built:
   written invisible, with their text kept, and an intensified field's are
   written bold.
   Recorded as LEXTER-D181.
-- **Background colours wait.** The extended attribute for background colour
+- **Background colors wait.** The extended attribute for background color
   stays ignored.
   Recorded as LEXTER-D182.
 
@@ -976,7 +976,7 @@ Choices made while building:
 
 - **One copy.** A `tn3270-screen` holds a Lexter screen of its geometry,
   mode `:3270`, with no history and a blinking cursor. Beside it, it keeps
-  the field attribute at each address and each cell's extended colour and
+  the field attribute at each address and each cell's extended color and
   highlight. Characters are read from the Lexter screen, by the client's
   Read Modified reply among others. `lexter/tn3270` now depends on `lexter`.
 - **The cursor** is the Lexter screen's cursor: the user's cursor, which IC
@@ -986,12 +986,12 @@ Choices made while building:
   Modified replies send what they sent before. A field attribute's
   position is a blank cell, in the plain style.
 - **Restyling.** A cell's style is made from its field's intensity and its
-  own extended colour and highlight. The colour maps to the palette as the
+  own extended color and highlight. The color maps to the palette as the
   pane mapped it, and reverse, underscore, and blink are the style's
   attributes. Every cell is restyled after each record of the data stream
   and each keystroke, in one pass that follows the field attributes in
   order, wrapping round. Only cells whose style changes mark their rows
-  dirty. Styles are kept by intensity, colour, and highlight, so each is
+  dirty. Styles are kept by intensity, color, and highlight, so each is
   interned once.
 - **Widths.** Every buffer address is one narrow cell, as the data stream
   decides (LEXTER-D117).
@@ -1019,7 +1019,7 @@ Choices made while building:
   - `screen-cursor-address`, `screen-dirty`, and `screen-get-char` read the
     Lexter screen;
   - `screen-erase-char` and `screen-set-field-attr` are new;
-  - the colour map moved here from the pane.
+  - the color map moved here from the pane.
 - **`src/tn3270/parser.lisp`:** EUA, Erase All Unprotected, and MF write
   through the screen's functions, and each stream ends with a restyle
   (`src/tn3270/parser.lisp:process-3270-stream@76ea0b6`).
@@ -1089,7 +1089,7 @@ Table: Files changed by step 5.
 - **LEXTER-D72's status.** Done: on 2026-11-21 the steward had LEXTER-D72
   record this step's repair of the geometry, its status kept Accepted while
   its record framing, and LEXTER-O25's negotiation, remain.
-- **Background colours** (XA X'45'), and the character set attribute.
+- **Background colors** (XA X'45'), and the character set attribute.
 - **Erase/Write Alternate** still clears without switching to the alternate
   geometry, and double-byte characters are not yet two cells (LEXTER-D117).
 - **The pane's palette slot.** Done in step 6: the 3270 pane draws in slot
@@ -1580,13 +1580,13 @@ not say, or finds the plan's expectation wrong:
   draw read unchecked from the CPU renderer of Phase 5.
 - **Freeing styles** (LEXTER-D118). Styles are never freed, and a full
   style table gives style 0 (LEXTER-D169).
-- **The 3270 pane** (LEXTER-D128). The pane ignores the background colour
+- **The 3270 pane** (LEXTER-D128). The pane ignores the background color
   attribute (LEXTER-D182). Erase/Write Alternate still
   keeps the default geometry, and double-byte characters are not yet two
   cells (LEXTER-D117).
 - **Changed pixels.** The plan's Tensions and Risks expected every
   fixture's pixel checksum to change. Three changed, each for a reason
-  recorded where it changed: "colours" and "palette" in step 3, whose
+  recorded where it changed: "colors" and "palette" in step 3, whose
   reverse video is now drawn, and "cjk" in Terminus in step 6, whose "no
   glyph" glyph is drawn in both halves (LEXTER-D122, LEXTER-D126). The rest
   are the pixels of Phase 2, and llvmpipe reproduces every checksum taken
@@ -1647,7 +1647,7 @@ swatch, return as tests of surfaces in step 4.
 **Context:** Style ids are 16 bits, so a terminal holds at most 65,536
 styles. LEXTER-D118 leaves freeing styles to the packing of history, which
 Phase 3 does not build. A host that writes many distinct styles, as
-truecolour output can, may fill the table.
+truecolor output can, may fill the table.
 
 **Decision:** Once a terminal's style table is full it interns nothing, and
 text written in a new style takes style 0, the default. Styles are never
@@ -1656,7 +1656,7 @@ freed in Phase 3.
 **Alternatives:**
 - Return the nearest existing style, as a full swatch table returns its
   nearest swatch (LEXTER-D123). Not chosen: a style has more to be near in
-  than its colours, and freeing styles, which would make a full table rare,
+  than its colors, and freeing styles, which would make a full table rare,
   comes with the packing of history.
 - Free the styles no cell uses. Not chosen: LEXTER-D118 places freeing with
   the packing of history.
@@ -1901,15 +1901,15 @@ text kept, and an intensified field's are written bold.
 **Alternatives:**
 - Keep ignoring intensity until the pane's other attributes are built.
   Rejected: a password would still be shown.
-- Draw intensified fields in a brighter colour. Not chosen: bold says what
+- Draw intensified fields in a brighter color. Not chosen: bold says what
   the field asks for, and how bold is drawn belongs to the presentation
   rules (LEXTER-D125).
 
-### LEXTER-D182 — The 3270 background colour attribute stays ignored
+### LEXTER-D182 — The 3270 background color attribute stays ignored
 
 **Status:** Implemented
 
-**Context:** The extended attribute X'45' gives a cell's background colour.
+**Context:** The extended attribute X'45' gives a cell's background color.
 The pane ignored it before step 5. LEXTER-D128 moves the pane to a Lexter
 screen, and asks for no new attributes.
 
@@ -1946,7 +1946,7 @@ slot frees. This is an interim rule, until LEXTER-O50 is settled.
 **Status:** Implemented
 
 **Context:** Function panes, chrome, and the 3270 pane draw in xterm's
-default colours. The 3270 pane drew in the default pane slot, slot 1, which
+default colors. The 3270 pane drew in the default pane slot, slot 1, which
 another terminal's palette could occupy once slots were allocated.
 
 **Decision:** These panes draw in slot 0, which holds the default palette
@@ -2115,7 +2115,7 @@ the shader, and the line styles beyond the single underline.
 - the underline from XLFD properties
   (LEXTER-D175);
 - freeing styles, with the packing of history (LEXTER-D118);
-- for the 3270 pane, background colours, the character set attribute,
+- for the 3270 pane, background colors, the character set attribute,
   Erase/Write Alternate's geometry, and double-byte characters;
 - chrome as text (LEXTER-D177);
 - a configuration for the blink interval (LEXTER-D94).

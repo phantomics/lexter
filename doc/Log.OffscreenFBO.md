@@ -68,7 +68,7 @@ straight to the window. So the design built that shared foundation once.
 layered passes directly to the default
 framebuffer, and the `gui-tick` loops called `glfw:swap-buffers` immediately
 after. There was no FBO anywhere; the renderer used no depth buffer (it is a 2D
-cell grid with alpha-blended layers), so a colour-only target suffices. A
+cell grid with alpha-blended layers), so a color-only target suffices. A
 precursor experiment (`screenshot.lisp@c8acd7c`, inherited from the predecessor
 `pcf-gl` project) had already shown the read-back mechanism:
 `gl:read-pixels … :rgb :unsigned-byte`, flipped vertically because GL's origin
@@ -112,11 +112,11 @@ changed.
   present pass, a "more correct" CRT pass. Deferred to Phase 2: it is a
   `pixel-scale` rework.
 
-### LEXTER-D41 — RGBA8 colour format
+### LEXTER-D41 — RGBA8 color format
 
 **Status:** Implemented
 
-**Context:** The colour target must serve screenshots and the planned
+**Context:** The color target must serve screenshots and the planned
 blur, CRT, and bloom effects.
 
 **Decision:** RGBA8, which is sufficient for screenshots and for
@@ -176,7 +176,7 @@ render to the FBO, and capture.
 - **`render-state` fields:** `offscreen-enabled`, `offscreen-fbo`,
   `offscreen-tex`, `offscreen-w`, `offscreen-h`.
 - **`%ensure-offscreen (rs w h)`**
-  (`src/renderer.lisp:%ensure-offscreen@1a59f24`) -- lazily creates / resizes the RGBA8 colour
+  (`src/renderer.lisp:%ensure-offscreen@1a59f24`) -- lazily creates / resizes the RGBA8 color
   texture (nearest, clamp) and the FBO, attaches the texture to
   `:color-attachment0`, and verifies completeness. No depth attachment (the
   renderer needs none).
@@ -187,7 +187,7 @@ render to the FBO, and capture.
   its size) when enabled, else binds framebuffer 0. The rest of the function is
   untouched.
 - **`present-offscreen (rs)`** (`src/renderer.lisp:present-offscreen@1a59f24`)
-  -- blits the offscreen colour buffer 1:1 to the
+  -- blits the offscreen color buffer 1:1 to the
   default framebuffer so the window shows the frame. No-op when disabled.
   (Phase 2 replaces this blit with the effect chain.) Uses
   `%gl:blit-framebuffer` -- cl-opengl exposes blit only in the low-level `%gl`

@@ -102,7 +102,7 @@ building:
   right half covers the pair's left half. No swatch is interned, and the
   pixels are those the reversed swatch drew.
 - **One default palette.** The compositor's `make-xterm-palette` now returns
-  the model's `make-default-palette`, whose colour 7 is (170, 170, 170), the
+  the model's `make-default-palette`, whose color 7 is (170, 170, 170), the
   palette every pane already showed after its first frame.
 - **`add-cursor-glyphs` remains,** doing nothing, since the cursor glyphs are
   generated when an atlas is packed.
@@ -211,7 +211,7 @@ line.
   belong to Phase 2 (LEXTER-O22, LEXTER-O23, LEXTER-O24) and to the
   terminal-fixes plan (LEXTER-O21, LEXTER-O25, LEXTER-O29, LEXTER-O31,
   LEXTER-O33, LEXTER-O34, LEXTER-O35). All 19 new tests pass.
-- **Pixels.** In the test rig's hidden terminal, the fixture of colours,
+- **Pixels.** In the test rig's hidden terminal, the fixture of colors,
   reverse video, cursor movement, and a palette change gives the same checksum
   as before Phase 1, in Terminus and in Unifont: the moved atlas positions,
   the empty blank, and the cursor by exchanged slots draw the same pixels. The

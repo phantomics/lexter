@@ -170,7 +170,7 @@ Table: The workloads.
 | W2 Idle with blinking text | As W1, with a few rows of SGR 5 text | The tool, then nothing |
 | W3 Typing | One character echoed for each frame, 1000 characters, with the cursor moving | The tool, one write per frame |
 | W4 Scrolling text | `cat` of a generated file of 20 MB of plain text | A real PTY |
-| W5 Scrolling colour | `cat` of a generated file of 20 MB with SGR colours in most words, as compiler output and `ls --color` have | A real PTY |
+| W5 Scrolling color | `cat` of a generated file of 20 MB with SGR colors in most words, as compiler output and `ls --color` have | A real PTY |
 | W6 A full-screen program | Repeated full-screen updates by cursor addressing, from a generated stream, as a TUI redraws | The tool, one screen for each frame |
 
 The generated files and streams are made by the tool from a fixed seed, so

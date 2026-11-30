@@ -144,7 +144,7 @@ structures that hold cells.
   table, in the display grid, and on the GPU, kept in step by counters that
   carry no identity. The GPU's table can stay stale for good
   (LEXTER-O20), panes overwrite each other's
-  colours (LEXTER-O22), replays depend on the
+  colors (LEXTER-O22), replays depend on the
   order of fixtures (LEXTER-O23), and the
   table can outgrow the grid and the GPU
   (LEXTER-O24).
@@ -164,14 +164,14 @@ into the model during the flush; and, as the review found, the 3270 pane
 keeps a screen of its own and writes the display grid directly, never
 touching the model. The layer-mechanics survey argues for a dense record of
 layers and masks, and the cell-model architecture specifies one: 32 bytes
-holding a format word, a header word of colours, and up to six glyph words,
+holding a format word, a header word of colors, and up to six glyph words,
 each a layer or a mask.
 
 Drawing, too, has a single implementation, on the GPU. A replay needs a GL
 context, a pixel checksum holds only on the GPU and driver that took it, and
 a tool that draws outside Lexter's window, such as the font selector an
 earlier session proposed, has no renderer it can use. On the way to the
-screen, colours pass through floats, the palettes in a uniform buffer and the
+screen, colors pass through floats, the palettes in a uniform buffer and the
 swatches as normalised bytes, which leaves implementations room to round
 differently.
 
@@ -189,7 +189,7 @@ write.
   specification for every cell-model finding, and so that double-width text
   renders correctly now.
 - Give every swatch table one owner and one range of a GPU store, so that
-  panes cannot overwrite each other's colours and every upload record names
+  panes cannot overwrite each other's colors and every upload record names
   its source, before any of the changes that depend on it.
 - Replace the present cells with the dense 32-byte record, in which the
   record, not each function, keeps a cell's invariants.
@@ -308,7 +308,7 @@ decision stands.
 
 **Context:** Each screen numbers its swatches from 0, and every pane copies
 its table into the grid's single table, so panes overwrite each other's
-colours (LEXTER-O22). The grid's counter is
+colors (LEXTER-O22). The grid's counter is
 both incremented and assigned, so the GPU's table can stay stale
 (LEXTER-O20), and upload records carry no
 identity (LEXTER-O23). The layer-mechanics
@@ -329,7 +329,7 @@ than by growing bumps a version that forces its range to be uploaded again.
 **Alternatives:**
 - One table per window, owned by the compositor. Rejected: it loses each
   screen's own numbering, shares one capacity among all panes, splits the
-  colour model that LEXTER-D12 placed on the screen, and makes freeing a
+  color model that LEXTER-D12 placed on the screen, and makes freeing a
   swatch a scan of every screen.
 - Content-addressed slots, the review's other suggestion, which it did not
   describe further. Not chosen: an index derived from a swatch's contents
@@ -345,7 +345,7 @@ this plan. The dense record copies rows and uploads dirty rows, which needs
 swatch indices that mean the same wherever they are copied and upload
 records that name their source; the record cannot supply either, which is
 why the layer-mechanics survey puts swatch ownership before the dense design
-rather than after it. The overlay list takes its colours from tables'
+rather than after it. The overlay list takes its colors from tables'
 ranges, and eviction works within a range. Both editions draw one composed
 grid (LEXTER-D107), into which every pane's cells
 are copied.
@@ -503,7 +503,7 @@ over the grid.
 separation of concerns: the grid is a uniform and stable model of text, the
 overlay list a model of ephemeral, sparse, and moving things, and the two
 are addressed and scaled independently. Each overlay instance carries a
-glyph, up to two masks with the record's mask code, a colour from a swatch
+glyph, up to two masks with the record's mask code, a color from a swatch
 table's range, and a position in cells or pixels, and the list is drawn by
 one instanced draw after the grid, in list order. The cell-model
 architecture makes each instance a full record followed by its position and
@@ -641,7 +641,7 @@ LEXTER-D106 cover.
 - Compute the cell checksum only during the hidden-window replay that takes
   the pixel checksum. Rejected: it would need a GL context, so it could not
   run on a server without one.
-- Resolve each swatch slot to its RGB colour instead of hashing the palettes.
+- Resolve each swatch slot to its RGB color instead of hashing the palettes.
   Not chosen: it would fold a change of palette and a change of swatch into
   one difference, where hashing the palettes beside the cells keeps both
   visible in the data.
@@ -657,7 +657,7 @@ LEXTER-D106 cover.
 
 **Status:** Accepted
 
-**Context:** The first edition keeps colours on the GPU as floats. The
+**Context:** The first edition keeps colors on the GPU as floats. The
 palettes are a uniform buffer of `vec4` floats, which LEXTER-D16 chose
 because floats map cleanly to `std140` arrays, and which LEXTER-D17 limited
 to four slots because a uniform buffer is guaranteed only 16 KB
@@ -676,7 +676,7 @@ internal format `GL_RGBA8UI`, read in the shaders as `usamplerBuffer` with
 
 - **Swatches.** Each texel holds a swatch's four palette indices as integers,
   with no conversion from normalised values.
-- **Palettes.** Each palette is 256 texels, one colour to a texel, and a
+- **Palettes.** Each palette is 256 texels, one color to a texel, and a
   palette slot's entries begin at the slot's number times 256. The uniform
   buffer is removed. The store's guaranteed 65,536 texels lift the limit of
   LEXTER-D17, which belonged to the float uniform buffer. The record's
@@ -697,8 +697,8 @@ internal format `GL_RGBA8UI`, read in the shaders as `usamplerBuffer` with
   Rejected: converting through floats is where implementations may round
   differently, against the exact shader of
   LEXTER-D110, and the buffer holds four palettes.
-- Pack four colours into each `uvec4` of the existing uniform buffer, for 16
-  palettes in 16 KB. Not chosen: it keeps a second kind of colour store
+- Pack four colors into each `uvec4` of the existing uniform buffer, for 16
+  palettes in 16 KB. Not chosen: it keeps a second kind of color store
   beside the swatch texture buffer, and a smaller one.
 - A 1D RGBA8 texture of palettes, LEXTER-D16's Option B. Rejected: OpenGL 3.3
   guarantees a 1D texture only 1024 texels, which is four palettes.
@@ -710,8 +710,8 @@ internal format `GL_RGBA8UI`, read in the shaders as `usamplerBuffer` with
 **Context:** Every pixel of a glyph or mask in Lexter is inked or not; quads
 are placed on whole pixels and textures sampled at the nearest texel at
 integer scale. The room left for implementations to differ is arithmetic on
-colours: converting floats to bytes, and blending. The Dense Cell Model
-plan had first planned to composite layers with premultiplied colour. A pixel
+colors: converting floats to bytes, and blending. The Dense Cell Model
+plan had first planned to composite layers with premultiplied color. A pixel
 checksum that holds across implementations, and the comparison of the GPU
 with the CPU renderer (LEXTER-D112), need every
 implementation to write the same bytes.
@@ -829,7 +829,7 @@ disagree point to one of them, the shaders, or the uploads.
 - The CPU renderer's checksums alone. Rejected: the shaders, the uploads,
   and the attribute setup would go unchecked.
 - Compare images within a tolerance. Rejected: a tolerance hides the
-  off-by-one colours and misplaced pixels that the checksums exist to find,
+  off-by-one colors and misplaced pixels that the checksums exist to find,
   and exact shaders make it unnecessary.
 
 ### LEXTER-D117 — A character's width is decided by the path that writes it, once, and stored
@@ -955,11 +955,11 @@ a screen's top is kept in its history as text and styles.
   so that soft wraps and prompt marks survive.
 - **A style** is interned in a table of the terminal's, and holds the SGR
   attributes that the handler records: the foreground, the background, and
-  the SGR 58 underline colour, each a colour that is the default, a palette
+  the SGR 58 underline color, each a color that is the default, a palette
   index, or a 24-bit RGB value; and bold, the lines and their style, reverse
-  video, blink, and invisible. Room for 24-bit colour is there from the start,
-  though Phase 3 writes only palette colours, so that history keeps truecolour
-  once the inline-colour format writes it (see Later Formats).
+  video, blink, and invisible. Room for 24-bit color is there from the start,
+  though Phase 3 writes only palette colors, so that history keeps truecolor
+  once the inline-color format writes it (see Later Formats).
 - **From the screen to history.** Each character's cell in the screen's
   text grid already holds its style id
   (LEXTER-D119), so a row that leaves the screen is
@@ -982,7 +982,7 @@ a screen's top is kept in its history as text and styles.
   belong to the first edition; this decision replaces them.
 - **Swatches in use.** History holds palette indices, not swatch indices, so
   only the cells on screen keep swatches in use, and eviction (Phase 7) marks
-  only them. A palette changed by OSC 4 recolours the history, as it does in
+  only them. A palette changed by OSC 4 recolors the history, as it does in
   xterm.
 - **Reflow** rebuilds lines from the text and the soft wraps of the terminal
   rows, with the stored widths
@@ -1010,7 +1010,7 @@ scrollback of records.
   bold, invisible text, and reverse video cannot be recovered from a record,
   so the screen's text grid keeps each cell's style id instead.
 - Styles that hold palette indices only. Rejected: history would lose
-  truecolour even after the inline-colour format arrives, and the style
+  truecolor even after the inline-color format arrives, and the style
   format would have to change.
 - History in a file on disk, as VTE keeps it. Not chosen now; it may follow,
   under the packing left open above.
@@ -1259,12 +1259,12 @@ and a terminal's alternate screen has a table of its own.
   and the global index it hands out is that range's base plus the offset.
   Ranges never move.
 - **Four ranges at most** for one table, 8192 swatches, so that a pane drawing
-  many colours cannot take the whole store from the others. The limit may be
+  many colors cannot take the whole store from the others. The limit may be
   raised when Phase 3 doubles the store.
 - **A full table** — one at its limit, or one that needs a range when none is
-  free — interns no new swatch: it returns its existing swatch whose colours
+  free — interns no new swatch: it returns its existing swatch whose colors
   are nearest, by the distance between the RGB values of their slots in the
-  palette they are drawn in. Drawing never fails, and colours degrade only
+  palette they are drawn in. Drawing never fails, and colors degrade only
   when the store is exhausted. Whether eviction (Phase 7) is added remains
   open.
 - **Release.** A table's ranges return to the free list when its terminal goes
@@ -1272,14 +1272,14 @@ and a terminal's alternate screen has a table of its own.
   screens.
 - **One table for a terminal's two screens.** The primary and alternate
   screens share a table, as they share palette changes, so a full-screen
-  program takes no range of its own and colours keep their indices across the
+  program takes no range of its own and colors keep their indices across the
   switch.
 - **The display's table.** The compositor owns one table for everything drawn
   at the level of Lexter's display rather than of a pane: chrome, decorators,
   workspace clears, and the demo. It takes the first range, so global swatch 0
-  is its local 0, the default colours, which the allocator reserves
+  is its local 0, the default colors, which the allocator reserves
   (LEXTER-D83). The 3270 pane is a pane, and its cache becomes a table of its
-  own; an overlay that belongs to a pane takes its colours from the pane's
+  own; an overlay that belongs to a pane takes its colors from the pane's
   table.
 - **Function panes** draw in the display's table too, though they are panes:
   they have no screen and draw straight into the grid, as decorators do, so a
@@ -1295,7 +1295,7 @@ and a terminal's alternate screen has a table of its own.
   moving a range would mean rewriting a screen's cells.
 - No limit on a table's ranges. Not chosen: one pane could exhaust the store.
 - Falling back to the table's default swatch. Not chosen: text written after
-  the store fills would lose its colours entirely.
+  the store fills would lose its colors entirely.
 - Eviction in Phase 2. Not chosen: it is Phase 7's, and the fallback keeps
   drawing correct until then.
 - A table for each screen, the alternate included. Not chosen: it spends a
@@ -1380,32 +1380,32 @@ writes a cell" to the function that builds every terminal row.
 
 **Context:** The first edition's handler decides bold-as-bright when it
 writes a cell, promoting a foreground of 0–7 to 8–15 and interning the
-promoted colour (`src/vt-handler.lisp:%write-printed-char@8451a08`).
-LEXTER-D118 keeps 24-bit colour in styles so that
-history keeps it once the inline-colour format draws it, which assumes that
-a colour is mapped to what is drawn when a record is built, not when a cell
-is written. LEXTER-D116 in [LEXTER-0016](Arch.CellModel.md) leaves bold-as-bright a choice of the terminal's colours,
+promoted color (`src/vt-handler.lisp:%write-printed-char@8451a08`).
+LEXTER-D118 keeps 24-bit color in styles so that
+history keeps it once the inline-color format draws it, which assumes that
+a color is mapped to what is drawn when a record is built, not when a cell
+is written. LEXTER-D116 in [LEXTER-0016](Arch.CellModel.md) leaves bold-as-bright a choice of the terminal's colors,
 beside bold glyphs from a bold font. Attribute reports and copying with
 formatting read a cell's style (LEXTER-D116). xterm (`boldColors`),
 Alacritty (`draw_bold_text_with_bright_colors`), and VTE (Show bold text in
-bright colours) make bold-as-bright a setting of the terminal, applied when
+bright colors) make bold-as-bright a setting of the terminal, applied when
 text is drawn. Once records are built from styles
 (LEXTER-D124), every rule
 that turns a style into a record must either be stored or be applied by the
 build.
 
-**Decision:** A style holds the attributes as the host sent them: colours as
+**Decision:** A style holds the attributes as the host sent them: colors as
 the default, a palette index, or 24-bit values, and bold and the other
 attributes as flags. Presentation rules are applied, from the terminal's
 settings, when a record is built.
 
-- **Bold-as-bright.** A bold cell whose foreground is palette colour 0–7 is
-  drawn in colour 8–15. The default foreground (SGR 39) is left alone, as in
+- **Bold-as-bright.** A bold cell whose foreground is palette color 0–7 is
+  drawn in color 8–15. The default foreground (SGR 39) is left alone, as in
   xterm.
-- **Screen reverse video.** DECSCNM exchanges the colours of every cell as
+- **Screen reverse video.** DECSCNM exchanges the colors of every cell as
   records are built.
-- **24-bit colour** is mapped to the 256-colour palette until the
-  inline-colour format draws it (see Later Formats).
+- **24-bit color** is mapped to the 256-color palette until the
+  inline-color format draws it (see Later Formats).
 - **Bold glyphs** from a bold font in the chain (LEXTER-D116), when they
   arrive, are chosen by the build as bold-as-bright is.
 - **Changing a setting** marks the terminal's rows dirty, so that the screen
@@ -1420,10 +1420,10 @@ The first edition keeps its write-time promotion until Phase 3 replaces its
 swatch path.
 
 **Alternatives:**
-- The effective colour stored in the style, as the first edition stores it in
-  the swatch. Rejected: reports and copying would give the promoted colour,
+- The effective color stored in the style, as the first edition stores it in
+  the swatch. Rejected: reports and copying would give the promoted color,
   history written under one setting would be drawn under another, and 24-bit
-  colour could not be kept for inline colours.
+  color could not be kept for inline colors.
 - Bold-as-bright for the default foreground too. Not chosen: the steward
   follows xterm.
 
@@ -1527,7 +1527,7 @@ cell are drawn remains open.
 
 **Status:** Accepted
 
-**Context:** The 3270 pane keeps a screen of its own, of codepoints, colours,
+**Context:** The 3270 pane keeps a screen of its own, of codepoints, colors,
 highlights, and field attributes, and writes the display grid directly with
 swatches of its own (`src/tn3270-pane/tn3270-pane.lisp:pane-swatch@8451a08`); the review found
 that it never touches the model, and LEXTER-O66 asked whether it is rewritten
@@ -1746,7 +1746,7 @@ edition, as LEXTER-D100 describes.
   table returns its nearest existing swatch
   (LEXTER-D123).
 - **Defaults at zero.** Global swatch 0 and palette slot 0 always hold valid
-  default colours, so that a record of zeros in the second edition is a
+  default colors, so that a record of zeros in the second edition is a
   blank cell (LEXTER-D83); the allocator reserves global swatch 0 by giving
   the display's table the first range
   (LEXTER-D123).
@@ -1778,7 +1778,7 @@ edition, as LEXTER-D100 describes.
     interner never matches, and nothing assumes that every entry is in its
     lookup map; eviction (Phase 7) leaves such entries alone.
   - *Bits left unspent.* Bit 31 of a tile cell's header word and the glyph
-    formats' colour parameters are not spent without asking whether
+    formats' color parameters are not spent without asking whether
     reindexing needs them, in case a cell must opt in to it.
 
 When the phase is done, LEXTER-O20, LEXTER-O22, and LEXTER-O23 are resolved,
@@ -1794,7 +1794,7 @@ Table: What each later phase needs from swatch ownership.
 | Phase | Needs |
 |---|---|
 | 3, the dense cell model | Swatch indices that mean the same wherever rows are copied, and upload records that name their source, for dirty-row uploads |
-| 4, the overlay list | A table and range from which each overlay takes its colours |
+| 4, the overlay list | A table and range from which each overlay takes its colors |
 | 5, the CPU renderer | Swatch indices that mean the same in every grid it draws, and the integer stores whose bytes it shares with the GPU |
 | 6, partial redraw | The dense model's dirty-row uploads, and so Phase 2 through Phase 3 |
 | 7, eviction | Ranges to evict within, and tables whose versions force a range to be uploaded again |
@@ -1813,7 +1813,7 @@ Table: What Phase 3 builds from the architecture.
 | The record | The format word, the header word, and glyph words with their settings, declared by SpecOps manifests (LEXTER-D130) | LEXTER-D81, LEXTER-D84, LEXTER-D87 |
 | The plain format | The glyph count and type bits, layers interleaved with masks, each mask cutting the layers before it as far as its reach | LEXTER-D83, LEXTER-D85 |
 | Backgrounds | The cell's background slot in place of fills; reverse video through the background slot, so the handler no longer interns a reversed swatch | LEXTER-D86, LEXTER-D90 |
-| Lines | The single underline as a generated glyph, the text's last mask in its colour; the handler already records it, though the first edition never draws it. The other line styles are Later Formats | LEXTER-D88, LEXTER-D89 |
+| Lines | The single underline as a generated glyph, the text's last mask in its color; the handler already records it, though the first edition never draws it. The other line styles are Later Formats | LEXTER-D88, LEXTER-D89 |
 | Invisible and blinking text | An invisible cell (SGR 8) is written with a glyph count of 0, its characters kept in the text grid. A blinking cell (SGR 5) carries the blink flag, and both renderers hide its topmost layer, the text, while the blink phase is off; the phase is set by the configuration and shares the cursor's clock, and nothing in the record changes as the cell blinks | LEXTER-D83, LEXTER-D94 |
 | Palette slots | An allocator that gives each terminal a palette slot, replacing slots chosen by hand; Phase 2 already records each upload by owner and keeps slot 0 for the default palette | LEXTER-D92 |
 | The shader | The procedure of Drawing a Pixel, with selection and no blending | LEXTER-0016, Drawing a Pixel |
@@ -1853,7 +1853,7 @@ Table: What Phase 3 builds from the architecture.
   characters that join a cell are drawn is LEXTER-O63.
 - **History as text and styles.** Rows that leave the screen are kept as
   text, wide bits, style ids, and terminal rows, with styles that can hold
-  24-bit colour, and records are rebuilt only for the rows shown
+  24-bit color, and records are rebuilt only for the rows shown
   (LEXTER-D118).
 - **Drawn rows.** Each grid keeps, beside its records, a change stamp and a
   clock mask for each row, as the architecture specifies
@@ -1863,7 +1863,7 @@ Table: What Phase 3 builds from the architecture.
   into its segment of the composed grid by the function that builds history's
   rows, and surfaces written through the API keep records that are copied
   (LEXTER-D124). The build applies the presentation
-  rules, bold-as-bright, screen reverse video, and the mapping of 24-bit colour
+  rules, bold-as-bright, screen reverse video, and the mapping of 24-bit color
   to the palette, from the terminal's settings, to styles that hold what the
   host sent (LEXTER-D125).
 - **Kernels follow correctness.** Typed Lisp loops over the record come first;
@@ -1873,7 +1873,7 @@ Table: What Phase 3 builds from the architecture.
   (LEXTER-D129,
   LEXTER-D130).
 - **The plain format first.** The phase builds the plain format, which every
-  text cell uses; the void, inline-colour, effect, and tile formats are added
+  text cell uses; the void, inline-color, effect, and tile formats are added
   after it, each as its own step (see Later Formats), since a renderer draws
   a format it does not yet know as a blank cell (LEXTER-D82) and no writer
   produces one before it is drawn.
@@ -1891,7 +1891,7 @@ cursors as its first use.
   are (LEXTER-D93).
 - **Positions in cells or pixels**, so an overlay can move smoothly and is not
   bound to the grid.
-- **Colours** from the swatch table and range of the pane or chrome it
+- **Colors** from the swatch table and range of the pane or chrome it
   belongs to, which Phase 2 provides (LEXTER-O59).
 - **The block cursor** is a copy of the cell beneath it, with its background
   slot and its topmost layer's ink slot exchanged, in an instance that draws
@@ -1943,16 +1943,16 @@ Table: The later additions and what each waits for.
 
 | Addition | Waits for |
 |---|---|
-| Inline colours (LEXTER-D82) | Nothing beyond Phase 5; the handler then writes inline-colour cells for truecolour SGR (38;2 and 48;2) instead of mapping them to the 256-colour palette |
-| Strikethrough, overline, and coloured underlines (LEXTER-D88) | Nothing beyond Phase 5; the handler gains SGR 9 and 29, 53 and 55, and 58 and 59, and the model the attributes that hold them. A coloured underline is a layer beneath the text, as CSS paints underlines |
-| Tiles and their texture, with flips, a top tile that may pass in front of the glyphs, and colour cycling by swatch pair on two clocks (LEXTER-D91, LEXTER-D95) | The cursor over a tile cell (LEXTER-O45), palette slots running out (LEXTER-O50), and the fitting of tile sets (LEXTER-O51) |
-| Colour cycling in glyph cells | How a cell of four slots cycles its colours (LEXTER-O54) |
+| Inline colors (LEXTER-D82) | Nothing beyond Phase 5; the handler then writes inline-color cells for truecolor SGR (38;2 and 48;2) instead of mapping them to the 256-color palette |
+| Strikethrough, overline, and colored underlines (LEXTER-D88) | Nothing beyond Phase 5; the handler gains SGR 9 and 29, 53 and 55, and 58 and 59, and the model the attributes that hold them. A colored underline is a layer beneath the text, as CSS paints underlines |
+| Tiles and their texture, with flips, a top tile that may pass in front of the glyphs, and color cycling by swatch pair on two clocks (LEXTER-D91, LEXTER-D95) | The cursor over a tile cell (LEXTER-O45), palette slots running out (LEXTER-O50), and the fitting of tile sets (LEXTER-O51) |
+| Color cycling in glyph cells | How a cell of four slots cycles its colors (LEXTER-O54) |
 | Masks that cut a cell's tiles | The first tiles, and how masks reach into them (LEXTER-O55) |
 | Swatch runs: tile cells that name their swatches by pair, and a glyph format of eight slots | The design of runs (LEXTER-O77); the glyph format also waits for glyph cycling (LEXTER-O54), whose bits it shares |
 | The void and effects (LEXTER-D82) | The survey of surfaces and effects, and what they carry (LEXTER-O53) |
 | Further underline styles (LEXTER-D89) | How their patterns meet from cell to cell (LEXTER-O48), and whether SGR 21, which the handler now reads as resetting bold, is the double underline that xterm and ECMA-48 make it |
 | DEC double-size lines: the line-size flags in both renderers, and the handler's DECSWL, DECDWL, and DECDHL writing the terminal row's line size (LEXTER-D114, LEXTER-D119) | Nothing beyond Phase 5 |
-| Bold glyphs from a bold font in the chain (LEXTER-D116) | Nothing beyond Phase 5; until then bold is drawn with the regular glyph, or as bright colour where the terminal is set so |
+| Bold glyphs from a bold font in the chain (LEXTER-D116) | Nothing beyond Phase 5; until then bold is drawn with the regular glyph, or as bright color where the terminal is set so |
 
 ## Partial Redraw and Eviction
 
@@ -1966,7 +1966,7 @@ above (LEXTER-O64).
 
 Some cells change on screen with a clock, without any row becoming dirty:
 blinking cells at each change of the blink phase
-(LEXTER-D94), and tile cells whose colours cycle at each
+(LEXTER-D94), and tile cells whose colors cycle at each
 step of the first or second cycle clock, which drive the swatch pairs A–B
 and C–D (LEXTER-D95). So
 each drawn row carries a clock mask (LEXTER-D113), of
@@ -2141,7 +2141,7 @@ narrow glyph in either half draws itself
 
 The layout this plan first adopted fixed how a tail type was found, in the
 bits of unused masks, but not its values. Candidates from the
-cell-field-format survey are a reference to a surface, inline colours, an
+cell-field-format survey are a reference to a surface, inline colors, an
 effect, and tiles, with one value for no payload.
 
 The reference to a surface is the steward's **void**: a cell whose un-inked
@@ -2156,7 +2156,7 @@ over a void, as captions over a video.
 
 **Resolution:** 2026-11-04 — accepted, recorded at the steward's direction:
 tail types and escape cells become one namespace of formats, named by the
-first byte of the record: plain, void, inline colours, effect, and tiles
+first byte of the record: plain, void, inline colors, effect, and tiles
 (LEXTER-D82 in [LEXTER-0016](Arch.CellModel.md)). What the void and the
 effect carry remains open in the architecture, as LEXTER-O53, for the survey
 of surfaces and effects.
@@ -2345,7 +2345,7 @@ Table: Prior systems and what this plan draws from each.
 | notcurses | A fixed-size cell with an overflow pool for long grapheme clusters |
 | X11 drawing functions, Win32 ROP2 codes | Logical combination of two sources, here encoded as operation, selector, and reach |
 | Porter and Duff's compositing operators | Masks as operations on coverage: in, out, and xor |
-| NES attribute tables, Mega Drive palette lines | A small base into a shared colour store chosen per region, as each table's range is |
+| NES attribute tables, Mega Drive palette lines | A small base into a shared color store chosen per region, as each table's range is |
 | Hardware sprites (C64 VIC-II, NES PPU), DRM cursor planes | Moving objects drawn apart from the background, as the overlay list is |
 | Buffer age and damage tracking (EGL, GLX, Alacritty) | Redrawing and presenting only what changed |
 | kitty, tmux, Alacritty's reference tests, VTE | Tests that assert on the screen model rather than on pixels, as the screenshot-test-rig Log ([LEXTER-0010](Log.ScreenshotTestRig.md)) records; the cell checksum adds such an assertion beside the pixel checksum |
@@ -2416,7 +2416,7 @@ Table: Prior systems and what this plan draws from each.
    (LEXTER-D111), and every fixture checked against
    both renderers (LEXTER-D112). A Log records the
    phase.
-8. **Later formats.** Inline colours, the other line styles, tiles, and the
+8. **Later formats.** Inline colors, the other line styles, tiles, and the
    void and effects, each as its own step when what it waits for is settled
    (see Later Formats). A Log records each.
 9. **Phase 6, optional: partial redraw**, after

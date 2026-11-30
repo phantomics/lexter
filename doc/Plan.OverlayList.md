@@ -151,8 +151,8 @@ start and stop blinking. Both set the screen's cursor style and blinking.
 - Draw the styles, and let only Lisp code choose them. Not chosen: the
   hosts that choose a cursor, such as vim and shells with a vi mode, do so
   by DECSCUSR.
-- Also keep a cursor colour, set by OSC 12 and reset by OSC 112. Not chosen
-  for this phase; without it a cursor takes its colour as
+- Also keep a cursor color, set by OSC 12 and reset by OSC 112. Not chosen
+  for this phase; without it a cursor takes its color as
   LEXTER-O86 settles.
 
 ### LEXTER-D144 — A pane without focus shows the hollow block
@@ -300,7 +300,7 @@ blinking without disturbing the text's.
   cell's blink flag. A character of two cells has an instance for each half.
 - **The underline and bar cursors** are instances of plain cells whose one
   glyph is a cursor glyph, at atlas positions 2 and 3, drawing no
-  background. Their colour is LEXTER-O86.
+  background. Their color is LEXTER-O86.
 - **The hollow block,** position 4, in a pane without focus
   (LEXTER-D144).
 - **Styles from the host** (LEXTER-D143): DECSCUSR 1 and 2
@@ -391,7 +391,7 @@ rig; no selection uses it yet (LEXTER-D142).
 - **Selection** with the mouse, and copying (LEXTER-D142).
 - **The time uniform** and animated overlays
   (LEXTER-D145).
-- **A cursor colour** from OSC 12 (LEXTER-D143).
+- **A cursor color** from OSC 12 (LEXTER-D143).
 - **Hyperlinks lit by the pointer,** which need OSC 8 and hyperlink ids kept
   beside the cells.
 - **Partial redraw,** which consumes the damage planned here.
@@ -442,16 +442,16 @@ one program draws both, a uniform saying which draw it is, and the list is
 uploaded whole at every frame
 ([LEXTER-0028](Log.OverlayList.md), step 2).
 
-### LEXTER-O86 — What colour are the underline, bar, and hollow cursors?
+### LEXTER-O86 — What color are the underline, bar, and hollow cursors?
 
-Without a cursor colour (OSC 12), a glyph cursor could take the colour of
+Without a cursor color (OSC 12), a glyph cursor could take the color of
 the text beneath it, the topmost layer's ink in the cell's swatch; or the
 terminal's default foreground, from the default swatch of its table. The
-first keeps the cursor visible on coloured text; the second keeps it one
-colour.
+first keeps the cursor visible on colored text; the second keeps it one
+color.
 
 **Resolution:** 2026-11-21 — accepted, recorded at the steward's direction:
-the colour of the text beneath, the topmost layer's ink slot in the cell's
+the color of the text beneath, the topmost layer's ink slot in the cell's
 own swatch, or slot 1 in a cell with no layer
 ([LEXTER-0028](Log.OverlayList.md), step 3).
 
@@ -470,13 +470,13 @@ terminal starts with and RIS restores too
 
 A highlight could be a copy of the cell with its slots exchanged, as the
 block cursor is, so that selected text is drawn in reverse; or a fill in a
-highlight colour from the display's swatch table, with the cell's glyphs
-drawn over it in their own colours. The first needs no colour; the second
+highlight color from the display's swatch table, with the cell's glyphs
+drawn over it in their own colors. The first needs no color; the second
 is what most current terminals draw.
 
 **Resolution:** 2026-11-21 — accepted, recorded at the steward's direction:
 a fill in a highlight swatch the caller gives, with a copy of the cell's
-glyphs over it in their own colours, two instances a cell; a run wraps
+glyphs over it in their own colors, two instances a cell; a run wraps
 within bounds and takes a wide character whole
 ([LEXTER-0028](Log.OverlayList.md), step 6).
 

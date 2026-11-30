@@ -1,6 +1,6 @@
 ---
 id:            LEXTER-0019
-title:         "Exposing Lexter's Colour and Graphics to Hosts: Survey"
+title:         "Exposing Lexter's Color and Graphics to Hosts: Survey"
 genre:         Survey
 scope:         project
 project:       Lexter
@@ -12,7 +12,7 @@ approved-by:   Andrew Sengul
 reviewed:      2026-11-17
 provenance:
   assistant:   opencode
-  session:     "Host protocol survey (2026-11-16); rich scrollback and 24-bit colour (2026-11-17)"
+  session:     "Host protocol survey (2026-11-16); rich scrollback and 24-bit color (2026-11-17)"
 relates-to:
   - LEXTER-0016
   - LEXTER-0017
@@ -75,7 +75,7 @@ cites:
   - title:    "SyncTERM source"
     locator:  "src/conio and src/syncterm in https://gitlab.synchro.net/main/sbbs at commit acce09a1778dc2c61a996a3407ff6ddcaf70acb3"
     external: true
-  - title:    "Contour colour palette update notifications"
+  - title:    "Contour color palette update notifications"
     locator:  "docs/vt-extensions/color-palette-update-notifications.md in https://github.com/contour-terminal/contour at commit 3c9e024cdc599916cdccb8cb2e965fbcc4c3325c"
     external: true
   - title:    "tmux source"
@@ -92,9 +92,9 @@ cites:
     external: true
 ---
 
-# Exposing Lexter's Colour and Graphics to Hosts: Survey
+# Exposing Lexter's Color and Graphics to Hosts: Survey
 
-This survey asks how the colour and graphics of Lexter's cell model, specified
+This survey asks how the color and graphics of Lexter's cell model, specified
 in [LEXTER-0016](Arch.CellModel.md) and planned in
 [LEXTER-0017](Plan.CellModelRevision.md), could reach the programs that run in
 a terminal: Common Lisp applications that use Lexter as their front end,
@@ -113,10 +113,10 @@ after it.
 ## Motivation
 
 Lexter's cell model gives a cell layers cut by masks, swatches drawn from
-palette slots, cell-sized tiles with flips and priority, and colours that
+palette slots, cell-sized tiles with flips and priority, and colors that
 cycle on clocks. None of this reaches a program unless the program can ask
-for it. Today's terminal programs colour their output by sending 24-bit
-colour with each character, which Lexter can draw only as inline colours or
+for it. Today's terminal programs color their output by sending 24-bit
+color with each character, which Lexter can draw only as inline colors or
 by mapping to a palette; they compose text by sending characters, which
 Lexter can overprint only if told to; and none of them knows that a tile is
 something a terminal can draw. A host that wanted these features would need
@@ -179,21 +179,21 @@ exact.
 
 - **Palettes.** OSC 4 sets and queries palette entries, OSC 104 resets them,
   and OSC 10, 11, and 12 set and query the default foreground, background,
-  and cursor colours (*xterm control sequences*, lines 2008–2116). Each
+  and cursor colors (*xterm control sequences*, lines 2008–2116). Each
   terminal in Lexter has a palette slot of its own
   (LEXTER-D92), so these changes stay in the pane that made them, as
   [LEXTER-0003](Log.PersistentPalette.md) and
   [LEXTER-0004](Log.PalettePaging.md) began. Programs and scripts that theme
-  through 256 colours and OSC 4 already speak Lexter's colour model.
-- **24-bit colour through a palette.** A program that sends 24-bit colour can
+  through 256 colors and OSC 4 already speak Lexter's color model.
+- **24-bit color through a palette.** A program that sends 24-bit color can
   be met by a palette slot kept for each terminal as a cache: each distinct
-  colour the program sends takes an entry, and when the slot is full a new
-  colour is mapped to the nearest. The program's colours are then drawn
-  exactly, through swatches, and Lexter's inline-colour format (LEXTER-D82)
+  color the program sends takes an entry, and when the slot is full a new
+  color is mapped to the nearest. The program's colors are then drawn
+  exactly, through swatches, and Lexter's inline-color format (LEXTER-D82)
   is a fallback rather than the common path. SyncTERM keeps a temporary
-  palette for 24-bit colours in the same spirit, and warns that scrollback
+  palette for 24-bit colors in the same spirit, and warns that scrollback
   may lose them (*CTerm Manual*, SGR, lines 1754–1781). The steward has since
-  chosen inline colours instead (LEXTER-O71).
+  chosen inline colors instead (LEXTER-O71).
 - **Graphics made of characters.** Box drawing, block elements, and Unicode's
   Symbols for Legacy Computing, such as sextants and octants, are the cell
   graphics of today's tools, and Lexter draws them from its fonts or as
@@ -257,12 +257,12 @@ a candidate, not a design:
 - **Tiles as a character set the host loads.** DEC's soft fonts let a host
   load up to 94 or 96 glyphs and print them as a designated character set
   (*VT510 Video Terminal Programmer Information*, DECDLD), teletext's Level
-  3.5 offers redefinable characters of 12 by 10 pixels in up to 16 colours
+  3.5 offers redefinable characters of 12 by 10 pixels in up to 16 colors
   (*Enhanced Teletext specification*, 12.1), and SyncTERM lets a host load
   whole fonts into numbered slots from base64 data, choosing among them by
   `CSI Ps1 ; Ps2 SP D` (*CTerm Manual*, CTerm Loadable Font, lines 2387–2394,
   and Font Selection, lines 406–575). Lexter's tiles (LEXTER-D91) are this
-  line of work with colour, flips, and priority: a tile set loaded in a
+  line of work with color, flips, and priority: a tile set loaded in a
   sequence of four-bit pixels, then printed as characters of a designated
   set, with flips, priority, offsets, and transparency set by the extended
   SGR. A terminal without Lexter prints the characters themselves, which a
@@ -296,10 +296,10 @@ rather than a protocol of its own.
 
 ## Styling Variants
 
-The colour scheme a terminal reports to programs is binary today. Contour
+The color scheme a terminal reports to programs is binary today. Contour
 specified a query, `CSI ? 996 n`, answered by `CSI ? 997 ; 1 n` for dark and
 `CSI ? 997 ; 2 n` for light, and a mode, 2031, in which the terminal reports
-changes unasked (*Contour colour palette update notifications*). kitty, foot,
+changes unasked (*Contour color palette update notifications*). kitty, foot,
 Ghostty, VTE, and tmux implement it, and WezTerm and xterm do not. Every
 implementation sends only those two values: kitty and VTE decide by the
 luminance of the default background (*kitty source*, kitty/window.py, lines
@@ -328,12 +328,12 @@ matter: a terminal that is not Lexter, and a multiplexer between the host
 and Lexter. tmux redraws each pane from its own grid, so whatever its grid
 does not hold is lost at the next redraw. Its cell keeps UTF-8 with combining
 characters, the attributes it knows, foreground, background, and underline
-colours, and a hyperlink (*tmux source*, tmux.h, grid_cell, lines 923–931);
+colors, and a hyperlink (*tmux source*, tmux.h, grid_cell, lines 923–931);
 it ignores SGR parameters it does not know and drops OSC and DCS sequences
 it does not handle (input.c, lines 2406–2553, 2724–2804, and 2645–2709);
 passthrough, `DCS tmux;` wrapped, is off by default and is not kept for
 redraws, so that tmux "can undo" what it changed (*tmux FAQ*, passthrough);
-and it keeps a palette for each pane, substituting the pane's colours as it
+and it keeps a palette for each pane, substituting the pane's colors as it
 redraws rather than forwarding OSC 4 (input.c, lines 3099–3144; tty.c, line
 2682).
 
@@ -341,8 +341,8 @@ Table: How each element degrades.
 
 | Element | In another terminal | Under tmux |
 |---|---|---|
-| OSC 4, 10, 11 | Standard; supported widely | Kept per pane; tmux draws the colours, not the palette |
-| 24-bit colour cache | Unchanged: the host sends 24-bit colour | Unchanged |
+| OSC 4, 10, 11 | Standard; supported widely | Kept per pane; tmux draws the colors, not the palette |
+| 24-bit color cache | Unchanged: the host sends 24-bit color | Unchanged |
 | Combining characters | Drawn as the terminal draws them | Kept, up to 32 bytes a cell |
 | GCC | Ignored; the characters appear side by side | Ignored, likewise |
 | Backspace overstrike mode | The later character replaces the earlier | The same |
@@ -354,7 +354,7 @@ Table: How each element degrades.
 
 The table suggests a rule for the protocol's design: prefer encodings made
 of characters and SGR that a multiplexer keeps, as kitty made its Unicode
-placeholders of text and colours so that images survive tmux (*kitty
+placeholders of text and colors so that images survive tmux (*kitty
 graphics protocol*, Unicode placeholders), and give every element a fallback
 that reads sensibly where it is not understood.
 
@@ -378,15 +378,15 @@ photosensitive conditions.
   and Tier 1.
 - **Multiplexers.** Under tmux, little beyond characters, SGR that tmux
   knows, and palettes survives; Lexter's layers, swatches, and tiles do not,
-  except as the characters and colours that carry them.
+  except as the characters and colors that carry them.
 - **Overprinting.** GCC has no implementations elsewhere to learn from, and
   backspace overstrike no longer arrives from the programs that used it.
-- **24-bit colour.** A palette slot used as a cache holds 256 colours; a
+- **24-bit color.** A palette slot used as a cache holds 256 colors; a
   program that sends more falls back to the nearest, and the cache's
-  contents depend on the order colours arrive.
+  contents depend on the order colors arrive.
 - **Not researched.** Whether tmux answers XTVERSION and XTGETTCAP for
   itself; how frameworks would take a Lexter backend; and the version
-  history of the terminals that report colour schemes, which is taken from
+  history of the terminals that report color schemes, which is taken from
   Contour's own table.
 
 ## Relationship to Other Work
@@ -402,7 +402,7 @@ photosensitive conditions.
   [LEXTER-0004](Log.PalettePaging.md) are its palettes as they stand.
 - **Outside Lexter:** ECMA-48 and DEC's soft fonts and line attributes;
   teletext's redefinable characters; SyncTERM and CTerm; kitty's protocols
-  and its Unicode placeholders; Contour's colour-scheme reports; tmux's
+  and its Unicode placeholders; Contour's color-scheme reports; tmux's
   grid and passthrough.
 
 ## Open Questions
@@ -422,20 +422,20 @@ own for its features, in a form that a program can test one at a time.
 Whether Lexter also answers a flag query, as SyncTERM does, is part of the
 question.
 
-### LEXTER-O71 — What is the policy for 24-bit colour?
+### LEXTER-O71 — What is the policy for 24-bit color?
 
-The nearest palette colour; a palette slot kept for each terminal as a cache,
-with a rule for a full cache; or inline colours. The choice decides how
-exactly today's programs are drawn, and how scrollback keeps their colours.
+The nearest palette color; a palette slot kept for each terminal as a cache,
+with a rule for a full cache; or inline colors. The choice decides how
+exactly today's programs are drawn, and how scrollback keeps their colors.
 
 **Resolution:** 2026-11-17 — settled by the steward in
 [LEXTER-0017](Plan.CellModelRevision.md), not in this survey, which decides
-nothing. The plan's Later Formats has the handler write 24-bit SGR colours
-as inline colours once that format (LEXTER-D82) is built, and map them to
-the nearest of the 256 palette colours until then, as it does today; and
-LEXTER-D118 keeps 24-bit colour in history's
+nothing. The plan's Later Formats has the handler write 24-bit SGR colors
+as inline colors once that format (LEXTER-D82) is built, and map them to
+the nearest of the 256 palette colors until then, as it does today; and
+LEXTER-D118 keeps 24-bit color in history's
 styles from the start. The details of the format's handling, such as a cell
-that mixes a palette colour with a 24-bit one, are left to the step that
+that mixes a palette color with a 24-bit one, are left to the step that
 builds it. The palette cache of Tier 0 is therefore not pursued.
 
 ### LEXTER-O72 — How are styling variants named and chosen?

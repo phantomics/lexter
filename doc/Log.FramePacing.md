@@ -577,7 +577,7 @@ What the measurement shows:
   will be busy.
 - **Tearing was not seen.** The steward watched the runs with the desktop's
   compositor off and saw no tearing in any window, those at 0 among them.
-  W6 replaces every cell with words in random colours at each frame, which
+  W6 replaces every cell with words in random colors at each frame, which
   hides a tear's line; the observation does not show that windows at 0 do
   not tear.
 

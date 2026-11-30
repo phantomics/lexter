@@ -191,7 +191,7 @@ atlas, grid, and list:
 - the architecture's worked record of a block cursor over the underlined g,
   byte for byte, which Phase 3's step 1 left for Phase 4;
 - a block cursor over an empty cell, in either background;
-- a block cursor that keeps a red underline's colour and the cell's blink;
+- a block cursor that keeps a red underline's color and the cell's blink;
 - a cursor on either half of a double-width character, as two instances;
 - an underline cursor, its glyph and palette slot, drawing no background;
 - a signed position in pixels, and one beyond 16 bits refused;
@@ -463,23 +463,23 @@ the architecture's LEXTER-D89, so they are recorded there, as
 LEXTER-D221: positions 7 and 8 hold the outlined block's
 halves, and a line glyph is a position 8–63 whose flags are not 0.
 
-### LEXTER-D153 — A glyph cursor takes the colour of the text beneath it
+### LEXTER-D153 — A glyph cursor takes the color of the text beneath it
 
 **Status:** Implemented
 
-**Context:** LEXTER-O86 asks what colour the underline, bar, and hollow
-cursors are without a cursor colour from OSC 12, which this phase does not
+**Context:** LEXTER-O86 asks what color the underline, bar, and hollow
+cursors are without a cursor color from OSC 12, which this phase does not
 build (LEXTER-D143).
 
 **Decision:** A glyph cursor is drawn in the cell's own swatch and its
-topmost layer's ink slot, the colour of the text beneath it, or in slot 1,
+topmost layer's ink slot, the color of the text beneath it, or in slot 1,
 the foreground, over a cell with no layer. Over reverse video it takes the
-text's colour there.
+text's color there.
 
 **Alternatives:**
 - The terminal's default foreground, from the default swatch of its table.
-  Not chosen: one colour everywhere, but it can vanish against text or a
-  background of that colour.
+  Not chosen: one color everywhere, but it can vanish against text or a
+  background of that color.
 
 ### LEXTER-D154 — DECSCUSR 0 restores the cursor the profile configures
 
@@ -587,7 +587,7 @@ Choices made while building:
   `src/atlas.lisp:%make-outline-half@1a16348`, at positions 7 and 8, named by
   `+cursor-outline-left-glyph+` and `+cursor-outline-right-glyph+`.
 - **`src/overlays.lisp`:** `cursor-glyph` without an atlas, with the
-  halves; `src/overlays.lisp:cursor-colour@1a16348`;
+  halves; `src/overlays.lisp:cursor-color@1a16348`;
   `src/overlays.lisp:add-cursor@1a16348`; `add-glyph-cursor` takes `:cells`.
 - **`src/model.lisp`:** `src/model.lisp:add-screen-cursor@1a16348`;
   `set-cursor-blink`;
@@ -626,7 +626,7 @@ Choices made while building:
   - the hollow block without focus, in either phase;
   - each style over a wide character: the underline in both cells, the bar
     in the first, the hollow block as its halves;
-  - a glyph cursor in the colour of the text beneath, reversed, and empty;
+  - a glyph cursor in the color of the text beneath, reversed, and empty;
   - the focused pane's cursor last in the compositor's list;
   - every cursor hollow in a window without focus.
 - **New in `handler`, 5 tests:** DECSCUSR's six styles; DECSET and DECRST
@@ -667,7 +667,7 @@ Table: Files changed by step 3.
 | File | Action | Description |
 |---|---|---|
 | `src/atlas.lisp` | Modified | The outlined block's halves at positions 7 and 8 |
-| `src/overlays.lisp` | Modified | Cursors of each style, and their colour |
+| `src/overlays.lisp` | Modified | Cursors of each style, and their color |
 | `src/model.lisp` | Modified | A screen's cursor instances; the flush draws no cursor |
 | `src/grid.lisp` | Modified | The interim cursor removed |
 | `src/vt-handler.lisp` | Modified | DECSCUSR, DECSET 12, and the configured cursor |
@@ -697,7 +697,7 @@ Table: Files changed by step 3.
 - **Temporary blinking.** Done in step 4 (the update below).
 - **LEXTER-D101** is superseded in practice: its interim cursor is gone.
   Done: the steward marked it superseded (2026-11-21).
-- **A cursor colour** from OSC 12, which this phase does not build
+- **A cursor color** from OSC 12, which this phase does not build
   (LEXTER-D143).
 - **The Arch's new record,** LEXTER-D221, awaits review
   and numbering.
@@ -1049,8 +1049,8 @@ Table: Files changed by step 5.
 Step 6 draws highlights from the overlay list, without touching the grid
 (LEXTER-D115, LEXTER-D142). `add-highlight` covers a run of cells, from a
 start to an end, wrapping between a left and a right column. Each cell is a
-fill in a highlight colour, with a copy of the cell's glyphs over it in
-their own colours. No selection calls it yet; a selection feature will.
+fill in a highlight color, with a copy of the cell's glyphs over it in
+their own colors. No selection calls it yet; a selection feature will.
 
 ### Problem
 
@@ -1068,16 +1068,16 @@ settled LEXTER-O88 and the edges of a run before this step was built.
 
 **Status:** Implemented
 
-**Context:** LEXTER-O88 asks how a highlighted cell looks. A cell's colours
+**Context:** LEXTER-O88 asks how a highlighted cell looks. A cell's colors
 are its swatch's four slots in its palette slot, so drawing its text in its
-own colours over a highlight colour in one instance would need a swatch of
-the highlight and the cell's colours, interned for every combination.
+own colors over a highlight color in one instance would need a swatch of
+the highlight and the cell's colors, interned for every combination.
 
 **Decision:** A highlighted cell is two instances: a fill, a record with no
 glyphs in the background slot of a highlight swatch the caller gives,
 drawing its background; then a copy of the cell, drawing its glyphs alone,
 in the cell's own swatch and palette slot. A cell with no glyphs is the fill
-alone. The caller chooses the colour, which the selection feature can make
+alone. The caller chooses the color, which the selection feature can make
 a setting.
 
 **Alternatives:**
@@ -1142,7 +1142,7 @@ New in `overlays`, 4 tests:
   compares 12,288 and 49,152 pixels without a difference, on the NVIDIA
   driver and on llvmpipe.
 - **An image** at pixel scale 3 in Unifont shows a highlight running from
-  the middle of one row to its right bound, red text keeping its colour over
+  the middle of one row to its right bound, red text keeping its color over
   the fill, the next row from its left bound to a wide character it ends
   half inside, taken whole, and a block cursor drawn as before.
 - **The fixtures** are unchanged: `tools/check-fixtures.lisp` matches
@@ -1167,7 +1167,7 @@ Table: Files changed by step 6.
 ### Outstanding Work
 
 - **Selection,** which would call the highlight, copy from the text grid,
-  and set the highlight's colour (LEXTER-D142).
+  and set the highlight's color (LEXTER-D142).
 - **Code references.** Done: the update's references are pinned to
   `b890d45`, the commit that holds it.
 
@@ -1184,7 +1184,7 @@ reverse, by its cell checksum and its pixel checksum.
 
 The five fixtures of Phases 2 and 3 show the block cursor alone, at the end
 of their text, so no fixture held what Phase 4 draws new:
-- a glyph cursor in the colour of the text beneath;
+- a glyph cursor in the color of the text beneath;
 - a cursor on a double-width character;
 - the bar at a wide character's leading edge;
 - the one cell where the overlay's block cursor and the interim cursor
@@ -1237,7 +1237,7 @@ Choices made while building:
 ### The fixtures, examined
 
 Each new fixture was drawn and enlarged, in Terminus and in Unifont:
-- `underline`: a red underline under the e of "red", the colour of the text
+- `underline`: a red underline under the e of "red", the color of the text
   beneath (LEXTER-D153);
 - `bar-wide`: one bar, at the leading edge of 二, and none inside it
   (LEXTER-D157); Terminus, which has no ideographs,
@@ -1299,7 +1299,7 @@ Phase 4 is built. Every cursor Lexter draws is an overlay instance, drawn by
 a second pass of the grid's own program over the composed grid, and no
 cursor is written into the grid any longer (LEXTER-D105, LEXTER-D93):
 - the block cursor, a copy of the cell beneath it with its slots exchanged;
-- the underline and bar cursors, glyphs in the colour of the text beneath;
+- the underline and bar cursors, glyphs in the color of the text beneath;
 - the hollow block, in a pane or window without focus.
 
 A host chooses the cursor's style and blinking. A blinking cursor blinks for
@@ -1317,7 +1317,7 @@ and the steps that built them.
 |---|---|---|
 | The overlay instance, a record and its placement, declared as a manifest; the overlay list | LEXTER-D93, LEXTER-D130, LEXTER-D149, LEXTER-D150 | 1 |
 | The overlay pass, the grid's program drawing the list in a second call, checked against the reference on both drivers | LEXTER-D93, LEXTER-D110, LEXTER-D146, LEXTER-D151, LEXTER-D152 | 2 |
-| Every cursor from the list, in the colour of the text beneath, and the interim cursor removed | LEXTER-D93, LEXTER-D153, LEXTER-D157 | 3 |
+| Every cursor from the list, in the color of the text beneath, and the interim cursor removed | LEXTER-D93, LEXTER-D153, LEXTER-D157 | 3 |
 | DECSCUSR, DECSET 12, and the cursor the profile configures | LEXTER-D143, LEXTER-D154 | 3 |
 | The hollow block without focus, of the pane or of the window, and its halves over a double-width character | LEXTER-D144, LEXTER-D221, LEXTER-D155 | 3 |
 | The overlay list in the cell checksum, and the cell checksums re-authored | LEXTER-D108, LEXTER-D156 | 3 |
@@ -1361,7 +1361,7 @@ defers a part:
   sizes (LEXTER-D114).
 - **Deferred, as the plan has it:** the time uniform and animated overlays,
   until an overlay animates; the damage's consumer, partial redraw; a
-  cursor colour from OSC 12; selection; and hyperlinks lit by the pointer
+  cursor color from OSC 12; selection; and hyperlinks lit by the pointer
   (LEXTER-D142, LEXTER-D143, LEXTER-D145).
 
 ### Questions and findings settled
@@ -1396,7 +1396,7 @@ Table: The phase's decision records, by step.
 | LEXTER-D150 | 1 | The list holds 48-byte instances, as LEXTER-D93 lays them out |
 | LEXTER-D151 | 2 | The grid and the overlay list share one program |
 | LEXTER-D152 | 2 | The overlay list is uploaded whole at every frame |
-| LEXTER-D153 | 3 | A glyph cursor takes the colour of the text beneath it |
+| LEXTER-D153 | 3 | A glyph cursor takes the color of the text beneath it |
 | LEXTER-D154 | 3 | DECSCUSR 0 restores the cursor the profile configures |
 | LEXTER-D155 | 3 | A pane has the focus only while its window does |
 | LEXTER-D156 | 3 | The cell checksum hashes the overlay list from step 3 |
@@ -1479,8 +1479,8 @@ All that the phase leaves, by where it goes.
 
 **Not yet built:**
 - selection, which would draw its highlight with `add-highlight`, copy from
-  the text grid, and set the highlight's colour (LEXTER-D142);
-- a cursor colour from OSC 12 (LEXTER-D143);
+  the text grid, and set the highlight's color (LEXTER-D142);
+- a cursor color from OSC 12 (LEXTER-D143);
 - hyperlinks lit by the pointer, with OSC 8;
 - the time uniform and animated overlays (LEXTER-D145);
 - a paste, which would count as activity;

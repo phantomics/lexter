@@ -67,7 +67,7 @@ a sparse stack of up to three layers, should give way to a single dense
 array in which every cell has room for three display glyphs and three mask
 glyphs. A mask glyph changes which pixels of one display glyph are inked, by
 a logical operation encoded in four bits, without adding to the cell's four
-colours. The survey covers the screen model, the display grid, and the
+colors. The survey covers the screen model, the display grid, and the
 renderer; compares the two designs; and looks at what the dense design makes
 possible: mutation of the grid by assembly kernels, reuse of unused mask
 fields for other effects, and a choice between one pipeline and fully
@@ -103,9 +103,9 @@ Four further wants shape the territory:
   rules out designs that need work per new combination of glyphs.
 - **A transparent overlay**, in which Lexter draws over another
   application's scene, such as a game. In that mode a layer can no longer
-  hide what is beneath it by painting the background colour, so masks must
+  hide what is beneath it by painting the background color, so masks must
   remove ink rather than cover it.
-- **Four colours per cell.** More colours in one cell tends to illegibility.
+- **Four colors per cell.** More colors in one cell tends to illegibility.
   Depth beyond that belongs to something other than text.
 
 ## Ontology sketch
@@ -119,12 +119,12 @@ Four further wants shape the territory:
   each of the two glyphs contributes its foreground (inked) or background
   pixels.
 - **Ink slot and fill slot.** Each paint layer draws its ink in one of the
-  cell's four swatch colours, and may fill its un-inked pixels with another.
+  cell's four swatch colors, and may fill its un-inked pixels with another.
   With no fill, those pixels are transparent and the layer below shows.
-- **Swatch.** The cell's four colours, as now: indices into a 256-colour
+- **Swatch.** The cell's four colors, as now: indices into a 256-color
   palette.
 
-A cell therefore holds up to six glyphs and four colours. Today's
+A cell therefore holds up to six glyphs and four colors. Today's
 `transparent-side` becomes a combination of the mask code and the fill:
 `:none` is a plain glyph filled with the background slot, `:bg` is a plain
 glyph with no fill, and `:fg` is an inverted glyph with no fill. Layer 0 is
@@ -276,7 +276,7 @@ diacritics that arrive as separate combining marks takes three layers if
 each mark has a layer of its own, or two if one mark is a union mask on the
 letter's layer, though most text arrives precomposed (ệ is U+1EC7) and needs
 one. The five line-attribute bits of word 0 hold underline, strikethrough,
-and overline (one bit each) and a swatch slot for the underline colour (two
+and overline (one bit each) and a swatch slot for the underline color (two
 bits). An earlier draft gave the cursor two bits as well, set by the flush on
 the cursor's cell; the steward has since chosen to draw cursors from an
 overlay list (see Cursors and the Overlay List), which leaves those bits free
@@ -300,7 +300,7 @@ The record changes how the renderer works:
   rather than corrupting the pair's flags, which is how wide characters are
   lost today (LEXTER-O19).
 - **One draw call.** Every cell is one instance, and the fragment shader
-  paints the three layers in order and writes the finished colour, so there
+  paints the three layers in order and writes the finished color, so there
   are no per-layer passes, no blending between layers, and no sliding of
   attribute pointers. A layered cell is shaded once rather than up to three
   times. Settings are the same across a cell, so a cell with empty upper
@@ -308,7 +308,7 @@ The record changes how the renderer works:
   cells with different layer counts; these may share a GPU warp and retain
   divergence.
 - **Transparency is resolved in the shader.** The shader composites the
-  layers itself and outputs premultiplied colour; only the final blend, over
+  layers itself and outputs premultiplied color; only the final blend, over
   another scene, uses the GPU's blending.
 
 ```glsl
@@ -316,8 +316,8 @@ vec4 acc = vec4(0.0);                                  // premultiplied
 for (int l = 0; l < 3; l++) {
     if (!present(l)) continue;                         // flat per cell
     bool ink = coverage(l);                            // display, mask, code
-    vec4 c = ink ? colour(ink_slot(l))
-                 : fill_on(l) ? colour(fill_slot(l)) : vec4(0.0);
+    vec4 c = ink ? color(ink_slot(l))
+                 : fill_on(l) ? color(fill_slot(l)) : vec4(0.0);
     acc = c + acc * (1.0 - c.a);                       // layer l over the rest
 }
 frag_color = acc;
@@ -428,7 +428,7 @@ Table: Findings of both critiques and the effect of the dense design on each.
 | Global state in place of instance state | Review | — | Unaffected | `*cursor-blink-on*`, `*prefix-key*`, the window title, the 3270 pane's swatch cache |
 | Mode state kept in two places: stubs on the screen, the real state in the handler | Review | — | Unaffected | The handler, not the cell format |
 | Four palette slots | Review | — | Eased | A per-pane uniform or a per-cell slot lets every pane draw with its own; four remains the limit. The review assumes four can be used at once today; only the focused pane's is |
-| Four colours per cell | Review | — | Kept by choice | Legibility; depth goes to a separate pipeline |
+| Four colors per cell | Review | — | Kept by choice | Legibility; depth goes to a separate pipeline |
 | `screen` drifts toward a god-struct | Review | — | Eased | Cell data becomes one array; the other slots remain |
 | Scrollback stores a list per cell | Review | — | Resolved | Rows of records |
 | Layered cells keyed by conses in hash tables | Review | — | Resolved | No hash tables |
@@ -468,7 +468,7 @@ Operations that fit:
 
 - filling a region with one record, as when a pane is cleared;
 - scrolling rows, which is a block move;
-- recolouring a region by rewriting the swatch field of each record;
+- recoloring a region by rewriting the swatch field of each record;
 - animating masks by rewriting the mask words of many cells from a computed
   sequence;
 - copying a pane's rows into a composed grid, if there is one
@@ -565,19 +565,19 @@ formats was considered and does not help, since a vertical scroll bar puts a
 layered cell in every row.
 
 Full separation is worth more than it first appears. A *standard* pipeline,
-the dense array with three layers and four colours, would serve text, which
+the dense array with three layers and four colors, would serve text, which
 is nearly everything. A *deep* pipeline, with more layers and wider swatches
 in a larger record, would serve pixel art, sprites, and game graphics, where
-more than four colours per cell is the point. Neither pays for the other,
+more than four colors per cell is the point. Neither pays for the other,
 because the depth of a cell never varies inside a surface. Because the
 surfaces are separate, the pipelines can differ in more than depth: a deep
-pipeline could use RGBA colours rather than a palette.
+pipeline could use RGBA colors rather than a palette.
 
 Separation by surface fits the compositor, whose panes are already
 rectangles. It also bears on
 LEXTER-O22: if each pane drew
 its own grid, each grid would carry its own pane's swatch table, and panes
-could not overwrite each other's colours. The costs are a draw call per
+could not overwrite each other's colors. The costs are a draw call per
 surface, and that surfaces overlapping each other need the transparent
 overlay's blending.
 
@@ -598,7 +598,7 @@ The model could store the grid's record too:
   (LEXTER-O17).
 - **Attributes need a home.** The SGR attributes that are drawn, underline
   and its relatives, become the record's line-attribute bits. Those that
-  affect only how colours are chosen, such as bold as bright and reverse
+  affect only how colors are chosen, such as bold as bright and reverse
   video, are resolved when the swatch is interned, as now; the rest could
   keep a side array.
 - **Scrollback becomes rows of records.** A ring of record rows replaces the
@@ -645,14 +645,14 @@ Table: What a window-wide swatch table gives up.
 | Lost | Consequence |
 |---|---|
 | Per-screen numbering | A screen's indices mean something only in its window; moving a screen to another window, or `terminal-reset`, means interning again |
-| Separate capacity | One colourful pane can use up entries the others need |
-| The colour model in one place | LEXTER-D12 put the palette on the screen beside the swatch table it already owned; swatches would move to the window while palettes stay with screens |
+| Separate capacity | One colorful pane can use up entries the others need |
+| The color model in one place | LEXTER-D12 put the palette on the screen beside the swatch table it already owned; swatches would move to the window while palettes stay with screens |
 | Local eviction | Freeing an unused swatch means scanning every screen's cells and scrollback |
 
-Per-pane colour schemes do not depend on per-screen swatch tables. A swatch
-holds palette indices, and the colours come from the palette (LEXTER-D12), so
+Per-pane color schemes do not depend on per-screen swatch tables. A swatch
+holds palette indices, and the colors come from the palette (LEXTER-D12), so
 two panes with different palettes can share the swatch (0 7 7 0) and still
-show different colours.
+show different colors.
 
 **Per-screen swatch ranges.** The steward prefers to keep a swatch table per
 screen and give each table its own range of one GPU swatch store:
@@ -662,7 +662,7 @@ screen and give each table its own range of one GPU swatch store:
   65,536 swatches in 256 KB. Each table owns one range: each screen's, a
   table that replaces the 3270 pane's global cache, and one for chrome.
   Reserved swatches, which LEXTER-DRAFT-cell-field-format-O6 considers for
-  animating colours, would be a part of a table's range that interning never
+  animating colors, would be a part of a table's range that interning never
   hands out.
 - **The grid holds indices only.** Cells keep the local indices of their
   screen's table. Each table uploads into its range when its identity or its
@@ -672,7 +672,7 @@ screen and give each table its own range of one GPU swatch store:
 - **Every writer interns.** Nothing calls `set-swatch` on a grid:
   `setup-default-swatches`, the 3270 pane, the demo, and decorators intern
   into a table.
-- **The primary and alternate screens can share one table.** OSC colour
+- **The primary and alternate screens can share one table.** OSC color
   changes already apply to the palettes of both buffers; one swatch table and
   range for both is the same idea for swatches.
 
@@ -761,7 +761,7 @@ draw the cursor follow from that.
   low. VT content uses one layer and no masks, since no escape sequence makes
   layers, and a diacritic, once combining marks are supported, is best drawn
   as a union mask on its letter's layer, which adds ink in the letter's own
-  colour and leaves two layers free. Animating a stamped cursor rewrites the
+  color and leaves two layers free. Animating a stamped cursor rewrites the
   cell and uploads its row on every frame. It needs the dense design's masks.
 - **A uniform cursor.** Uniforms set each frame give the cursor's cell,
   glyph, mask, code, and ink slot, and the shader applies them to that one
@@ -772,7 +772,7 @@ draw the cursor follow from that.
   in a list of their own, drawn by a second instanced draw over the grid.
   Each instance carries a glyph, a mask or two (instances are not stored in
   cells, so they are not held to the record's one mask per layer), a mask
-  code, a colour from a swatch table's range, and a position in cells or in
+  code, a color from a swatch table's range, and a position in cells or in
   pixels. Its cost follows the area the overlays cover, not the window's, so
   hundreds are cheap. It is drawn in list order, which keeps test captures
   deterministic, and moving or animating an instance marks for redraw the
@@ -799,7 +799,7 @@ design. Its consequences:
   overlay, the two cursor bits of the header in
   [LEXTER-DRAFT-cell-field-format](Survey.CellFieldFormat.md) join the spare
   bits that LEXTER-DRAFT-cell-field-format-O7 counts.
-- **Overlays need colours.** An overlay belongs to a pane or to chrome and
+- **Overlays need colors.** An overlay belongs to a pane or to chrome and
   takes its swatches from that table's range
   (LEXTER-O16).
 - **Animation still costs frames.** An animated overlay writes no cells and
@@ -914,7 +914,7 @@ The territory points to one rule: a cell format should be uniform within a
 surface and separate across surfaces. Inside a surface, one dense record
 makes the grid an array that kernels, uploads, and the shader treat alike,
 and makes the record the keeper of every cell's invariants. Across
-surfaces, separate pipelines let depth and colour vary where the content
+surfaces, separate pipelines let depth and color vary where the content
 needs them, without making every cell pay for the deepest case.
 
 The rule has a precondition that the record cannot meet: each table a record
@@ -1007,8 +1007,8 @@ Within Lexter:
 - [LEXTER-0014](Eval.Critique.DataStructures1e.md)
   finds the faults several of the dense design's properties address (see The
   Critiques and the Dense Design), and its synthesis asks for a survey of how
-  terminals own colour and glyph data across panes and the GPU. This survey
-  covers how glyphs are stored and drawn; how other terminals own colour data
+  terminals own color and glyph data across panes and the GPU. This survey
+  covers how glyphs are stored and drawn; how other terminals own color data
   across panes and the GPU remains unsurveyed.
 - [LEXTER-0022](Plan.PaneProfiles.md) leaves scroll bars to
   decorators, which would write masked cells.
@@ -1051,9 +1051,9 @@ Outside it:
   planes of the cursor type, keep the pointer out of the framebuffer
   altogether: the separation of concerns the overlay list adopts.
 - **Sub-palettes chosen by region**: the NES's attribute table gives each
-  two-by-two block of background tiles one of four four-colour palettes, and
-  each Mega Drive tile selects one of four 16-colour palette lines. Each is a
-  small base into a shared colour store, chosen per region, as
+  two-by-two block of background tiles one of four four-color palettes, and
+  each Mega Drive tile selects one of four 16-color palette lines. Each is a
+  small base into a shared color store, chosen per region, as
   `u_swatch_base` would be chosen per pane.
 - **Damage tracking and buffer age**: `EGL_EXT_buffer_age`,
   `GLX_EXT_buffer_age`, and `EGL_KHR_swap_buffers_with_damage`, cited above,
@@ -1108,7 +1108,7 @@ prerequisite of row copying, and of the dense design generally.
 ### LEXTER-O9 — One pipeline, or separate pipelines by surface?
 
 Separate pipelines allow a deep pipeline for graphics without burdening
-text. What a deep record would hold (layer count, colours per cell, palette
+text. What a deep record would hold (layer count, colors per cell, palette
 or RGBA) is open, as is whether the compositor's panes are the right unit of
 surface.
 
@@ -1174,7 +1174,7 @@ unused swatches or falls back to the nearest existing one.
 
 ### LEXTER-O16 — Where do the swatches of writers without a screen live?
 
-Chrome drawn by decorators, the overlay list, and the 3270 pane write colours
+Chrome drawn by decorators, the overlay list, and the 3270 pane write colors
 without a VT screen's table. They could share a chrome table with a range of
 its own, or intern into the table of the pane they belong to.
 

@@ -55,7 +55,7 @@ cites:
 
 This document plans a tool that replays the same bytes in xterm and in
 Lexter and reports, cell by cell, where the two screens differ: in the
-characters, their attributes and colours, and the cursor's position. xterm
+characters, their attributes and colors, and the cursor's position. xterm
 is the reference that terminal programs are written against, and like
 Lexter it draws bitmap fonts, so the steward already compares the two side
 by side, by eye; the tool makes that comparison exact and fast. It reads
@@ -71,7 +71,7 @@ addition.
 
 - **Comparison by eye is slow and imprecise.** Two windows side by side show
   that something differs, but not which cell, which attribute, or which
-  colour index, and a difference in one cell of a full screen is easily
+  color index, and a difference in one cell of a full screen is easily
   missed.
 - **Screenshots of xterm fail on the steward's desktop.** XFCE's screenshot
   tool does not capture xterm's window there, and a screenshot would still
@@ -83,7 +83,7 @@ addition.
   behaviour, case by case.
 - **Later Formats need a reference.** The steps of the cell-model plan's
   Later Formats ([LEXTER-0017](Plan.CellModelRevision.md)) add strikethrough,
-  overline, coloured and further underline styles, direct colour, and DEC
+  overline, colored and further underline styles, direct color, and DEC
   double-size lines, all of which xterm implements.
 
 ## Goals
@@ -118,7 +118,7 @@ make OCR exact, but it would be a second project.
 
 **Decision:** The tool reads xterm's screen from the XHTML dump, triggered by
 `CSI 1 0 i` at the end of the bytes replayed. The dump holds the characters
-and, for each run of them, their colours as RGB and their attributes: bold,
+and, for each run of them, their colors as RGB and their attributes: bold,
 italic, underline, faint, strikeout, reverse, and blink.
 
 **Alternatives:**
@@ -156,23 +156,23 @@ font directories Lexter reads.
 - `mkfontdir` in Lexter's font directory. Not chosen: it writes files where
   the steward keeps fonts.
 
-### LEXTER-D224 — xterm is given Lexter's palette, and default colours of their own
+### LEXTER-D224 — xterm is given Lexter's palette, and default colors of their own
 
 **Status:** Accepted
 
-**Context:** The dump gives colours as RGB. Lexter's default palette has
-VGA's first sixteen colours, which are not xterm's, and keeps the default
-foreground and background apart from colour indices: a cell in the default
-colour and a cell in colour 7 may look alike, but are different to a host
-that later changes the palette. xterm can draw bold text in bright colours
-(`boldColors`) and in a colour of its own (`colorBDMode`).
+**Context:** The dump gives colors as RGB. Lexter's default palette has
+VGA's first sixteen colors, which are not xterm's, and keeps the default
+foreground and background apart from color indices: a cell in the default
+color and a cell in color 7 may look alike, but are different to a host
+that later changes the palette. xterm can draw bold text in bright colors
+(`boldColors`) and in a color of its own (`colorBDMode`).
 
-**Decision:** xterm's colours 0 to 255 are set, by resources, to Lexter's
+**Decision:** xterm's colors 0 to 255 are set, by resources, to Lexter's
 palette, and its default foreground and background to two RGB values that
 no palette entry holds, so that each RGB value in the dump names one index
-or one default. Bold is drawn in the colour the host sent, with
+or one default. Bold is drawn in the color the host sent, with
 `boldColors` and `colorBDMode` off, and the comparison takes Lexter's
-colours from its styles, which hold what the host sent (LEXTER-D125). A
+colors from its styles, which hold what the host sent (LEXTER-D125). A
 palette changed by the host, by OSC 4 or OSC 104, changes both terminals,
 so the comparison resolves Lexter's indices through its palette as it stands
 after the bytes.
@@ -180,7 +180,7 @@ after the bytes.
 **Alternatives:**
 - xterm's own palette, mapped back to indices. Not chosen: an RGB value
   shared by two indices, or by an index and a default, would be ambiguous.
-- Colours compared as indices alone. Not chosen: the dump has no indices.
+- Colors compared as indices alone. Not chosen: the dump has no indices.
 
 ### LEXTER-D225 — The bytes reach both terminals unchanged, and are recorded, not live
 
@@ -211,7 +211,7 @@ recorded by the rig's `dump-terminal`; live programs are left for later
 **Status:** Accepted
 
 **Context:** The dump describes cells as xterm draws them: reverse video and
-faint text are written as colours, not as flags (*xterm(1)*), and a
+faint text are written as colors, not as flags (*xterm(1)*), and a
 double-width character takes two columns, whose layout follows xterm's own
 width tables. Lexter's screen holds, for each cell, its codepoints, its wide
 bit, a continuation marker in the cells a character covers, and a style id
@@ -273,7 +273,7 @@ differences it describes.
 **Status:** Accepted
 
 **Context:** The XHTML dump may not show the cursor, and a cursor drawn as
-reversed colours could not be told from reverse video. A program asks a
+reversed colors could not be told from reverse video. A program asks a
 terminal where its cursor is with DSR 6, `CSI 6 n`, and the terminal answers
 `CSI Pl ; Pc R` (*XTerm Control Sequences*).
 
@@ -325,7 +325,7 @@ For each stream of bytes, at a font, columns, and rows the caller gives:
    `misc` fonts on its font path, at a free display.
 3. **xterm** is started in an empty working directory, in UTF-8 mode, with
    the font, no border, no scroll bar, the grid's geometry, Lexter's palette
-   and the default colours of LEXTER-D224, and a script
+   and the default colors of LEXTER-D224, and a script
    to run.
 4. **The script** sets the terminal device raw, writes the bytes, asks for
    and records the cursor's position, and writes `CSI 1 0 i`
@@ -367,7 +367,7 @@ data, for use at the REPL.
 
 - **The suite, headless,** in a child suite of its own:
   - a small XHTML dump, written by xterm and kept in `tests/fixtures/`,
-    parsed into the expected rows: characters, colours, attributes, a wide
+    parsed into the expected rows: characters, colors, attributes, a wide
     character, and character references;
   - a dump in another form refused;
   - screens of Lexter's built in memory, compared with rows given as data,
@@ -408,7 +408,7 @@ data, for use at the REPL.
 
 ## Open Questions
 
-### LEXTER-O96 — How does the dump write wide characters, blanks, default colours, and the cursor?
+### LEXTER-O96 — How does the dump write wide characters, blanks, default colors, and the cursor?
 
 The manual describes the dump's attributes, but not how it writes a
 double-width character and the column it covers, trailing blank cells,
@@ -439,7 +439,7 @@ Table: Prior systems and what this plan draws from each.
 | System | What to draw from |
 |---|---|
 | The test rig ([LEXTER-0010](Log.ScreenshotTestRig.md)) | Recorded bytes replayed deterministically in a terminal with no window, and fixtures kept apart from their expectations |
-| xterm's screen dumps (*xterm(1)*) | The screen, written by the terminal itself, as text with colours and attributes |
+| xterm's screen dumps (*xterm(1)*) | The screen, written by the terminal itself, as text with colors and attributes |
 | vttest (*vttest*) | Terminals tested against xterm's and DEC's behaviour, there checked by eye, here by a tool |
 | The prior-art evaluation ([LEXTER-0018](Eval.CellModels.PriorArt.md)) | Reference tests that assert on the screen model rather than on pixels, as Alacritty's and kitty's do |
 
@@ -449,7 +449,7 @@ The work is built in steps, each recorded in a dated update of a Log of its
 own. Each step's open questions are put to the steward before it is built.
 
 1. **The dump.** Dumps of small screens written by hand: wide characters,
-   blanks, default colours, reverse video, each attribute, and the cursor
+   blanks, default colors, reverse video, each attribute, and the cursor
    (LEXTER-O96); one kept as the suite's fixture.
 2. **Running xterm.** The font directory, Xvfb, xterm, the script, and the
    collection of the dump and the cursor's position.

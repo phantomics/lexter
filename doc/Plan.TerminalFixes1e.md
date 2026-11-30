@@ -64,7 +64,7 @@ cites:
     locator:  "RFC 1143"
     external: true
   - title:    "XTerm Control Sequences"
-    locator:  "Moy, Gildea, Dickey; SGR colour parameters, the scrolling region, and auto-wrap"
+    locator:  "Moy, Gildea, Dickey; SGR color parameters, the scrolling region, and auto-wrap"
     external: true
 ---
 
@@ -94,7 +94,7 @@ has to work around.
   scrolling region (LEXTER-O33).
 - **Buffers and views disagree.** The Origin integration reads a cached
   screen instead of the active one, and a lazily created alternate screen
-  loses OSC colour changes (LEXTER-O29). A
+  loses OSC color changes (LEXTER-O29). A
   workspace switch clears the grid without scheduling a repaint
   (LEXTER-O32).
 - **The protocols diverge from their standards.** TN3270E negotiation cannot
@@ -210,7 +210,7 @@ screen is resized; each signals an error inside `process-output`
 
 **Decision:** Every value the host supplies is clamped or ignored before it
 reaches a typed slot or indexes an array. `rgb-to-256` maps into 0–255, an
-indexed colour above 255 is ignored and leaves the current colour unchanged,
+indexed color above 255 is ignored and leaves the current color unchanged,
 and tab stops are rebuilt for the new width whenever the screen is resized.
 The rule extends to every parameter the handler stores. Where xterm's
 behaviour for a value out of range is documented, the fix matches it; that

@@ -25,7 +25,7 @@ cites:
     locator:  "github.com/ThomasDickey/xterm-snapshots, charproc.c: the do_wrap flag set when text reaches the right margin and taken by the next character; cursor.c: ResetWrap in CursorSet, CursorBack, CursorForward, CursorDown, CursorUp, and CarriageReturn, xtermIndex and RevIndex moving by CursorDown and CursorUp even where they scroll, and the flag saved with the cursor; util.c: ResetWrap in the erases, insertions, and deletions"
     external: true
   - title:    "XTerm Control Sequences"
-    locator:  "Moy, Gildea, Dickey; https://invisible-island.net/xterm/ctlseqs/ctlseqs.txt, updated for patch #411 (2026-08-23): SGR's indexed and direct colour, ED, EL, TBC, DECSTBM, and Operating System Commands"
+    locator:  "Moy, Gildea, Dickey; https://invisible-island.net/xterm/ctlseqs/ctlseqs.txt, updated for patch #411 (2026-08-23): SGR's indexed and direct color, ED, EL, TBC, DECSTBM, and Operating System Commands"
     external: true
 ---
 
@@ -68,7 +68,7 @@ LEXTER-D68 asks, xterm's documentation was read first, for the values it
 defines (*XTerm Control Sequences*):
 
 - RGB values range from 0 to 255;
-- an indexed colour is an index into the palette;
+- an indexed color is an index into the palette;
 - ED's modes are 0 to 3, and EL's 0 to 2;
 - TBC notes that the VT100, DEC's later terminals, and xterm ignore codes
   the VT100 doesn't define;
@@ -80,7 +80,7 @@ is ignored, which is LEXTER-D68's rule. Choices made while building:
 - **The audit's further cases.** LEXTER-D68 extends its rule to every
   parameter the handler stores. The audit found six beyond the critique's,
   each now with a reproduction test:
-  - a 24-bit colour with a component above 255;
+  - a 24-bit color with a component above 255;
   - an erase in display or in line with a mode xterm doesn't define, which
     reached an `ecase` and signalled an error;
   - a scrolling region whose bottom margin was given as 0, which set the
@@ -90,9 +90,9 @@ is ignored, which is LEXTER-D68's rule. Choices made while building:
     for, so that `CSI 999999999 S` hung the terminal;
   - an operating-system command of unbounded length, appended one
     `concatenate` at a time.
-- **An out-of-range colour is ignored.** A whole extended colour is ignored
-  when its index or any component is out of range, and the current colour
-  stays as it was, as LEXTER-D68 decides for indexed colours.
+- **An out-of-range color is ignored.** A whole extended color is ignored
+  when its index or any component is out of range, and the current color
+  stays as it was, as LEXTER-D68 decides for indexed colors.
 - **A margin of 0 takes its default.** For DECSTBM, a margin given as 0
   takes its default, the window's edge. A region whose top margin is not
   above its bottom is ignored, and the cursor doesn't move, as the VT100
@@ -130,9 +130,9 @@ is ignored, which is LEXTER-D68's rule. Choices made while building:
 
 ### The handler, `src/vt-handler.lisp`
 
-- **Extended colours.**
-  `src/vt-handler.lisp:%sgr-extended-colour@3ff5a2c` reads `38` and `48`,
-  for SGR's foreground and background, as an index or a 24-bit colour. It
+- **Extended colors.**
+  `src/vt-handler.lisp:%sgr-extended-color@3ff5a2c` reads `38` and `48`,
+  for SGR's foreground and background, as an index or a 24-bit color. It
   returns NIL for one that is incomplete or out of range, and the
   parameters it took.
 - **The greyscale ramp.** `src/vt-handler.lisp:rgb-to-256@3ff5a2c` stays
@@ -169,7 +169,7 @@ is ignored, which is LEXTER-D68's rule. Choices made while building:
 
 - **`handler` gains 9 tests,** each a reproduction of a fault the audit
   found:
-  - the out-of-range 24-bit colour;
+  - the out-of-range 24-bit color;
   - the undefined erase modes;
   - DECSTBM's bottom margin of 0;
   - the inverted region;
@@ -209,7 +209,7 @@ Table: Files changed by the three fixes.
 
 | File | Action | Description |
 |---|---|---|
-| `src/vt-handler.lisp` | Modified | Extended colours, the ramp, erase modes, DECSTBM, tab stops, UTF-8, the OSC string, and line movement through the model |
+| `src/vt-handler.lisp` | Modified | Extended colors, the ramp, erase modes, DECSTBM, tab stops, UTF-8, the OSC string, and line movement through the model |
 | `src/model.lisp` | Modified | `line-feed` and `reverse-line-feed`; `put-char`'s wrap; the scroll clamp; the mode stubs removed |
 | `src/packages.lisp` | Modified | The two new functions exported; the mode stubs' exports removed |
 | `tests/test-handler.lisp` | Modified | The audit's further cases, and the region's mirror cases |

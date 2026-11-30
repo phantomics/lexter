@@ -52,7 +52,7 @@ cites:
     locator:  "RFC 854, the rules for preventing option negotiation loops"
     external: true
   - title:    "XTerm Control Sequences"
-    locator:  "Moy, Gildea, Dickey; SGR 38/48 colour parameters, the alternate screen buffer, and OSC 4"
+    locator:  "Moy, Gildea, Dickey; SGR 38/48 color parameters, the alternate screen buffer, and OSC 4"
     external: true
   - title:    "Session transcript ses_2263-Lexter5"
     locator:  "session-ses_2263-Lexter5.md, lines 37 and 2569 (swatch tables sized at 2048 in the model, the grid, and the GPU)"
@@ -133,10 +133,10 @@ Table: Scenarios.
 | Id | Scenario |
 |---|---|
 | S1 | Unifont in a `uterm-pane`; the shell prints Chinese text, then the user edits the line, scrolls, and resizes the window |
-| S2 | A long session running colourful programs: a 256-colour theme, a truecolour gradient, `ls --color`, `htop` |
+| S2 | A long session running colorful programs: a 256-color theme, a truecolor gradient, `ls --color`, `htop` |
 | S3 | One workspace holding two `uterm-pane`s and a `tn3270-pane`, with focus moving between them |
 | S4 | A test run replaying several `.ptyb` fixtures through one headless terminal with `test-pixels` |
-| S5 | `vim` with a colour scheme that redefines palette entries by OSC 4, entered and left repeatedly |
+| S5 | `vim` with a color scheme that redefines palette entries by OSC 4, entered and left repeatedly |
 | S6 | The window is widened, and the shell then prints tab-separated output |
 | S7 | Connecting a `tn3270-pane` to a server that offers TN3270E as RFC 2355 specifies |
 | S8 | Hostile or merely unusual host output: out-of-range SGR parameters, sequences a recording contains verbatim |
@@ -218,7 +218,7 @@ one, skips the copy, and the cursor's increment then triggers an upload of a
 table that lacks the new swatch. The flush after that does copy it, but resets
 the grid to the model's number, and the cursor's increment brings it back to
 exactly the number the renderer last recorded, so the corrected table is never
-uploaded (C2). Under S2 any new colour can be drawn from an all-zero swatch,
+uploaded (C2). Under S2 any new color can be drawn from an all-zero swatch,
 black on black, until some unrelated swatch is interned. The Spec's
 synchronisation table lists both increments as the contract while its
 invariant forbids the result.
@@ -240,15 +240,15 @@ swatch interned once rather than writing the table every frame.
 ### LEXTER-O21 — Host input can put the VT handler's state outside its declared types
 
 **Rationale:** Palette indices are 0 to 255 by construction, so the handler's
-colour slots are typed `(unsigned-byte 8)`, and `rgb-to-256` exists to map
-truecolour into that range. The tab-stop vector is sized to the screen at
+color slots are typed `(unsigned-byte 8)`, and `rgb-to-256` exists to map
+truecolor into that range. The tab-stop vector is sized to the screen at
 construction. Typed struct slots are the project's choice for hot-path state
 (*Session transcript ses_2263-Lexter9*, line 2800), and
 LEXTER-D31 makes resize cover both screen buffers.
 
 **Objection:** Ordinary host output signals errors inside `process-output`
 (C4, S2, S6, S8). `rgb-to-256` returns 256 for the grey (248, 248, 248), so
-`ESC [ 38;2;248;248;248 m`, a plausible light grey in a truecolour theme, fails
+`ESC [ 38;2;248;248;248 m`, a plausible light grey in a truecolor theme, fails
 the slot's type. `ESC [ 38;5;300 m` stores 300 unchecked. The resize that
 LEXTER-D31 specifies resizes screens but not `tab-stops`, so
 after the window is widened, a tab at a column beyond the old width indexes
@@ -275,16 +275,16 @@ resize resizes. A fuzz fixture of malformed sequences would guard C4.
 **Rationale:** One display grid per window keeps a single GPU-facing resource;
 LEXTER-D33 rejects per-buffer grids as "heavier; the grid is
 a GPU-facing resource". Swatches belong to each screen, so each pane interns
-its own colours, and the grid's swatch table is a mirror of per-cell state
+its own colors, and the grid's swatch table is a mirror of per-cell state
 (LEXTER-D15).
 
 **Objection:** A mirror of *which* screen? Every VT screen numbers its swatches
 from 0 in its own table, and every pane's flush copies its table into the same
 grid indices, comparing its own generation against a grid counter that the
-previous pane set (C3, S3). The panes therefore draw with each other's colours,
+previous pane set (C3, S3). The panes therefore draw with each other's colors,
 and because generations from different screens can be equal, a pane's table
 may not be copied at all. The `tn3270-pane` writes into the same store from a
-global cache keyed by colour pair, capped at 256 entries and cleared whenever
+global cache keyed by color pair, capped at 256 entries and cleared whenever
 any 3270 pane initialises. The Spec claims that each structure has one writer;
 the grid has as many writers as there are panes, plus the decorator and
 `clear-grid`.
@@ -292,7 +292,7 @@ the grid has as many writers as there are panes, plus the decorator and
 **Evidence:** Reproduced. Screen A interns `(0 1 1 0)` and screen B interns
 `(0 2 2 0)`, both as swatch 1; after flushing A at column 0 and B at column 5
 into one grid, both cells use swatch 1 and the grid holds `#(0 1 1 0)`, so B's
-cell is drawn in A's colour (`src/model.lisp:flush-to-display@2d4d743`). The
+cell is drawn in A's color (`src/model.lisp:flush-to-display@2d4d743`). The
 3270 cache is traced
 (`src/tn3270-pane/tn3270-pane.lisp:get-or-create-swatch@2d4d743`).
 
@@ -316,7 +316,7 @@ function of font file, palette, screen model, and renderer".
 was. Under S4, `terminal-reset` gives the reused renderer a fresh grid whose
 counter climbs through the same small numbers as the last one, so the second
 fixture's swatch table is never uploaded and it is drawn with the first
-fixture's colours: the checksum depends on which fixtures ran before it,
+fixture's colors: the checksum depends on which fixtures ran before it,
 against LEXTER-D47 (C2). Palettes have the same flaw: every screen's palette
 generation starts at 1, so two panes that share a slot, or a pane and a reset
 terminal, can present equal numbers for different palettes (S3). Detecting a
@@ -340,17 +340,17 @@ generations from one global counter so that no two states share a number;
 
 ### LEXTER-O24 — The swatch table grows past what the grid and the GPU can hold
 
-**Rationale:** Interning removes duplicate colour combinations, so a screen
-needs only as many swatches as it uses distinct colour pairs, and 2048 entries
+**Rationale:** Interning removes duplicate color combinations, so a screen
+needs only as many swatches as it uses distinct color pairs, and 2048 entries
 was chosen for the model, the grid, and the 2048-texel swatch texture together
 (*Session transcript ses_2263-Lexter5*, lines 37 and 2569).
 
 **Objection:** Nothing frees a swatch, and `intern-swatch` doubles the model's
 table when it fills, while the grid's array and the texture stay at 2048. The
-first flush after the 2049th distinct colour pair writes past the grid's array
+first flush after the 2049th distinct color pair writes past the grid's array
 (C5). Under S2 the count of pairs is bounded only by 256 × 256 background and
-foreground combinations, and truecolour gradients, after mapping to 256
-colours, reach new pairs quickly; reverse-video cursor swatches add more. The
+foreground combinations, and truecolor gradients, after mapping to 256
+colors, reach new pairs quickly; reverse-video cursor swatches add more. The
 failure is an error in the render loop, not a degraded picture.
 
 **Evidence:** Reproduced. After interning 2100 distinct swatches, the model's
@@ -498,7 +498,7 @@ atlas.
 and requires readers to poll `vt-handler-screen`; the terminal's own `screen`
 slot "is retained only as the initial primary handle".
 LEXTER-D29 creates the alternate buffer lazily, and the
-handler applies OSC colour changes to every buffer it owns.
+handler applies OSC color changes to every buffer it owns.
 
 **Objection:** The Origin integration reads and writes `unix-terminal-screen`:
 it reports scrollback and cursor from the primary buffer while `vim` holds the
@@ -682,7 +682,7 @@ it is the same symbol defined twice, an error waiting for the first change.
 the 3 appears again as a literal in `render-frame` and in a type. The model's
 layer slots are `ink-slot` and `bg-slot`, the grid's `ink-idx` and `bg-idx`.
 `setup-default-swatches` exists in two places and the default palette in two
-versions, which differ at entry 7, so colour 7 changes when the first pane is
+versions, which differ at entry 7, so color 7 changes when the first pane is
 focused. The grid's struct default for `swatch-count` is 256 and its
 constructor's 2048; the screen's struct default for `cursor-blink` is T and
 its constructor's NIL.
@@ -847,12 +847,12 @@ protocols were implemented without checking against their texts
 **Seeds worth a Plan or Survey.**
 
 - A Plan to fix the high-severity findings, with a regression fixture for
-  each, in the order of LEXTER-O19 to LEXTER-O25: a CJK line; a new colour
+  each, in the order of LEXTER-O19 to LEXTER-O25: a CJK line; a new color
   after idle frames; malformed SGR and a tab after a resize; two panes with
-  different colours; two fixtures replayed in either order; 2049 colour pairs;
+  different colors; two fixtures replayed in either order; 2049 color pairs;
   and a recorded TN3270E negotiation. Most can run headlessly, as this
   critique's probes did.
-- A Survey of how other terminals own colour and glyph data across panes and
+- A Survey of how other terminals own color and glyph data across panes and
   the GPU, to inform the second edition's answer to the first theme.
 - The test rig cannot detect LEXTER-O20 or LEXTER-O23, because both depend on
   what the renderer recorded before the capture. A check that compares the

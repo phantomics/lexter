@@ -53,7 +53,7 @@ layers are unused could carry, and what remains open. It covers the header,
 the per-layer settings, a tail that holds either the mask glyphs or one of
 several alternative payloads, references from cells to images, video, and
 shader surfaces, and the data that belongs outside the record. It also
-sketches a 16-colour tile mode as a possible evolution, not a settled
+sketches a 16-color tile mode as a possible evolution, not a settled
 direction. Nothing here is decided; the survey is meant to inform a
 development plan.
 
@@ -73,7 +73,7 @@ the arrangement matters more than its size suggests:
 - **The shader.** The fragment shader branches on what kind of cell it is
   drawing. The branch should depend on one field, not on a combination of
   bits that happen to be zero.
-- **Later features.** Images, video, shader regions, exact colours, and tile
+- **Later features.** Images, video, shader regions, exact colors, and tile
   graphics all want space in the cell. A layout that leaves that space in one
   place, behind an explicit tag, admits them without a new format.
 
@@ -134,7 +134,7 @@ Table: Bits of word 0.
 | 24 | 1 | Underline | |
 | 25 | 1 | Strikethrough | |
 | 26 | 1 | Overline | |
-| 27–28 | 2 | Line colour slot | The swatch slot the three lines are drawn in |
+| 27–28 | 2 | Line color slot | The swatch slot the three lines are drawn in |
 | 29–31 | 3 | Spare | |
 
 The swatch index takes all 16 bits because the wide flag, which once rode in
@@ -207,7 +207,7 @@ Table: Tail types.
 |---|---|---|
 | 0 | Masks | Proposed |
 | 1 | Surface tile | Proposed |
-| 2 | Inline colours | Proposed |
+| 2 | Inline colors | Proposed |
 | 3 | Effect | Reserved; contents open |
 | 4 | Tiles | A possible evolution |
 | 5–7 | — | Reserved |
@@ -233,18 +233,18 @@ Table: Tail type 1, surface tile.
 | 26–27 | Flags or a parameter for the surface |
 | 28–31 | Spare |
 
-Table: Tail type 2, inline colours.
+Table: Tail type 2, inline colors.
 
 | Bytes | Field |
 |---|---|
-| 20–22 | Colour of slot 0, RGB, one byte each |
-| 23–25 | Colour of slot 1 |
-| 26–28 | Colour of slot 2 |
-| 29–31 | Colour of slot 3 |
+| 20–22 | Color of slot 0, RGB, one byte each |
+| 23–25 | Color of slot 1 |
+| 26–28 | Color of slot 2 |
+| 29–31 | Color of slot 3 |
 
-Four 24-bit colours fill the tail exactly. A cell with inline colours does
-not consult the swatch store or the palette, so truecolour output, which
-today is mapped to 256 colours and drives growth of the swatch table
+Four 24-bit colors fill the tail exactly. A cell with inline colors does
+not consult the swatch store or the palette, so truecolor output, which
+today is mapped to 256 colors and drives growth of the swatch table
 (LEXTER-O24), could be drawn exactly. Such
 a cell gives up masks.
 
@@ -317,7 +317,7 @@ Table: Per-cell data and where it belongs.
 
 | Data | Read by the shader | Place |
 |---|---|---|
-| Surface reference, inline colours, effects | yes | The tail |
+| Surface reference, inline colors, effects | yes | The tail |
 | Line attributes, cursor | yes | The header |
 | The cell's text (codepoints and combining marks) | no | A side array |
 | Hyperlink id (OSC 8) | rarely, on hover | A side array; the CPU sets a header bit to show hover |
@@ -347,7 +347,7 @@ prerequisite of the dense record.
 
 ## A Possible Evolution: Tile Mode
 
-Tile mode would let a cell show a glyph whose pixels are colour indices
+Tile mode would let a cell show a glyph whose pixels are color indices
 rather than ink, for tile graphics: tile-based games and MUDs on a BBS,
 chess, cards, mahjong, a terminal tabletop with pixel figures and
 landscapes. This does not entail the potential for sprite-based games,
@@ -360,10 +360,10 @@ Table: Tail type 4, tiles.
 
 | Bytes | Field |
 |---|---|
-| 20–21 | Swatch A: colours 0–3 |
-| 22–23 | Swatch B: colours 4–7 |
-| 24–25 | Swatch C: colours 8–11 |
-| 26–27 | Swatch D: colours 12–15 |
+| 20–21 | Swatch A: colors 0–3 |
+| 22–23 | Swatch B: colors 4–7 |
+| 24–25 | Swatch C: colors 8–11 |
+| 26–27 | Swatch D: colors 12–15 |
 | 28–31 | Mode, bits 0–1; bits 2–31 reserved |
 
 Table: Tile modes.
@@ -376,20 +376,20 @@ Table: Tile modes.
 
 A pixel's index *i* selects swatch *i* div 4 and slot *i* mod 4, and the
 palette slot in the header applies as for any cell. Ordinary glyph layers
-take their colours from the header's swatch. Split mode puts a piece over a
+take their colors from the header's swatch. Split mode puts a piece over a
 square, a unit over terrain, or a card over the table, with layer 2 free for
 a label, a highlight, or the cursor; moving a piece rewrites layer 1 in the
 cells it leaves and enters. Glyphs meant for split mode use indices 0–7
 only.
 
-Sixteen colours per cell, or eight and eight in split mode, is the budget
+Sixteen colors per cell, or eight and eight in split mode, is the budget
 of EGA and of the Amiga's early modes, and it is meant as a creative limit:
 enough for tiles drawn with care, not enough for overworked graphics.
 
 ### Glyphs and scaling
 
 Indexed glyphs need atlas entries of their own, holding values 0–15, since a
-single-colour glyph read as indices, or an indexed glyph read as a mask,
+single-color glyph read as indices, or an indexed glyph read as a mask,
 draws wrongly; the tail type decides which reading applies. Arcade fonts
 are mostly 8 by 8 pixels. Scaled by two when loaded, such a glyph becomes
 16 by 16, an ordinary wide glyph in a font with 8-by-16 cells, and native
@@ -398,18 +398,18 @@ so neatly (LEXTER-DRAFT-cell-field-format-O2). Lexter's font loaders read
 one bit per pixel; indexed glyphs would need a loader for indexed images or
 for the tile formats of the source.
 
-### Colour animation
+### Color animation
 
-Colour cycling and similar effects are left out of the record. Lexter's
-colours pass through three lookups, and each is a place to animate:
+Color cycling and similar effects are left out of the record. Lexter's
+colors pass through three lookups, and each is a place to animate:
 
-Table: Where a colour animation can act.
+Table: Where a color animation can act.
 
 | What changes | Scope | Work per step | Upload |
 |---|---|---|---|
 | Swatch indices in cells | The cells rewritten | A kernel pass adding offsets to the four 16-bit fields | Dirty rows |
 | The contents of a swatch | Every cell using that swatch | A few bytes in the store | The swatch store |
-| A palette entry | Everything drawn in that colour | One entry | One palette slot |
+| A palette entry | Everything drawn in that color | One entry | One palette slot |
 
 The first is the most flexible, since each cell or range can step on its own
 schedule and skip what it likes, and it suits SIMD: one AVX2 addition updates
@@ -418,7 +418,7 @@ tail's swatch fields. The second is cheaper for effects shared by many
 cells. Both are deterministic: step *n* always gives the same record, so the
 result can be checked at chosen steps.
 
-Swatches are interned, one entry per distinct combination of colours shared
+Swatches are interned, one entry per distinct combination of colors shared
 by every cell that uses it. Changing the contents of an interned swatch would
 change unrelated cells that happen to share it, so animated swatches would
 have to be reserved, owned by whatever animates them and never returned by
@@ -430,7 +430,7 @@ A program on the host, such as a BBS door or a MUD, would need a way to send
 tiles. The precedent is DEC's dynamically redefinable character sets: the
 DECDLD sequence of the VT220 and later terminals downloads glyphs into a
 soft font, in an encoding close to sixel's, and the videotex systems
-(Prestel, Minitel, NAPLPS) had their own. A coloured form would be a private
+(Prestel, Minitel, NAPLPS) had their own. A colored form would be a private
 sequence. Locally, tiles could be loaded from files, or written only by
 code that writes the grid directly (LEXTER-DRAFT-cell-field-format-O4).
 
@@ -449,7 +449,7 @@ cell would need anyway.
   it, but none is proposed.
 - **Few spare bits.** Three in the header and two in the settings word.
   Underline styles, a hover bit, and a protected bit compete for them.
-- **Masks or colours.** Inline colours, surfaces, and tiles each exclude
+- **Masks or colors.** Inline colors, surfaces, and tiles each exclude
   masks.
 - **Tiles larger than two cells** need the generalised tile position, which
   the record does not have.
@@ -486,7 +486,7 @@ Outside it:
 
 - **kitty's graphics protocol**, cited above, places images with a z-index
   above or below text, and its Unicode placeholders carry an image id in a
-  cell's foreground colour and the cell's row and column in combining
+  cell's foreground color and the cell's row and column in combining
   marks: references from every cell, in the character stream.
 - **Sixel in xterm, foot, mlterm, and WezTerm** anchors decoded images at
   cells; text written over them replaces them. **notcurses** keeps a state
@@ -500,17 +500,17 @@ Outside it:
   graphics to BBSes.
 - **Dwarf Fortress, libtcod, Brogue, and Cogmind** draw games on a text grid
   with replaceable tile sets.
-- **Colour cycling** in Deluxe Paint and Mark Ferrari's scenes, and palette
-  animation on the NES and arcade boards, animate colour without redrawing
+- **Color cycling** in Deluxe Paint and Mark Ferrari's scenes, and palette
+  animation on the NES and arcade boards, animate color without redrawing
   pixels, as swatch iteration would.
 
 ## Open Questions
 
 ### LEXTER-DRAFT-cell-field-format-O1 — Is index 0 transparent in tile mode?
 
-The arcade convention makes colour 0 of a tile transparent. Tying it to the
+The arcade convention makes color 0 of a tile transparent. Tying it to the
 layer's fill bit would make index 0 transparent when the fill is off and the
-fill colour when it is on. The steward is considering it.
+fill color when it is on. The steward is considering it.
 
 ### LEXTER-DRAFT-cell-field-format-O2 — Which scales and cell sizes does tile mode support?
 
@@ -528,7 +528,7 @@ it would cost bits the header does not have, or a tail type.
 
 ### LEXTER-DRAFT-cell-field-format-O4 — How do tiles reach Lexter?
 
-A coloured, DECDLD-like private sequence; files loaded locally; or only code
+A colored, DECDLD-like private sequence; files loaded locally; or only code
 that writes the grid directly.
 
 ### LEXTER-DRAFT-cell-field-format-O5 — How are surfaces tested?
@@ -560,7 +560,7 @@ one writer and broken by others.
 ### LEXTER-DRAFT-cell-field-format-O9 — Does tile mode belong in the standard record?
 
 It fits in the tail, and so needs no pipeline of its own. A separate tile
-pipeline could offer more colours or larger tiles at the cost of another
+pipeline could offer more colors or larger tiles at the cost of another
 record format.
 
 ### LEXTER-DRAFT-cell-field-format-O10 — How is a surface's geometry kept consistent with its cells?
@@ -627,10 +627,10 @@ choice of usability rather than a limit of the format.
 Three masks of four bits, three layers of six, and the tail type come to 33
 bits. One rule recovers three: **a fill slot equal to the ink slot means no
 fill**, which retires each layer's fill-on bit. Nothing is lost. A layer
-whose ink and fill slots are the same draws every pixel in one colour, a
+whose ink and fill slots are the same draws every pixel in one color, a
 solid cell, which can always be drawn with two different slots instead: a
 space glyph whose fill is that slot, or a full block whose ink is. The rule
-compares slots, not colours, so two slots that hold the same colour are
+compares slots, not colors, so two slots that hold the same color are
 unaffected.
 
 Table: Word 1 with mask targets.
@@ -665,7 +665,7 @@ A present layer whose ink and background slots happen to be equal under
 Without a pixel selector for each mask, two operations are lost: union with
 the mask's uninked pixels, and exclusion with them. The first is how a layer
 would add an upper block to its glyph. Drawing that block on another layer in
-the same colour gives the same picture, but costs a layer, and layers are
+the same color gives the same picture, but costs a layer, and layers are
 what the record is shortest of. The format is recorded as a possibility for
 that reason.
 

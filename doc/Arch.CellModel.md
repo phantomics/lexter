@@ -91,7 +91,7 @@ built from it. It refines the layout that
 [LEXTER-0017](Plan.CellModelRevision.md) left it to be
 refined. A record begins with a format word, which says how its other words
 are arranged, whether the cell is half of a double-width glyph, whether
-its text blinks, and the size of its line, and a header word, which holds the cell's colours and which
+its text blinks, and the size of its line, and a header word, which holds the cell's colors and which
 every format reads the same way. Cells of the glyph formats hold up to six
 glyph words, each carrying its glyph and its settings, in which layers and
 masks are interleaved and each mask cuts one or more of the layers before it.
@@ -114,8 +114,8 @@ Table: Terms used in this design, with their definitions.
 | Format word | Word 0: the format in byte 0, the format's structure in byte 1, flags common to every format in byte 2, and the format's parameters in byte 3 |
 | Drawing flags | Bits 16–21 of the format word, at the same place in every format: wide, right half, blink, line size, and magnified half |
 | Line size, magnified half | The DEC size of a cell's line, single, double width, or the top or bottom of double height, by which its glyphs are magnified two times; and which column of a magnified glyph the cell shows |
-| Header word | Word 1: the swatch index, the palette slot, and the background slot, read the same way in every format, and colour parameters the format defines |
-| Glyph format | A format whose cells hold glyph words: plain, void, inline colours, and tiles |
+| Header word | Word 1: the swatch index, the palette slot, and the background slot, read the same way in every format, and color parameters the format defines |
+| Glyph format | A format whose cells hold glyph words: plain, void, inline colors, and tiles |
 | Glyph word | A word holding a 24-bit glyph and a settings byte, as a layer or as a mask |
 | Glyph count, type bits | In a glyph format, the number of glyph words in use and, for glyphs 1–5, whether each is a layer or a mask |
 | Layer | A display glyph with a selector and an ink slot; the pixels it covers take the ink slot, and the rest are transparent |
@@ -124,15 +124,15 @@ Table: Terms used in this design, with their definitions.
 | Slot | One of a swatch's four palette indices |
 | Background slot | The slot that a cell's pixels take where no layer covers them |
 | Swatch | Four palette indices, stored in the swatch store and named by a 16-bit global index |
-| Palette slot | The number of one 256-colour palette in the palette store |
-| Payload | The words after a cell's glyph words that its format defines, such as inline colours |
+| Palette slot | The number of one 256-color palette in the palette store |
+| Payload | The words after a cell's glyph words that its format defines, such as inline colors |
 | Generated glyph | A glyph that Lexter draws itself into a reserved atlas position, such as a line or a cursor |
 | Replacement glyph | The generated glyph drawn where a wide glyph must fit one cell and its ink is wider than the cell |
 | "No glyph" glyph | The generated glyph drawn in each cell of a character that no font in the chain covers |
 | Line glyph | A generated glyph holding one combination of underline, strikethrough, and overline |
-| Tile | A cell-sized picture of colour values 0–15, kept in the tile texture; a tile cell draws two beneath its glyphs |
-| Transparency field, colour offset | In a tile cell, the field that makes one value of the top tile transparent, the first colour of a swatch; and for each tile the number of swatches by which its values are moved |
-| Swatch pair, colour cycle | Swatches A–B or C–D of a tile cell, eight colour positions each; a cycle rotates some of a pair's colours, or all sixteen, on a clock |
+| Tile | A cell-sized picture of color values 0–15, kept in the tile texture; a tile cell draws two beneath its glyphs |
+| Transparency field, color offset | In a tile cell, the field that makes one value of the top tile transparent, the first color of a swatch; and for each tile the number of swatches by which its values are moved |
+| Swatch pair, color cycle | Swatches A–B or C–D of a tile cell, eight color positions each; a cycle rotates some of a pair's colors, or all sixteen, on a clock |
 | Blink, blink phase | A flag that makes a cell's topmost layer disappear while the window's blink phase is off, and the phase itself, a clock shared with the cursor |
 | Overlay instance | A record with a position and flags, drawn by the overlay pass over the grid |
 | Void | A cell of the void format, which references a surface and leaves its uncovered pixels undrawn |
@@ -144,7 +144,7 @@ Table: Terms used in this design, with their definitions.
 ## Thesis / Concerns
 
 **Every word has one job.** The format word says how the cell is arranged,
-the header word what colours it draws in, and each glyph word one glyph and
+the header word what colors it draws in, and each glyph word one glyph and
 how it is drawn. A layer and its masks are a run of words, so they are moved,
 copied, or reordered as words. **Structure replaces addresses.** A mask cuts
 the layers before it, so no mask names a layer. **Every layer is alike.** A
@@ -170,14 +170,14 @@ text and styles, and made into records again only to be shown
 The design serves these concerns:
 
 - **Exactness.** Every pixel is a selection of one palette entry or inline
-  colour, so the GPU and the CPU renderer draw the same bytes
+  color, so the GPU and the CPU renderer draw the same bytes
   (LEXTER-D110, LEXTER-D111).
 - **Uniformity.** One namespace of formats, one rule for how layers and masks
   compose, layers that differ only in their settings, and settings that
   travel with their glyph, so that writers and readers handle no special
   structures.
 - **Fixed offsets.** The format, the drawing flags, and the header sit at
-  fixed places, so a reader learns a cell's shape and colours from its first
+  fixed places, so a reader learns a cell's shape and colors from its first
   eight bytes.
 - **Normalisation.** The cell checksum
   (LEXTER-D108) takes unused and reserved fields as
@@ -194,11 +194,11 @@ taken from it.
 
 | Influence | Contributes | Not taken |
 |---|---|---|
-| [LEXTER-DRAFT-cell-field-format](Survey.CellFieldFormat.md) | A 32-byte record of control words, glyphs, and a tail; inline colours, surfaces, and tile mode; keeping what only the CPU reads beside the grid | The fixed three layers and three masks, a fill for each layer, the layer count and the cursor and line bits in the header, the tail type, payloads growing backwards into absent layers, and the fill rule |
+| [LEXTER-DRAFT-cell-field-format](Survey.CellFieldFormat.md) | A 32-byte record of control words, glyphs, and a tail; inline colors, surfaces, and tile mode; keeping what only the CPU reads beside the grid | The fixed three layers and three masks, a fill for each layer, the layer count and the cursor and line bits in the header, the tail type, payloads growing backwards into absent layers, and the fill rule |
 | [LEXTER-0013](Survey.LayerMechanics.md) | Layers and masks in one dense record, and the mask code | — |
-| [LEXTER-0017](Plan.CellModelRevision.md) | Masks with an operation and a selector (LEXTER-D102), halves (LEXTER-D103), the overlay list (LEXTER-D105), one composed grid (LEXTER-D107), integer colour stores (LEXTER-D109), selection without blending (LEXTER-D110) | The fixed layout of word 1 and the mask targets that LEXTER-D102 gives, with the tail type folded into unused masks |
+| [LEXTER-0017](Plan.CellModelRevision.md) | Masks with an operation and a selector (LEXTER-D102), halves (LEXTER-D103), the overlay list (LEXTER-D105), one composed grid (LEXTER-D107), integer color stores (LEXTER-D109), selection without blending (LEXTER-D110) | The fixed layout of word 1 and the mask targets that LEXTER-D102 gives, with the tail type folded into unused masks |
 | Clipping masks and masks (*Clipping masks and masks in image editors and vector formats*) | A mask attached by position to what it cuts, as Photoshop clips a layer by the one beneath it and SVG and PDF apply a mask to the object it is given; here the mask follows what it cuts | Masks with alpha: here a mask's pixels are inked or not |
-| CSS text decoration (*CSS Text Decoration Module*) | Underlines and overlines painted beneath the text, line-through over it, which places a coloured underline beneath the text | The deprecated `blink` value, which blinks the text with its decorations; here a coloured underline beneath the text stays |
+| CSS text decoration (*CSS Text Decoration Module*) | Underlines and overlines painted beneath the text, line-through over it, which places a colored underline beneath the text | The deprecated `blink` value, which blinks the text with its decorations; here a colored underline beneath the text stays |
 | VGA and MDA text attributes | A cell as a fixed record that the display reads directly | Underline as an attribute bit, which only the display hardware can draw |
 | kitty | Underline and strikethrough drawn as generated sprites in its sprite map (*kitty decorations*) | — |
 | XLFD font properties | The position and thickness of the underline and the strikeout, which BDF and PCF fonts may carry (*X Logical Font Description Conventions*) | — |
@@ -240,9 +240,9 @@ finds the common flags at the bottom of byte 2. Which fields may take a
 common flag is governed by LEXTER-D115. Word 1 is the header word
 (LEXTER-D87): its swatch index, palette slot, and background slot are read
 the same way in every record, and no format may redefine them; its last six
-bits are colour parameters that the format defines.
+bits are color parameters that the format defines.
 The first eight bytes therefore say what a cell is, its shape, and what
-colours it draws in, and a kernel reads or changes them with one 64-bit
+colors it draws in, and a kernel reads or changes them with one 64-bit
 operation, or one flag with a byte store.
 
 **Alternatives:**
@@ -251,16 +251,16 @@ operation, or one flag with a byte store.
   else, and a dump shows the format in its first byte. Neither order costs
   the GPU or SIMD anything, since a record is fetched whole.
 - The wide bits in the header word. Not chosen by the steward: they describe
-  the cell's shape, like its format, and the header word is left to colours.
+  the cell's shape, like its format, and the header word is left to colors.
 - A subtype value in byte 1 for blinking cells. Not chosen: blink is
   independent of the format, so each subtype would need a blinking variant,
   where a flag at a fixed place serves every format.
 - The wide bits placed by each format. Rejected: the wide-pair helpers would
   first have to ask which format a cell has.
 - Formats that may redefine the header word's swatch, palette slot, or
-  background slot. Rejected: they are read by the row copies, colour
+  background slot. Rejected: they are read by the row copies, color
   animation, the cell checksum, and both renderers, which should not first
-  ask what format a cell has. Only the colour parameters, which the renderers
+  ask what format a cell has. Only the color parameters, which the renderers
   alone read, belong to the format.
 
 ### LEXTER-D82 — One namespace of formats names every cell
@@ -280,7 +280,7 @@ Table: Formats.
 |---|---|---|---|
 | 0 | Plain | Words 2–7, up to six | Nothing |
 | 1 | Void | Words 2–4, up to three | A reference to a surface in words 5–7; uncovered pixels are not drawn |
-| 2 | Inline colours | Words 2–4, up to three | The colours of slots 0–3, three bytes each, in bytes 20–31 |
+| 2 | Inline colors | Words 2–4, up to three | The colors of slots 0–3, three bytes each, in bytes 20–31 |
 | 3 | Effect | — | Reserved for the effects of LEXTER-O11 |
 | 4 | Tiles | Words 2–4, up to three | Two tiles and four swatches, beneath the glyphs (LEXTER-D91) |
 | 5–255 | Reserved | — | — |
@@ -292,7 +292,7 @@ format, so a renderer cannot read an unknown format's glyphs;
 this ends the cell-field-format survey's fallback, in which a renderer that
 met an unknown tail type still drew the cell's layers. Renderers and writers
 ship together, so an unknown format means a fault, not an older renderer. In
-a cell with inline colours, each slot's colour is read from the payload, and
+a cell with inline colors, each slot's color is read from the payload, and
 neither the swatch store nor the palette is consulted. The void's reference
 and the effect's contents are LEXTER-O53.
 
@@ -329,7 +329,7 @@ Table: Bits of the format word in a glyph format.
 
 | Bits | Width | Field | Values |
 |---|---|---|---|
-| 0–7 | 8 | Format | 0 plain, 1 void, 2 inline colours, 4 tiles |
+| 0–7 | 8 | Format | 0 plain, 1 void, 2 inline colors, 4 tiles |
 | 8–10 | 3 | Glyph count | 0–6 in the plain format, 0–3 in the others |
 | 11–15 | 5 | Type bits | For glyphs 1–5: 0 layer, 1 mask; bits past the format's glyph words are zero |
 | 16 | 1 | Wide | 1 = the cell holds half of a double-width glyph |
@@ -343,7 +343,7 @@ Table: Bits of the format word in a glyph format.
 A record of zeros is a plain cell with no glyphs and a background slot of 0:
 every pixel takes slot 0 of global swatch 0 in palette slot 0
 (LEXTER-D90). Global swatch 0 and palette slot 0 must
-always hold valid default colours; swatch 0 is owned by the display's table,
+always hold valid default colors; swatch 0 is owned by the display's table,
 which takes the store's first range (LEXTER-O59,
 LEXTER-D123).
 
@@ -478,7 +478,7 @@ control flow (*OpenGL Shading Language 3.30 specification*).
 
 **Context:** The cell-field-format survey gives each layer a fill slot and a
 fill-on bit, later replaced by a rule, so that a layer's uncovered pixels can
-take a colour. A filled layer above the first paints every pixel of the cell,
+take a color. A filled layer above the first paints every pixel of the cell,
 its ink where it covers and its fill elsewhere, so every layer beneath it is
 hidden and serves no purpose. A fill is meaningful only as the cell's
 background.
@@ -510,13 +510,13 @@ only by being drawn first.
   a swatch with its slots exchanged, which is the interning the critique
   found to grow without bound (LEXTER-O24).
 
-### LEXTER-D87 — The header word holds the swatch, an eight-bit palette slot, the background slot, and the format's colour parameters
+### LEXTER-D87 — The header word holds the swatch, an eight-bit palette slot, the background slot, and the format's color parameters
 
 **Status:** Accepted
 
 **Context:** The cell-field-format survey's header holds the swatch index, a
 two-bit palette slot, the wide bits, two cursor bits, the layer count, three
-line bits, and a two-bit line colour slot. The cursor is drawn by the overlay
+line bits, and a two-bit line color slot. The cursor is drawn by the overlay
 list (LEXTER-D105), the wide bits move to the
 format word (LEXTER-D81), the glyph count replaces the layer
 count (LEXTER-D83), lines become glyphs
@@ -532,12 +532,12 @@ Table: Bits of word 1, the header word.
 | 0–15 | 16 | Swatch index | A global index into the swatch store |
 | 16–23 | 8 | Palette slot | 0–255 |
 | 24–25 | 2 | Background slot | The slot of pixels that no layer covers |
-| 26–31 | 6 | Colour parameters | Defined by the format, as tiles define their colour cycles (LEXTER-D95); zero where the format defines none |
+| 26–31 | 6 | Color parameters | Defined by the format, as tiles define their color cycles (LEXTER-D95); zero where the format defines none |
 
-Bits 0–25 mean the same in every format. Bits 26–31 hold colour behaviour that
+Bits 0–25 mean the same in every format. Bits 26–31 hold color behaviour that
 a format defines, as byte 3 of the format word holds its other parameters;
-only the renderers read them. The header word holds all of the cell's colours,
-so a kernel that recolours cells touches one word. The palette slot is a whole
+only the renderers read them. The header word holds all of the cell's colors,
+so a kernel that recolors cells touches one word. The palette slot is a whole
 byte, so a writer sets it with one byte store, and every format, tiles
 included, reaches every palette the same way.
 
@@ -547,22 +547,22 @@ included, reaches every palette the same way.
   uniform byte serves all; that glyph cells can name more palettes than
   terminals need costs nothing.
 - The background slot in the format word, beside the wide bits. Not chosen
-  by the steward: it is a colour, and the colours are kept together.
+  by the steward: it is a color, and the colors are kept together.
 - Bits 26–31 kept for parameters common to every format. Not chosen by the
-  steward: it is too restrictive, since colour behaviour that one format
-  has, such as cycling a tile's colours, belongs with the colours.
+  steward: it is too restrictive, since color behaviour that one format
+  has, such as cycling a tile's colors, belongs with the colors.
 - Keep the cursor bits for the block style. Rejected: the block cursor is a
   transformed copy of the cell beneath it (LEXTER-D93).
 - Keep the line bits, drawn by the shader as rules. Rejected for the reasons
   LEXTER-D88 gives.
 
-### LEXTER-D88 — Lines are glyphs: a mask on the text in the text's colour, or a layer beneath the text in their own
+### LEXTER-D88 — Lines are glyphs: a mask on the text in the text's color, or a layer beneath the text in their own
 
 **Status:** Accepted
 
 **Context:** Underline, strikethrough, and overline belong to the text, not to
 a moment, so they belong in the grid. As header bits they cost five bits with
-their colour slot, need both renderers to draw rules from the font's
+their color slot, need both renderers to draw rules from the font's
 metrics, and leave no room for the further underline styles terminals now
 support. Heavy use of layers is expected to be rare in text cells. CSS paints
 underlines and overlines beneath the text they decorate and line-through
@@ -573,30 +573,30 @@ documents define the attributes but not the order they are painted in.
 holding the cell's combination of lines. In a cell that the terminal writes,
 the text is the topmost layer, and lines take one of two places:
 
-- **In the text's colour, as the cell's last mask.** Lines that take the
-  colour of the text are a mask placed after the text's other masks, with a
+- **In the text's color, as the cell's last mask.** Lines that take the
+  color of the text are a mask placed after the text's other masks, with a
   reach of one layer, so that it cuts the text. When the text's selector is
   0, the operation is union with the mask's inked pixels; when it is 1, the
   operation is intersection with the mask's uninked pixels, so that the line
-  shows in the colour the glyph's strokes show in. The line merges with the
+  shows in the color the glyph's strokes show in. The line merges with the
   glyph's pixels, so whether it lies over or under the text makes no
   difference. The line costs a mask and no layer.
-- **In a colour of its own, as the layer beneath the text.** An underline
-  given a colour by SGR 58 is a layer directly beneath the text's layer,
+- **In a color of its own, as the layer beneath the text.** An underline
+  given a color by SGR 58 is a layer directly beneath the text's layer,
   with the line glyph for underline alone and its ink slot holding the
-  colour, so that the text's descenders cross over it, as CSS paints an
-  underline. Strikethrough and overline stay in the text's colour, as the
-  cell's last mask, so a cell may use both places. Adding a coloured
+  color, so that the text's descenders cross over it, as CSS paints an
+  underline. Strikethrough and overline stay in the text's color, as the
+  cell's last mask, so a cell may use both places. Adding a colored
   underline inserts a layer word before the text's layer, moving the text
   and its masks along by one word and inserting a type bit.
-- **Reading back.** The lines in the text's colour are the last glyph word,
-  when it is a mask holding a line glyph. The coloured underline is the layer
+- **Reading back.** The lines in the text's color are the last glyph word,
+  when it is a mask holding a line glyph. The colored underline is the layer
   directly beneath the topmost, when it holds a line glyph of a style the
   terminal writes; it is found from the type bits, so no words are scanned.
   DECCARA, DECRARA, attribute reports, and copying with formatting read
   lines this way.
 - **Other arrangements** are drawn as any layer or mask is. A spelling
-  checker's red wavy underline beneath the text has the shape of a coloured
+  checker's red wavy underline beneath the text has the shape of a colored
   underline, so it is drawn in a line style the terminal does not write
   (LEXTER-O48), and reading back passes it over.
 - **Ephemeral lines** are not lines in this sense. A hyperlink underlined
@@ -604,11 +604,11 @@ the text is the topmost layer, and lines take one of two places:
 
 Only the single underline style is defined at first. A cell whose glyph
 words are all in use has no room for a line (LEXTER-O47). A blinking cell's
-text blinks with the lines in its colour, and its coloured underline, which
+text blinks with the lines in its color, and its colored underline, which
 lies beneath, stays (LEXTER-D94).
 
 **Alternatives:**
-- A coloured underline as the last layer, over the text. Rejected: it was
+- A colored underline as the last layer, over the text. Rejected: it was
   first chosen by default, and CSS paints underlines beneath the text. It
   would also leave the text beneath another layer, so that blink and the
   block cursor could not find it as the topmost layer.
@@ -616,7 +616,7 @@ lies beneath, stays (LEXTER-D94).
   Rejected: they spend five header bits, need drawing code in both renderers,
   and have no room for styles.
 - Every line as a layer. Not chosen: the common case, an underline in the
-  text's colour, would spend a layer where a mask serves.
+  text's color, would spend a layer where a mask serves.
 
 ### LEXTER-D89 — Generated glyphs have reserved atlas positions and names beyond Unicode
 
@@ -703,16 +703,16 @@ under Drawing a Pixel, and both renderers follow it.
   then have no background of its own, and the grid's output would depend on
   what was drawn before it.
 
-### LEXTER-D91 — Tiles are a glyph format, with two cell-sized tiles of sixteen colours drawn with the glyphs
+### LEXTER-D91 — Tiles are a glyph format, with two cell-sized tiles of sixteen colors drawn with the glyphs
 
 **Status:** Accepted
 
 **Context:** The cell-field-format survey sketches tile mode: glyphs whose
-pixels are colour indices 0–15, read through four swatches, for tile-based
+pixels are color indices 0–15, read through four swatches, for tile-based
 games, boards, and cards. Indexed glyphs cannot share the font's atlas,
 since a one-bit glyph read as indices, or an indexed glyph read as ink,
 draws wrongly. A tile drawn over another needs a value that lets the one
-beneath show, and two tiles in one cell may want different colours from the
+beneath show, and two tiles in one cell may want different colors from the
 same four swatches. Games want text written over their tiles, and sometimes a
 piece passing in front of a label. Tile systems mirror their tiles, so that
 one tile serves several orientations.
@@ -724,12 +724,12 @@ Table: The record of a tile cell.
 
 | Word | Contents |
 |---|---|
-| 0 | Format 4; bits 8–10 the glyph count, 0–3; bits 11–12 the type bits of glyphs 1–2; bits 16–21 the drawing flags, for the glyphs; bit 23 the top tile above the glyphs; bits 24–25 the top tile's transparency field; bits 28–29 the bottom tile's colour offset; bits 30–31 the top tile's colour offset; the rest reserved |
-| 1 | The header word: the swatch for the glyph layers, the palette slot, and the background slot; bits 26–30 the colour cycles of swatches A–B and C–D (LEXTER-D95) |
+| 0 | Format 4; bits 8–10 the glyph count, 0–3; bits 11–12 the type bits of glyphs 1–2; bits 16–21 the drawing flags, for the glyphs; bit 23 the top tile above the glyphs; bits 24–25 the top tile's transparency field; bits 28–29 the bottom tile's color offset; bits 30–31 the top tile's color offset; the rest reserved |
+| 1 | The header word: the swatch for the glyph layers, the palette slot, and the background slot; bits 26–30 the color cycles of swatches A–B and C–D (LEXTER-D95) |
 | 2–4 | Glyph words, as in any glyph format |
 | 5 | The bottom tile (bits 0–15) and the top tile (bits 16–31) |
-| 6 | Swatch A, colours 0–3 (bits 0–15); swatch B, colours 4–7 (bits 16–31) |
-| 7 | Swatch C, colours 8–11; swatch D, colours 12–15 |
+| 6 | Swatch A, colors 0–3 (bits 0–15); swatch B, colors 4–7 (bits 16–31) |
+| 7 | Swatch C, colors 8–11; swatch D, colors 12–15 |
 
 Table: Each 16-bit tile field in word 5.
 
@@ -749,12 +749,12 @@ Table: Each 16-bit tile field in word 5.
   turn: a renderer reads column *w* − 1 − *x*, or row *h* − 1 − *y*. Quarter
   turns are not offered, since cells are seldom square. A picture several
   cells wide is mirrored by writing its tiles in reverse order, each flipped.
-- **Sixteen colours and offsets.** A tile's pixel holds a value *v*, 0–15,
-  which the tile's colour offset, a number of whole swatches, moves to the
-  colour position *c* = (*v* + 4 × offset) mod 16; *c* selects slot *c* mod 4
+- **Sixteen colors and offsets.** A tile's pixel holds a value *v*, 0–15,
+  which the tile's color offset, a number of whole swatches, moves to the
+  color position *c* = (*v* + 4 × offset) mod 16; *c* selects slot *c* mod 4
   of swatch *c* div 4 among A–D, in the header's palette slot.
 - **Only the top tile is transparent.** The top tile's value 4 × *t*, where
-  *t* is its 2-bit transparency field, is transparent: the first colour of
+  *t* is its 2-bit transparency field, is transparent: the first color of
   swatch A, B, C, or D, before the offset moves it. The bottom tile is
   opaque; a picture that should show the cell's background beneath it uses
   the top tile alone, with tile 0 beneath. The transparent value is tested
@@ -766,13 +766,13 @@ Table: Each 16-bit tile field in word 5.
   23 is the top of byte 2, which a format may claim (LEXTER-D81). A pixel
   that none of them covers takes the background slot, as in every cell
   (LEXTER-D90).
-- **Colour cycling.** Each tile may cycle its colours on a clock of its own,
-  by fields in the header word's colour parameters
+- **Color cycling.** Each tile may cycle its colors on a clock of its own,
+  by fields in the header word's color parameters
   (LEXTER-D95).
-- **A common arrangement.** Tiles made to lie on top use colours 0–7 in
+- **A common arrangement.** Tiles made to lie on top use colors 0–7 in
   swatches A and B, with an offset of 0 and a transparency field of 2, so
-  that value 8 is transparent and all eight colours can cycle; tiles made to
-  lie beneath use colours 0–7 with an offset of 2, in swatches C and D, and
+  that value 8 is transparent and all eight colors can cycle; tiles made to
+  lie beneath use colors 0–7 with an offset of 2, in swatches C and D, and
   keep all eight. The arcade convention, value 0 transparent, is a field of
   0.
 - **Masks cut glyph layers only.** A mask's reach is clamped to the glyph
@@ -790,7 +790,7 @@ Table: Each 16-bit tile field in word 5.
 **Alternatives:**
 - Tiles as a format without glyph words, with unified and split modes, as an
   earlier draft of this document had them. Rejected: the modes divided
-  sixteen colours in fixed ways that offsets and a transparent value make
+  sixteen colors in fixed ways that offsets and a transparent value make
   free, and they left no room for writing over the tiles.
 - Tiles twice a cell wide, addressed with the wide bits. Rejected: a picture
   larger than two cells would need a position within it, and the wide bits
@@ -800,11 +800,11 @@ Table: Each 16-bit tile field in word 5.
   and fourteen bits still address what the guaranteed texture holds.
 - A 4-bit transparency index, applying to both tiles. Not chosen by the
   steward: only a tile that lies over another needs transparent pixels, and
-  a transparent value at the first colour of a swatch, in two bits, serves
+  a transparent value at the first color of a swatch, in two bits, serves
   every arrangement this design expects.
-- A transparent bit for each tile's offset, making the first colour of
+- A transparent bit for each tile's offset, making the first color of
   either offset transparent. Not chosen: in the common arrangement it makes
-  the bottom tile lose its first colour, and a tile's transparency would
+  the bottom tile lose its first color, and a tile's transparency would
   depend on the other tile's offset.
 - The header word's background slot taken for tile parameters. Rejected: a
   tile cell without a bottom tile shows its background, and the block
@@ -814,11 +814,11 @@ Table: Each 16-bit tile field in word 5.
   chosen: byte 3 holds them exactly, and byte 2 is left to the drawing flags
   common to every format (LEXTER-D81).
 - The transparency field and offsets in the header word. Not chosen by the
-  steward: they say how a tile's values are read, not which colours a cell
+  steward: they say how a tile's values are read, not which colors a cell
   draws in, and the header word, common to every format, has only six bits
   spare.
 - Offsets in slots, four bits each. Not chosen by the steward: offsets in
-  whole swatches keep each tile's colours in whole swatches, and two bits
+  whole swatches keep each tile's colors in whole swatches, and two bits
   each suffice to begin with.
 - Indexed glyphs in the font's atlas. Rejected: the atlas would hold two
   readings of a glyph, told apart only by the cell, and its packing would
@@ -849,7 +849,7 @@ terminal applies palette changes to its primary and alternate screens alike
   texels, the size OpenGL 3.3 guarantees. A cell that names a slot beyond the
   store draws in palette slot 0.
 - **Slot 0** holds the default palette and is never allocated, so that a
-  record of zeros draws in valid colours (LEXTER-D83).
+  record of zeros draws in valid colors (LEXTER-D83).
 - **Allocation.** One allocator hands out slots 1 upwards, to the end of the
   store, to terminals and to tile sets alike. A terminal is given one when it
   is created and gives it back when it goes away, alongside its swatch range
@@ -880,7 +880,7 @@ What happens when the slots run out is LEXTER-O50.
 **Status:** Accepted
 
 **Context:** LEXTER-D105 gives each overlay instance
-a glyph, up to two masks, a colour, and a position, and
+a glyph, up to two masks, a color, and a position, and
 LEXTER-O60 asks how the block cursor learns the cell
 beneath it. A block cursor that reproduces the cell exactly must draw its
 layers, its masks, and its half of a wide glyph, and its background as well
@@ -907,7 +907,7 @@ Table: The overlay instance, by word.
   word's background slot and the topmost layer's ink slot. The text is the
   topmost layer in the cells the terminal writes, and in the arrangements
   that lay a line beneath it (LEXTER-D88), so the exchange inverts the text
-  and its background, and other layers keep their colours: a red SGR 58
+  and its background, and other layers keep their colors: a red SGR 58
   underline stays red under the cursor. A cell with no layers takes slot 1
   as its background in the copy if its own was slot 0, and slot 0 otherwise.
   The copy keeps the cell's blink flag, so text under the cursor blinks with
@@ -919,7 +919,7 @@ Table: The overlay instance, by word.
   (LEXTER-D114).
 - **The other styles** are instances that do not draw their background, of
   plain cells whose one glyph is a cursor glyph (LEXTER-D89)
-  in the cursor's colour.
+  in the cursor's color.
 
 The cursor needs no mode of its own in the shader: inversion is a change to
 the copied record. The steward chose the full copy, which answers
@@ -956,7 +956,7 @@ in every format (LEXTER-D81).
   drawn without its topmost layer: the layers beneath, and the background,
   stay present. The text is the topmost layer in the cells the terminal
   writes (LEXTER-D88), so the text blinks, with the lines drawn in its
-  colour; a coloured underline, beneath the text, stays. In a tile cell, the
+  color; a colored underline, beneath the text, stays. In a tile cell, the
   topmost glyph layer blinks and the tiles stay.
 - **The phase.** The phase is a value the renderer gives both renderers, as
   overlays are given the time: a uniform for the shader and a parameter for
@@ -983,57 +983,57 @@ in every format (LEXTER-D81).
   independent of the format (LEXTER-D81).
 - Blink hiding every layer. Not chosen: the steward keeps the layers beneath
   the text present, as backgrounds. Text that should blink together with a
-  coloured underline is a rare case, which a function that rewrites those
+  colored underline is a rare case, which a function that rewrites those
   cells can serve.
 - Blink as an overlay. Rejected: overlays are for what moves or lasts a
   moment, and blink lasts as long as the text.
 
-### LEXTER-D95 — A tile cell's colours cycle by swatch pair, on clocks of their own, set by the header word's colour parameters
+### LEXTER-D95 — A tile cell's colors cycle by swatch pair, on clocks of their own, set by the header word's color parameters
 
 **Status:** Accepted
 
-**Context:** Colour cycling animates water, fire, and conveyors by rotating
-colours rather than redrawing pixels, as Deluxe Paint and arcade boards did.
+**Context:** Color cycling animates water, fire, and conveyors by rotating
+colors rather than redrawing pixels, as Deluxe Paint and arcade boards did.
 Rewriting cells or swatches at each step would make a kernel pass over the
 model, and uploads, many times a second; the blink phase shows that a clock
 given to the renderers needs neither (LEXTER-D94). Cycling
 runs faster than blink, at several steps a second. Most animations cycle two
-or four colours and leave the rest of a tile still, and one tile may want
+or four colors and leave the rest of a tile still, and one tile may want
 two gradients cycling at different rates.
 
-**Decision:** Cycling acts on a tile cell's colour positions, the sixteen
-colours of swatches A–D, in two pairs: A–B, positions 0–7, and C–D,
-positions 8–15. In a tile cell, the header word's colour parameters hold
+**Decision:** Cycling acts on a tile cell's color positions, the sixteen
+colors of swatches A–D, in two pairs: A–B, positions 0–7, and C–D,
+positions 8–15. In a tile cell, the header word's color parameters hold
 three fields: *a*, the A–B cycle (bits 26–27); *b*, the C–D cycle (bits
 28–29); and *g*, the grouping bit (bit 30). Bit 31 is reserved. A cycle
-field of *f* gives *N* = 2^*f* colours.
+field of *f* gives *N* = 2^*f* colors.
 
-Table: Colour cycles in a tile cell.
+Table: Color cycles in a tile cell.
 
 | *a*, *b* | *g* = 0 | *g* = 1 |
 |---|---|---|
-| Both 0 | No cycling | One cycle of all 16 colours, on the first clock |
-| A field of 1 (*N* = 2) | The pair's first 2 colours cycle; the other 6 stay | The pair cycles as four groups of 2 |
-| A field of 2 (*N* = 4) | The pair's first 4 colours cycle; the other 4 stay | The pair cycles as two groups of 4, one in each swatch |
-| A field of 3 (*N* = 8), beside a field of 1 or 2 | The pair's 8 colours cycle as one group | The same |
-| Both 3 | Each pair's 8 colours cycle as one group | One cycle of all 16 colours in reverse, on the first clock |
-| One 3, the other 0 | That pair's 8 colours cycle; the other pair stays | Reserved |
+| Both 0 | No cycling | One cycle of all 16 colors, on the first clock |
+| A field of 1 (*N* = 2) | The pair's first 2 colors cycle; the other 6 stay | The pair cycles as four groups of 2 |
+| A field of 2 (*N* = 4) | The pair's first 4 colors cycle; the other 4 stay | The pair cycles as two groups of 4, one in each swatch |
+| A field of 3 (*N* = 8), beside a field of 1 or 2 | The pair's 8 colors cycle as one group | The same |
+| Both 3 | Each pair's 8 colors cycle as one group | One cycle of all 16 colors in reverse, on the first clock |
+| One 3, the other 0 | That pair's 8 colors cycle; the other pair stays | Reserved |
 | A field of 0, beside a field of 1 or 2 | The pair stays | The pair stays |
 
 Grouping changes nothing where each field is 0 or 3, since a pair of eight
-colours is a single group, so those codes would repeat others. Two of them
-carry the sixteen-colour cycles: both fields 0 with grouping on, forward,
+colors is a single group, so those codes would repeat others. Two of them
+carry the sixteen-color cycles: both fields 0 with grouping on, forward,
 and both fields 3 with grouping on, in reverse. The two codes with one field
 at 3, the other at 0, and grouping on are reserved; a renderer draws them as
 it would with grouping off.
 
 - **The order of steps.** A tile's pixel value is tested for transparency
-  first, then moved by the tile's offset to a colour position; a position in
+  first, then moved by the tile's offset to a color position; a position in
   a cycling group then moves forward by the step within its group. A
-  transparent pixel never cycles, and the colours a tile reaches through
+  transparent pixel never cycles, and the colors a tile reaches through
   its offset decide which cycle it takes part in.
 - **Two clocks.** A–B cycles on the first clock and C–D on the second; the
-  sixteen-colour cycle runs on the first. Each is a counter that the renderer
+  sixteen-color cycle runs on the first. Each is a counter that the renderer
   advances at a rate the configuration sets, and gives both renderers, as it
   gives the blink phase; a group's step is the counter, so groups of two,
   four, eight, and sixteen stay in step with one another. The test rig fixes
@@ -1043,28 +1043,28 @@ it would with grouping off.
   its own clock; a single tile reaching both pairs cycles two gradients at
   once.
 - **Forward, but for the full cycle.** Cycles run forward, except the
-  reversed sixteen-colour cycle. Any other cycle that should run backwards
-  is drawn by reversing its colours in the swatches, which is done once, not
-  at every step: a cycle of two or four colours needs one more swatch, and a
-  cycle of eight two more. Reversing all sixteen colours that way would need
+  reversed sixteen-color cycle. Any other cycle that should run backwards
+  is drawn by reversing its colors in the swatches, which is done once, not
+  at every step: a cycle of two or four colors needs one more swatch, and a
+  cycle of eight two more. Reversing all sixteen colors that way would need
   a second set of four swatches, a duplicate of the tile's whole palette,
   which is why that one reversal has a code of its own.
-- **Nothing is rewritten.** The record does not change as its colours cycle,
+- **Nothing is rewritten.** The record does not change as its colors cycle,
   and partial redraw finds the rows to redraw at each step from the records,
   as it does for blink.
 - **Glyph formats** do not cycle yet: their cells have only four slots, so
   their cycles need a form of their own (LEXTER-O54).
 
 **Alternatives:**
-- A cycle for each tile layer, over the tile's own first colours. Not chosen
-  by the steward: cycling belongs to colours, not to tiles, and by pair one
+- A cycle for each tile layer, over the tile's own first colors. Not chosen
+  by the steward: cycling belongs to colors, not to tiles, and by pair one
   tile can carry two gradients on two clocks.
 - Groups of *N* throughout each pair, always. Not chosen by the steward:
-  cycling a few colours and leaving the rest still is the commoner need, and
+  cycling a few colors and leaving the rest still is the commoner need, and
   the grouping bit gives groups where they are wanted.
-- A sixteen-colour cycle allowed only when one tile index is 0. Rejected: a
+- A sixteen-color cycle allowed only when one tile index is 0. Rejected: a
   field whose meaning depends on the cell's content needs the tiles read
-  before the bits can be, and two tiles can share one cycle of colour
+  before the bits can be, and two tiles can share one cycle of color
   positions without conflict.
 - A kernel that rotates swatch contents or cell values at each step.
   Rejected: it passes over the model and uploads many times a second, where a
@@ -1075,12 +1075,12 @@ it would with grouping off.
 - One clock, shared with blink. Rejected: cycling runs several times faster
   than blink, and the steward wants the pairs' cycles separable.
 - The cycle fields in byte 2 of the format word. Not chosen by the steward:
-  cycling is colour behaviour, which belongs in the header word
+  cycling is color behaviour, which belongs in the header word
   (LEXTER-D87).
 - A direction bit. Not chosen by the steward: reversing is rare, and a swatch
-  change serves it, except for all sixteen colours, which a code that
+  change serves it, except for all sixteen colors, which a code that
   grouping left redundant now carries without spending a bit.
-- Reversed eight-colour cycles in the two codes with one field at 3 and
+- Reversed eight-color cycles in the two codes with one field at 3 and
   grouping on. Not chosen for now by the steward: each could reverse one
   pair only while the other pair stays still, so the codes are reserved.
 
@@ -1096,7 +1096,7 @@ edition's grid keeps a dirty bit for each row that nothing reads
 GPU's uploads, the CPU renderer (LEXTER-D111), and
 partial redraw. Some pixels change with a clock while no record does: a
 blinking cell at each change of the blink phase
-(LEXTER-D94), and a tile cell whose colours cycle
+(LEXTER-D94), and a tile cell whose colors cycle
 (LEXTER-D95). The plan's partial redraw keeps a mask of
 clocks for each row, which the renderer derives from the records as it
 uploads them. Other facts about rows, such as soft wraps, prompt marks, and
@@ -1232,12 +1232,12 @@ the magnified half, in every format (LEXTER-D81).
 
 **Context:** After the line size (LEXTER-D114), the common
 flags of byte 2 have bits 22 and 23 left, and tiles claim bit 23
-(LEXTER-D91). The plain format's byte 1 is full. The header word's colour
-parameters are wanted by colour cycling in glyph cells
+(LEXTER-D91). The plain format's byte 1 is full. The header word's color
+parameters are wanted by color cycling in glyph cells
 (LEXTER-O54), by the background slot of eight-slot
 cells (LEXTER-O77), and perhaps by a bit that opts a cell
 into swatch reindexing (the plan's Swatch Ranges). Byte 3 is free in the
-plain, void, and inline-colour formats; a layer's settings byte has five
+plain, void, and inline-color formats; a layer's settings byte has five
 reserved bits and a mask's two (LEXTER-O49). The 24-bit atlas position needs
 about 21 bits in practice: a 16,384-by-16,384 texture holds about two million
 cells of 8 by 16.
@@ -1250,7 +1250,7 @@ Table: Where a new field belongs, by what it applies to.
 |---|---|
 | One glyph | Its settings byte (LEXTER-D84) |
 | One format | Byte 3 of the format word, then bits claimed from bit 23 downwards (LEXTER-D81) |
-| The colours of the cell | The header word's colour parameters, which each format defines (LEXTER-D87) |
+| The colors of the cell | The header word's color parameters, which each format defines (LEXTER-D87) |
 | Every format, and needed by a renderer or the wide-pair helpers before they know the format | Byte 2 of the format word, from bit 22 upwards |
 | Read only on the CPU, such as the text, hyperlink ids, or protected cells | Beside the cell model, never in the record |
 | What moves or lasts a moment, such as cursors, selection highlighting, or a link lit by the pointer | The overlay list (LEXTER-D93) |
@@ -1273,7 +1273,7 @@ Table: Where a new field belongs, by what it applies to.
 
 **Context:** The first edition records SGR 1 as an attribute
 (`src/model.lisp:+attr-bold+@2d4d743`) and offers bold-as-bright, which turns
-foreground colours 0–7 into 8–15 (`src/vt-handler.lisp:vt-handler@2d4d743`);
+foreground colors 0–7 into 8–15 (`src/vt-handler.lisp:vt-handler@2d4d743`);
 it draws no bold shapes. Bitmap fonts often come with bold companions, such
 as Terminus and the X fonts whose names hold `bold`. Bold can also be faked
 by widening each glyph's ink by a pixel, which needs a renderer to read the
@@ -1287,7 +1287,7 @@ font; a companion whose glyphs differ in width from the width a character is
 written at is fitted to it as the regular font's glyphs are
 (LEXTER-D117). Where no bold font covers the
 codepoint, the regular glyph is drawn. Bold-as-bright stays a choice of the
-terminal's colours. A cell's boldness, for attribute reports and copying with
+terminal's colors. A cell's boldness, for attribute reports and copying with
 formatting, is read from the style id that the text grid keeps for the cell,
 not from the record (LEXTER-D118,
 LEXTER-D119). Bold costs no bits of the record
@@ -1297,7 +1297,7 @@ LEXTER-D119). Bold costs no bits of the record
 - Bold faked by widening the ink, with a bit in a layer's settings. Not
   chosen: it spends a settings bit, makes both renderers read neighbouring
   pixels, and draws shapes that the font's designer did not.
-- Bold as colour alone. Not chosen as the meaning of bold: it stays an
+- Bold as color alone. Not chosen as the meaning of bold: it stays an
   option, as bold-as-bright.
 
 ### LEXTER-D221 — The outlined block has halves at positions 7 and 8, for a double-width character
@@ -1343,12 +1343,12 @@ a line glyph. The steward chose it in Phase 4
 
 Table: The record, by word, for each glyph format.
 
-| Word | Plain | Void, inline colours | Tiles |
+| Word | Plain | Void, inline colors | Tiles |
 |---|---|---|---|
-| 0 | Format word: format, glyph count, type bits, drawing flags | The same | The same, with the transparency field and colour offsets in byte 3 |
+| 0 | Format word: format, glyph count, type bits, drawing flags | The same | The same, with the transparency field and color offsets in byte 3 |
 | 1 | Header word: swatch, palette slot, background slot | The same | The same |
 | 2–4 | Glyph words: each layer followed by its masks | Glyph words | Glyph words |
-| 5–7 | More glyph words | The payload: a surface reference, or four colours | Two tiles; swatches A–D |
+| 5–7 | More glyph words | The payload: a surface reference, or four colors | Two tiles; swatches A–D |
 
 Records are stored row by row in the grid's array, which is the upload
 buffer. On the GPU a record is two `uvec4` attributes of an instance, passed
@@ -1375,14 +1375,14 @@ the records they handle.
 ## Drawing a Pixel
 
 Both renderers follow this procedure for each pixel of a cell. Every test is
-on integers, and the result is one colour, or no pixel.
+on integers, and the result is one color, or no pixel.
 
 ```
 // word(n) is word n of the record; for glyph i, w(i) is word(2 + i),
 // glyph(i) is w(i) & 0xFFFFFF, and its settings are w(i) >> 24
 f  = word(0) & 0xFF
 bg = (word(1) >> 24) & 3                         // the background slot
-if f not in (PLAIN, VOID, INLINE, TILES): slot = bg; go to colour
+if f not in (PLAIN, VOID, INLINE, TILES): slot = bg; go to color
 n     = min((word(0) >> 8) & 7, (f == PLAIN) ? 6 : 3)
 types = (word(0) >> 11) & 0x1F                   // bit i-1: glyph i is a mask
 cov = 0; k = 0                                   // coverage bits; layers so far
@@ -1403,11 +1403,11 @@ if f == TILES:
     bottom = tile_index(word(5) & 0xFFFF, (word(0) >> 28) & 3,
                         NONE)                        // the bottom is opaque
     if (word(0) >> 23) & 1 and top is not none:  // the top tile over glyphs
-        colour = palette[palette_slot * 256 + top]; done
+        color = palette[palette_slot * 256 + top]; done
     if cov == 0:                                 // no glyph covers
         index = (top is not none) ? top : bottom
         if index is not none:
-            colour = palette[palette_slot * 256 + index]; done
+            color = palette[palette_slot * 256 + index]; done
 slot = (f == VOID or not draws_background) ? NOTHING : bg
 l = 0
 for i in 0 .. n-1:                               // the topmost layer wins
@@ -1415,8 +1415,8 @@ for i in 0 .. n-1:                               // the topmost layer wins
         if (cov >> l) & 1: slot = ink(i)
         l += 1
 if slot == NOTHING: discard
-colour:
-colour = (f == INLINE) ? payload_colour(slot)
+color:
+color = (f == INLINE) ? payload_color(slot)
        : palette[palette_slot * 256 + swatch[swatch_index][slot]]
 
 tile_index(field, offset, clear):               // a palette index, or none
@@ -1426,7 +1426,7 @@ tile_index(field, offset, clear):               // a palette index, or none
     ty = (field >> 15) & 1 ? h - 1 - y : y       // vertical flip
     v = tile_pixel(t, tx, ty)                    // 0-15
     if v == clear: return none                   // transparent
-    c  = cycle((v + 4 * offset) mod 16)          // the colour position
+    c  = cycle((v + 4 * offset) mod 16)          // the color position
     s  = c div 4                                 // swatch A, B, C, or D
     sw = (word(6 + s div 2) >> (16 * (s mod 2))) & 0xFFFF
     return swatch[sw][c mod 4]
@@ -1471,7 +1471,7 @@ gives. If the cell blinks and the blink phase is off, the topmost layer's bit
 is then cleared, so that the layers beneath, or the background, show. In a
 tile cell, each tile's value is read at the pixel, mirrored as its flips say;
 unless it is the top tile's transparent value, it is moved by the tile's
-colour offset to a colour position, which the cycles of its swatch pair may
+color offset to a color position, which the cycles of its swatch pair may
 move on, and which selects a slot of one of swatches A–D. A top tile raised
 above the glyphs takes the pixel first; otherwise a pixel that no glyph layer
 covers is given to the top tile, or, where it is absent or transparent, to the
@@ -1479,7 +1479,7 @@ bottom tile. Otherwise a second loop visits the layers in order and takes the
 ink slot of the topmost layer whose bit is set. A pixel that nothing covers
 keeps the background slot, or, in a void or an overlay instance that does not
 draw its background, is discarded. The slot is then looked up in the inline
-colours or in the swatch and the palette. In the grid, `draws_background` is
+colors or in the swatch and the palette. In the grid, `draws_background` is
 always true; `blink_off` is the blink phase, and `first_step` and
 `second_step` the two cycle clocks, which both renderers are given
 (LEXTER-D94, LEXTER-D95); *w* and *h* are
@@ -1500,7 +1500,7 @@ the column its word names, and a narrow glyph in either half is drawn whole
 (LEXTER-D126); tiles are cell-sized and have no
 halves. In a cell with a line
 size, `pixel` reads every glyph magnified, at the column and row that
-LEXTER-D114 gives; `tile_index` reads tiles as they are. The colour is written
+LEXTER-D114 gives; `tile_index` reads tiles as they are. The color is written
 as bytes, divided by 255 on the GPU, without blending
 (LEXTER-D110).
 
@@ -1508,10 +1508,10 @@ as bytes, divided by 255 on the GPU, without blending
 
 - **The swatch store** is a texture buffer of 65,536 swatches, `RGBA8UI`,
   each holding four palette indices. By convention slot 0 holds the
-  background colour and slot 1 the foreground, as the first edition reads
+  background color and slot 1 the foreground, as the first edition reads
   them (`src/shaders.lisp:+simple-frag+@2d4d743`); the background slot
   (LEXTER-D86) chooses which is drawn as the background.
-- **The palette store** is a texture buffer of 256-colour palettes,
+- **The palette store** is a texture buffer of 256-color palettes,
   `RGBA8UI`, sized by the configuration (LEXTER-D92).
 - **Palette slots.** Every cell draws in the header word's palette slot,
   0–255.
@@ -1525,9 +1525,9 @@ Table: How a cell's lines are placed, when the terminal writes them.
 
 | Lines | Place | Glyph |
 |---|---|---|
-| Any combination in the text's colour | The cell's last glyph word, a mask on the text, reaching one layer | The combination's line glyph |
-| An underline with an SGR 58 colour | The layer directly beneath the text, whose ink slot holds the colour | The underline alone |
-| Strikethrough or overline beside a coloured underline | The cell's last glyph word, a mask on the text | Their combination, without the underline |
+| Any combination in the text's color | The cell's last glyph word, a mask on the text, reaching one layer | The combination's line glyph |
+| An underline with an SGR 58 color | The layer directly beneath the text, whose ink slot holds the color | The underline alone |
+| Strikethrough or overline beside a colored underline | The cell's last glyph word, a mask on the text | Their combination, without the underline |
 
 Table: Where each cursor and pointer effect is drawn.
 
@@ -1543,11 +1543,11 @@ Table: Where each cursor and pointer effect is drawn.
 ### LEXTER-O45 — How is the block cursor drawn over a tile cell?
 
 Exchanging the background slot with the topmost layer's ink slot inverts a
-tile cell's glyphs and its background, but not its tiles, whose colours come
+tile cell's glyphs and its background, but not its tiles, whose colors come
 from swatches A–D. The cursor could be the outlined block glyph over such a
 cell, or the tile format could define how its copy is transformed, such as by
-exchanging swatches or offsets, or by a bit that inverts each tile's colours.
-The steward notes that inverted colours suit abstract designs, such as
+exchanging swatches or offsets, or by a bit that inverts each tile's colors.
+The steward notes that inverted colors suit abstract designs, such as
 gradients, and spoil naturalistic ones, such as grass and flowers, whose
 palettes are not meant to be rearranged; so the choice may belong to the tile
 set rather than to the format.
@@ -1562,7 +1562,7 @@ is to generate them.
 
 ### LEXTER-O47 — What happens when a cell has no glyph word left for a line?
 
-A plain cell whose six glyph words are in use, or a void or inline-colour
+A plain cell whose six glyph words are in use, or a void or inline-color
 cell whose three are, cannot take a line. The line could take precedence and
 displace another glyph, or be dropped. Such cells are expected to be rare.
 
@@ -1577,8 +1577,8 @@ reading lines back passes it over (LEXTER-D88).
 
 ### LEXTER-O49 — What do the reserved bits hold?
 
-The header word's colour parameters are six bits that the plain, void, and
-inline-colour formats leave reserved, of which tiles use five for their
+The header word's color parameters are six bits that the plain, void, and
+inline-color formats leave reserved, of which tiles use five for their
 cycles; the format word has ten reserved bits in those three formats, bits
 22–23 of byte 2 and all of byte 3, and three in tiles, bits 22 and 26–27;
 a layer's settings byte has five; and a mask's two. The candidates are
@@ -1604,8 +1604,8 @@ for the top tile, and much of LEXTER-DRAFT-cell-field-format-O2 with tiles
 the size of a cell. What remains of LEXTER-DRAFT-cell-field-format-O2 is how
 a tile set drawn at another size is fitted: sliced into cells, scaled by an
 integer, bordered, or refused. A loader that imports a tile set with another
-transparent value renumbers its colours, so that the value falls on the
-first colour of a swatch. Whether masks may cut tiles was asked here first,
+transparent value renumbers its colors, so that the value falls on the
+first color of a swatch. Whether masks may cut tiles was asked here first,
 and is now LEXTER-O55.
 
 ### LEXTER-O52 — How does a mask apply to a wide display glyph?
@@ -1631,20 +1631,20 @@ The effect's contents are LEXTER-O11. Both are left to
 the survey of surfaces and effects that LEXTER-D107
 calls for.
 
-### LEXTER-O54 — How would a glyph cell cycle its colours?
+### LEXTER-O54 — How would a glyph cell cycle its colors?
 
-Tiles cycle up to eight colours (LEXTER-D95), but a glyph
+Tiles cycle up to eight colors (LEXTER-D95), but a glyph
 cell has only the four slots of its swatch, so its cycles need a form of their
 own: the topmost layer's ink slot and the background slot could each step
 through two or four slots on the two clocks, giving pulsing or rainbow text
 without rewriting the cells. Whether glyph formats cycle, and how their
-colour parameters lay this out, is open.
+color parameters lay this out, is open.
 
 ### LEXTER-O55 — May masks cut a cell's tiles?
 
 Masks now cut only glyph layers (LEXTER-D91). A mask that cuts the top tile
 would let the bottom tile show through it where the mask says, so that both
-tiles could cycle eight full colours with no value spent on transparency. The
+tiles could cycle eight full colors with no value spent on transparency. The
 design this would need:
 
 - **A mask before any glyph layer.** The tile format would give glyph 0 a
@@ -1674,14 +1674,14 @@ one index names them all. Two formats would use it:
   free 48 bits, but every pairing of top and bottom palettes that a game uses
   would need a run of its own.
 - **Glyphs in eight slots.** A glyph format whose swatch index names a run of
-  two would give each of six layers and the background a colour of its own.
+  two would give each of six layers and the background a color of its own.
   The ink slot would grow into bit 27 of a layer's settings byte, which is
-  reserved, and the background slot's third bit would be a colour parameter,
+  reserved, and the background slot's third bit would be a color parameter,
   since bits 0–25 of the header word mean the same in every format
   (LEXTER-D87). It would be a format of its own rather than the plain
-  format's rule: most cells are text in two colours, and interning them in
+  format's rule: most cells are text in two colors, and interning them in
   runs of two would double what they take of the store and match fewer
-  swatches. Its colour parameters are the bits that glyph cycling would use
+  swatches. Its color parameters are the bits that glyph cycling would use
   (LEXTER-O54), so the two are designed together.
 
 Both need a table that appends a run and interns it as a unit, which tables
@@ -1727,7 +1727,7 @@ a host that changes palette entries by OSC 4 on every frame.
 4. **With the plan's Phase 4.** The overlay instance and the block cursor's
    transformed copy (LEXTER-D93).
 5. **With the plan's Phase 5.** The CPU renderer follows the same procedure.
-6. **Later.** The inline-colour format; tiles and their texture, after
+6. **Later.** The inline-color format; tiles and their texture, after
    LEXTER-O45 and LEXTER-O50, and the fitting of tile sets of
    LEXTER-O51; the void and effects, after the survey of
    surfaces; further underline styles, after LEXTER-O48; DEC double-size
@@ -1740,7 +1740,7 @@ a host that changes palette entries by OSC 4 on every frame.
 
 ### Worked records
 
-In these records, swatch *s* has the background colour in slot 0 and the
+In these records, swatch *s* has the background color in slot 0 and the
 foreground in slot 1, and *p* is the terminal's palette slot. Glyph words not
 listed are zero, as are reach fields not given. Type bits are written with
 glyph 5 first and glyph 1 last.
@@ -1753,7 +1753,7 @@ Table: A record of zeros.
 | 1 | 0 | Swatch 0, palette slot 0, background slot 0 |
 | Result | — | Every pixel in slot 0: a blank cell in the default background |
 
-Table: The letter g, underlined in the text's colour.
+Table: The letter g, underlined in the text's color.
 
 | Word | Value |
 |---|---|
@@ -1769,7 +1769,7 @@ Table: The letter g in reverse video.
 | 0 | Plain, glyph count 1 |
 | 1 | Swatch *s*, palette slot *p*, background slot 1 |
 | 2 | The atlas position of g; selector 0, ink slot 0 |
-| Result | The foreground colour behind a g in the background colour, from the same swatch |
+| Result | The foreground color behind a g in the background color, from the same swatch |
 
 Table: The letter g with an SGR 58 red underline and a strikethrough.
 
@@ -1780,7 +1780,7 @@ Table: The letter g with an SGR 58 red underline and a strikethrough.
 | 2 | 9, the underline; ink slot 2 |
 | 3 | The atlas position of g; ink slot 1 |
 | 4 | 10, the strikethrough (8 + 0 + 2); selector 0, union |
-| Result | The red underline beneath the g, with the g's descender crossing it, and the strikethrough in the g's colour |
+| Result | The red underline beneath the g, with the g's descender crossing it, and the strikethrough in the g's color |
 
 Table: A spelling checker's red underline beneath the letter g.
 
@@ -1802,7 +1802,7 @@ one cell.
 | 3 | ▆, the lower six-eighths; selector 0, intersection |
 | 4 | ▂, the lower two-eighths; selector 1, intersection |
 
-Table: The underlined g with a coloured underline, revealed up to the middle
+Table: The underlined g with a colored underline, revealed up to the middle
 of the cell by one mask.
 
 | Word | Value |
@@ -1834,7 +1834,7 @@ Table: A block cursor over the underlined g.
 | 3 | As in the underlined g |
 | 8 | The cell's column and row |
 | 9 | Unit 0 (cells), draws background |
-| Result | The foreground colour behind the g and its underline, drawn in the background colour |
+| Result | The foreground color behind the g and its underline, drawn in the background color |
 
 Table: A chess piece on a board square, with a half-width label, in one tile
 cell.
@@ -1844,9 +1844,9 @@ cell.
 | 0 | Tiles, glyph count 1; transparency field 2 (value 8); bottom offset 2, top offset 0 |
 | 1 | Swatch *s* for the label, a palette slot allocated to the tile set, background slot 0 |
 | 2 | The atlas position of the label's letter; ink slot 1 |
-| 5 | The square's tile (bits 0–15), drawn in colours 0–7; the piece's tile (bits 16–31), in colours 0–7 with 8 where the square shows through |
-| 6 | Swatches A and B, the piece's eight colours |
-| 7 | Swatches C and D, the square's eight colours, reached through the offset of 2 |
+| 5 | The square's tile (bits 0–15), drawn in colors 0–7; the piece's tile (bits 16–31), in colors 0–7 with 8 where the square shows through |
+| 6 | Swatches A and B, the piece's eight colors |
+| 7 | Swatches C and D, the square's eight colors, reached through the offset of 2 |
 | Result | The square, the piece over it, and the letter over both |
 
 Table: Shore water, mirrored, with its waves cycling beneath a boat that
@@ -1855,9 +1855,9 @@ passes in front of a label.
 | Word | Value |
 |---|---|
 | 0 | Tiles, glyph count 1; top tile above the glyphs; transparency field 2 (value 8); bottom offset 2, top offset 0 |
-| 1 | Swatch *s* for the label, the tile set's palette slot, background slot 0; *a* = 0, *b* = 2 (the first four colours of C–D cycle), *g* = 0 |
+| 1 | Swatch *s* for the label, the tile set's palette slot, background slot 0; *a* = 0, *b* = 2 (the first four colors of C–D cycle), *g* = 0 |
 | 2 | The atlas position of the label's letter; ink slot 1 |
 | 5 | The shore's water tile with its horizontal flip set, so that the same tile serves the opposite shore (bits 0–15); the boat's tile (bits 16–31) |
-| 6 | Swatches A and B, the boat's colours |
-| 7 | Swatch C, four shades of water that rotate on the second clock; swatch D, the shore's fixed colours |
-| Result | The water's colours rotating through swatch C at each step of the second clock, the shore steady, the label over the water, and the boat in front of the label |
+| 6 | Swatches A and B, the boat's colors |
+| 7 | Swatch C, four shades of water that rotate on the second clock; swatch D, the shore's fixed colors |
+| Result | The water's colors rotating through swatch C at each step of the second clock, the shore steady, the label over the water, and the boat in front of the label |

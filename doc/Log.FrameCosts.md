@@ -612,8 +612,8 @@ SBCL's random states are its own, and may change between its versions.
 **Decision:** The tool generates every file and stream with a 64-bit linear
 congruential generator of its own, from seed 34: words of one to ten
 letters, lines of up to 110 columns, and in W5 four words in five in one of
-twelve SGR colours, as compiler output and `ls --color` give them. W6's
-screens fill every row with words in colours on colours, addressed row by
+twelve SGR colors, as compiler output and `ls --color` give them. W6's
+screens fill every row with words in colors on colors, addressed row by
 row. The files of W4 and W5 are made once, and kept in `tools/bench-cache/`,
 which Git ignores.
 
@@ -982,7 +982,7 @@ Table: W1 and W2 at the large size, by setting; every NVIDIA setting within the 
 
 Table: W4 and W5, 20 MB each, NVIDIA, the desktop's compositor on, the driver's swap interval; MB parsed a second.
 
-| Size | W4 plain | W5 coloured |
+| Size | W4 plain | W5 colored |
 |---|---|---|
 | Small, 80 columns | 2.42 | 4.06 |
 | Medium, 200 columns | 1.76 | 3.12 |
@@ -1039,7 +1039,7 @@ Against the Rubric (LEXTER-0034, The Rubric), for the Synthesis:
   a millisecond, and takes 2% of a CPU on NVIDIA. On llvmpipe the process
   takes 30% of a CPU at idle, drawing 2.2 frames a second.
 - **G4, throughput.** Lexter parses 1.5 to 2.4 MB a second of plain text and
-  2.8 to 4.1 of coloured, the less the wider the screen, with the CPU busy
+  2.8 to 4.1 of colored, the less the wider the screen, with the CPU busy
   throughout; the driver and the swap make no difference. While a stream
   arrives no frame is drawn: the pane reads while bytes are waiting
   (`src/panes/vt-pane.lisp:pane-process-output@b87b314`), and the frame

@@ -214,7 +214,7 @@ pixel no entry covers is black, as the GPU's is. An image drawn before keeps
 its pixels outside what the call draws.
 
 **Alternatives:**
-- A colour the caller gives. Not chosen for now: nothing asks for one, and
+- A color the caller gives. Not chosen for now: nothing asks for one, and
   black matches the GPU.
 
 ### LEXTER-D195 — Palettes are given as a palette store's bytes
@@ -305,7 +305,7 @@ Table: The fields of an entry.
   does: the layers' coverage, each mask's operation and reach, the
   selectors, the blink phase, the line size and its magnified half, and the
   topmost covered layer's ink slot or the background slot (LEXTER-D110).
-- **Colours.** The slot is looked up in the cell's swatch, from the swatch
+- **Colors.** The slot is looked up in the cell's swatch, from the swatch
   store, and the entry is taken from the palette store at the cell's
   palette slot, slot 0 when the slot lies beyond the store.
 - **Formats not drawn,** every format but the plain one, are drawn in their
@@ -334,7 +334,7 @@ phase leaves it these parts:
 
 - **The suite,** headless, draws grids of records written by the API and
   the manifests with the in-memory font, and compares pixels with the
-  colours the procedure gives; entries, origins, scales, spans, clipping,
+  colors the procedure gives; entries, origins, scales, spans, clipping,
   overlays, and blink each have tests.
 - **The rig** draws its grid of records and overlays on the GPU and on the
   CPU, in both blink phases and at two scales, on the NVIDIA driver and on
@@ -414,7 +414,7 @@ put to the steward before it is built.
 1. **Glyph pixels without GL.** Glyphs found by atlas position from the
    packing, the right halves of wide glyphs, and the generated glyphs.
 2. **One grid into an image.** Each record decoded once a cell, the
-   procedure of Drawing a Pixel, colours from the swatch store and a palette
+   procedure of Drawing a Pixel, colors from the swatch store and a palette
    store's bytes, and the grid's overlay list over it.
 3. **Entries and images.** The entry, drawing a list of entries into a
    fresh or a given image, origins, scales, spans, and clipping; and a

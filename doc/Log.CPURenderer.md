@@ -183,7 +183,7 @@ Table: Files changed by step 1.
 Step 2 builds the renderer. `render-grid` draws a grid of records, and its
 overlay list over it, into an image laid out as the GPU's capture is, with
 no GL. It decodes each cell's record once, unchecked, through the manifests.
-Then each pixel follows the procedure of Drawing a Pixel, taking colours
+Then each pixel follows the procedure of Drawing a Pixel, taking colors
 from the swatch store and a palette store's bytes. The images it draws of
 the test rig's grid of records and overlays equal the GPU's byte for byte.
 
@@ -274,7 +274,7 @@ makes this comparison the rig's check.
 
 A new suite, `cpu-renderer`, in `tests/test-cpu-renderer.lisp`, has 12
 tests, with a fixture, `with-clean-cpu-render`, that binds an atlas, a grid,
-a swatch store with a swatch of four distinct colours, and a palette store:
+a swatch store with a swatch of four distinct colors, and a palette store:
 - a record of zeros in the default background, and black beyond the grid;
 - a glyph in its ink slot over its background slot;
 - each mask operation, and a selector of 1;
@@ -439,7 +439,7 @@ New in `cpu-renderer`, 7 tests:
 - two entries of different cell sizes, each with its own atlas, origin, and
   scale, in an image just large enough for them;
 - an entry's spans redrawing its rows alone;
-- a terminal without a window drawn on the CPU, its text in a colour the
+- a terminal without a window drawn on the CPU, its text in a color the
   host changed by OSC 4, and its cursor over it;
 - a compositor's palette store holding its panes' palettes;
 - the store built afresh by default;
@@ -518,7 +518,7 @@ Choices made while building:
   scale, and blink phase, with the custom palette in slot 1 of both the
   GPU's store and the CPU renderer's.
 - **A difference** is reported at its first pixel: its column and row, the
-  cell it lies in, the blink phase, and the colour each renderer draws.
+  cell it lies in, the blink phase, and the color each renderer draws.
 - **What remains of the reference** is the grid of records and the overlay
   list it drew, which the check keeps; the section of the rig is renamed
   for what it now compares.
@@ -539,7 +539,7 @@ Choices made while building:
 New in `structure`, 1 test: the reference gone, and the CPU renderer's
 `pixel-slot` its procedure. A CPU renderer made to ignore the blink phase
 fails the rig's check at the blinking cell, in the off phase, with its
-pixel, cell, and colours named.
+pixel, cell, and colors named.
 
 ### Verification
 
@@ -665,7 +665,7 @@ Choices made while building:
   now exported; the cell is the difference's pixel over the cell's size at
   the configuration's scale.
 - **A disagreement's label** names the font and the fixture, as
-  `terminus-18n-colours`, and the writer's files are that label with
+  `terminus-18n-colors`, and the writer's files are that label with
   `-gpu.png` or `-cpu.png`.
 - **The tool's package** uses `lexter/unix-term` as well as `lexter/test`,
   for `terminal-render-cpu`.
@@ -834,7 +834,7 @@ Choices made while building:
   this took a quarter off the time the inlining left.
 - **Once a cell.** `%draw-cell` finds the image's rows and columns in which
   the cell lies, within the clip and the image, once; finds the slot only
-  for the font pixels whose squares lie there; and takes the colours of the
+  for the font pixels whose squares lie there; and takes the colors of the
   swatch's four slots from the palette store once, into the cell's
   structure, which the renderer reuses from cell to cell.
 - **A cell with no layers** is filled as one rectangle of its background,
@@ -894,12 +894,12 @@ the image on, and when it does not check the image's size.
 ### Implementation
 
 - **`src/cpu-renderer.lisp`:** `src/cpu-renderer.lisp:pixel-slot@3dd773e`
-  inline, with narrowed types; `src/cpu-renderer.lisp:%cell-colours@3dd773e`,
-  the swatch's colours once a cell; `src/cpu-renderer.lisp:%draw-cell@3dd773e`
+  inline, with narrowed types; `src/cpu-renderer.lisp:%cell-colors@3dd773e`,
+  the swatch's colors once a cell; `src/cpu-renderer.lisp:%draw-cell@3dd773e`
   drawing only the cell's pixels in view, through an inlined `fill-rect`,
   and a cell with no layers as one rectangle;
   `src/cpu-renderer.lisp:render-grid@3dd773e` reading placements as values;
-  the cell's `colours` slot.
+  the cell's `colors` slot.
 - **`src/atlas.lisp`:** `src/atlas.lisp:glyph-ink@3dd773e` inline, its
   arguments 16 bits.
 - **`src/panes/compositor.lisp`:**
@@ -1010,7 +1010,7 @@ enlarged, beside labels in the main font (LEXTER-D190).
 main font giving its name, cell size, and scale, in a column at the left,
 and its sample in its own font to the right. The sample is four lines of
 text, digits and symbols, box drawing and accented letters, and CJK,
-Greek, and Cyrillic, each line in its own colour. A font whose cells are
+Greek, and Cyrillic, each line in its own color. A font whose cells are
 fewer than `*enlarge-below*` pixels tall is drawn at scale 2.
 
 **Alternatives:**
@@ -1118,7 +1118,7 @@ In the font list, each fails the suite:
 - **Rows placed half a row apart,** over one another.
 
 In the presenter, each fails `check-presenter`:
-- **The rows not reversed:** pixel 0,0 is shown with the colour of the
+- **The rows not reversed:** pixel 0,0 is shown with the color of the
   image's last row.
 - **Rows uploaded with GL's default alignment** of four bytes: from the
   second row the image is skewed.

@@ -41,7 +41,7 @@ asks for in the function this phase changed.
 
 Each screen numbered its swatches from 0, and every flush copied its table
 into the display grid's single table, so two panes overwrote each other's
-colours (LEXTER-O22). The renderer uploaded the grid's table when a generation
+colors (LEXTER-O22). The renderer uploaded the grid's table when a generation
 counter changed, a counter that carried no identity, so a replay could find
 the GPU holding another fixture's swatches (LEXTER-O23). A table that outgrew
 the grid's 2048 entries failed the flush (LEXTER-O24). Chrome, decorators, the
@@ -85,7 +85,7 @@ steward's direction:
   background 0 and foreground 7, as its local 0, and a screen's cells start in
   it; global swatch 0 belongs to the display.
 - **The nearest swatch is cached.** A full table remembers which swatch it
-  gave for a refused key, so a program that keeps asking for new colours does
+  gave for a refused key, so a program that keeps asking for new colors does
   not scan the table at every character. The answer is taken in the palette of
   the first request and kept if the palette changes later.
 - **A released table interns nothing.** Asking it to signals an error, rather
@@ -141,7 +141,7 @@ The grid loses its swatch data, count, and generation, and `set-swatch`,
   slots by default. `src/renderer.lisp:upload-swatches@8451a08` carries out the
   upload plan with `glBufferSubData`; `render-frame` takes the store.
   `src/renderer.lisp:upload-palette@8451a08` records owners.
-- `src/shaders.lisp:+colour-functions+@8451a08` holds the one swatch fetch and
+- `src/shaders.lisp:+color-functions+@8451a08` holds the one swatch fetch and
   the palette lookup that both fragment shaders share; the conversions from
   normalised values are gone. Blending of overlay layers is unchanged.
 
@@ -157,7 +157,7 @@ The grid loses its swatch data, count, and generation, and `set-swatch`,
   global cache is gone.
 - Function panes, the workspace's decorations, and `clear-grid` document their
   swatches as global indices from `display-swatch`, by default global 0.
-- `src/demo.lisp` interns its colours into a store's display table.
+- `src/demo.lisp` interns its colors into a store's display table.
 
 ### The test rig, `src/test-rig.lisp`
 
@@ -209,8 +209,8 @@ with the screen's default and checks that no cursor made the cell layered.
   each range's table by its id and version.
 - **Pixels.** In the test rig's hidden terminal
   ([LEXTER-0010](Log.ScreenshotTestRig.md)), of 40 columns by 8 rows, four
-  fixtures of colours, reverse video, cursor movement, and SGR 256 and
-  truecolour; of OSC 4 palette changes; of CJK text; and of the alternate
+  fixtures of colors, reverse video, cursor movement, and SGR 256 and
+  truecolor; of OSC 4 palette changes; of CJK text; and of the alternate
   screen give the checksums they gave before the phase, in Terminus and in
   Unifont. Bytes divided by 255 are the floats that were stored before. A
   fifth fixture, which interns 2304 swatches and so needs a second range,
@@ -224,13 +224,13 @@ with the screen's default and checks that no cursor made the cell layered.
 - **The GPU's stores.** After every replay, `check-gpu-stores` finds every
   swatch held by a table, 2305 for the fifth fixture, equal on the GPU, and
   palette slot 0 and the terminal's slot equal to their sources. A cell drawn
-  from range 2 shows palette colour 255.
+  from range 2 shows palette color 255.
 
 Table: Pixel checksums of the fixtures, on an NVIDIA GL 4.6 driver; the four original fixtures gave the same before the phase.
 
 | Fixture | Terminus | Unifont 17.0.04 |
 |---|---|---|
-| colours | `#x0AA0C7479DECC3D4` | `#xA1BF8B8BFCDCDFFA` |
+| colors | `#x0AA0C7479DECC3D4` | `#xA1BF8B8BFCDCDFFA` |
 | palette | `#x6F228D86413D573C` | `#xC03D510C21B0C7FD` |
 | cjk | `#xD3758C95BC11B3B5` | `#xE04CD998C68F6774` |
 | alt | `#x1E7393F293E8303D` | `#xF4D9A7010B64A71F` |
@@ -268,7 +268,7 @@ Table: Files added or changed in Phase 2: the code and tests in commit `8451a08`
 | `src/panes/vt-pane.lisp` | Modified | The terminal's table taken and released |
 | `src/panes/workspace.lisp`, `function-pane.lisp`, `packages.lisp` | Modified | Global swatch indices documented; exports |
 | `src/tn3270-pane/tn3270-pane.lisp` | Modified | A table of its own; the cursor by exchanged slots |
-| `src/demo.lisp` | Modified | Colours interned into a display table |
+| `src/demo.lisp` | Modified | Colors interned into a display table |
 | `src/test-rig.lisp` | Modified | The texture-buffer check and the check of the GPU's stores |
 | `src/width.lisp` | Modified | Its tables declared before they are set |
 | `tests/helpers.lisp` | Modified | The store in the fixtures; the GPU's copy filled by the upload plan |
@@ -278,7 +278,7 @@ Table: Files added or changed in Phase 2: the code and tests in commit `8451a08`
 | `doc/Plan.CellModelRevision.md` | Modified | LEXTER-D123 amended to name function panes; the early parts of LEXTER-D92 recorded in Swatch Ranges |
 | `doc/Log.FirstEditionRepairs.md` | Modified | A "Since done" pointer to this Log |
 | `doc/Plan.TerminalFixes1e.md` | Modified | LEXTER-D77's cross-reference to this Log |
-| `tests/fixtures/colours.ptyb`, `palette.ptyb`, `cjk.ptyb`, `alt.ptyb`, `many.ptyb` | **New** | The pixel fixtures, as the test rig's blobs |
+| `tests/fixtures/colors.ptyb`, `palette.ptyb`, `cjk.ptyb`, `alt.ptyb`, `many.ptyb` | **New** | The pixel fixtures, as the test rig's blobs |
 | `tools/check-pixel-fixtures.lisp` | **New** | Replays the fixtures and checks their checksums and the GPU's stores |
 
 ## Outstanding Work

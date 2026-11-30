@@ -414,15 +414,15 @@ not disturbed by it."
   "Write U+4E00 as a double-width character at COL, ROW of *SCREEN*."
   (lexter/model:write-char-at *screen* col row #x4E00 :wide t))
 
-(defun write-coloured (screen col row codepoint background foreground)
-  "Write CODEPOINT at COL, ROW of SCREEN in a style of the palette colours
+(defun write-colored (screen col row codepoint background foreground)
+  "Write CODEPOINT at COL, ROW of SCREEN in a style of the palette colors
 BACKGROUND and FOREGROUND, as a host's SGR sets them, and return the style's
 id."
   (let ((style (lexter/model:intern-style
                 (lexter/model:screen-styles screen)
                 (lexter/model:make-style
-                 :background (lexter/model:palette-colour background)
-                 :foreground (lexter/model:palette-colour foreground)))))
+                 :background (lexter/model:palette-color background)
+                 :foreground (lexter/model:palette-color foreground)))))
     (lexter/model:write-char-at screen col row codepoint :style style)
     style))
 
@@ -466,7 +466,7 @@ it is empty, or the continuation marker."
   (lexter/manifests:read-plain-record (lexter/grid:display-grid-records grid)
                                       (+ (* row (lexter/grid:display-grid-cols grid)) col)))
 
-(defun grid-cell-colours (grid col row &optional (store *store*))
+(defun grid-cell-colors (grid col row &optional (store *store*))
   "The four palette indices of the swatch of the record at COL, ROW of GRID,
 its global swatch index read through STORE."
   (multiple-value-list (lexter/swatches:store-swatch store (grid-swatch grid col row))))
@@ -476,10 +476,10 @@ its global swatch index read through STORE."
   (lexter/manifests:record-format (lexter/grid:display-grid-records grid)
                                   (lexter/grid:cell-index grid col row)))
 
-(defun grid-cell-inline-colours (grid col row)
-  "The four colours, each #xRRGGBB, of the record at COL, ROW of GRID, of the
-inline-colour format (LEXTER-D82)."
-  (multiple-value-list (lexter/manifests:inline-colours-of
+(defun grid-cell-inline-colors (grid col row)
+  "The four colors, each #xRRGGBB, of the record at COL, ROW of GRID, of the
+inline-color format (LEXTER-D82)."
+  (multiple-value-list (lexter/manifests:inline-colors-of
                         (lexter/grid:display-grid-records grid)
                         (lexter/grid:cell-index grid col row))))
 

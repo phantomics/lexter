@@ -10,8 +10,8 @@
 (in-suite model)
 
 (defun red-style (n &key bold)
-  "A style whose foreground is the 24-bit colour N, bold when BOLD."
-  (lexter/model:make-style :foreground (lexter/model:rgb-colour 200 0 n) :bold bold))
+  "A style whose foreground is the 24-bit color N, bold when BOLD."
+  (lexter/model:make-style :foreground (lexter/model:rgb-color 200 0 n) :bold bold))
 
 (defun limited-screen (limit &key (cols 4) (rows 2) (scrollback t))
   "A screen of COLS by ROWS whose style table holds LIMIT styles at most."
@@ -79,9 +79,9 @@ kept."
                        (lexter/vt-handler:vt-handler-screen *handler*) 0 0)))
           (forget-given-ids styles)
           (lexter/model:sweep-styles styles)
-          (is (equalp (lexter/model:make-style :foreground (lexter/model:rgb-colour 1 1 1))
+          (is (equalp (lexter/model:make-style :foreground (lexter/model:rgb-color 1 1 1))
                       (lexter/model:table-style styles history-id)))
-          (is (equalp (lexter/model:make-style :foreground (lexter/model:rgb-colour 2 2 2))
+          (is (equalp (lexter/model:make-style :foreground (lexter/model:rgb-color 2 2 2))
                       (lexter/model:table-style styles alt-id))))))))
 
 (def-test freeing-styles-changes-no-record ()
@@ -114,7 +114,7 @@ style given the freed id."
         (lexter/model:intern-style styles (red-style n)))
       (is (plusp (lexter/model:style-table-sweeps styles)))
       (feed "B")
-      (is (equalp (lexter/model:make-style :foreground (lexter/model:rgb-colour 5 5 5) :bold t)
+      (is (equalp (lexter/model:make-style :foreground (lexter/model:rgb-color 5 5 5) :bold t)
                   (lexter/model:table-style styles (lexter/model:cell-style *screen* 1 0)))))))
 
 (def-test a-sweep-keeps-the-ids-given-out-last ()
@@ -133,7 +133,7 @@ caller that asked for it writes the style it asked for."
 (def-test a-freed-style-s-caches-are-cleared ()
   "LEXTER-DRAFT-style-freeing-D3: a sweep forgets an erased style that names
 a freed id, and a freed id given out again has no swatch, erased style, or
-colours of the style it held."
+colors of the style it held."
   (let* ((screen (limited-screen 8))
          (styles (lexter/model:screen-styles screen))
          (bold (write-in screen 0 0 (red-style 1 :bold t)))
@@ -146,7 +146,7 @@ colours of the style it held."
                                styles (lexter/model:erased-style styles bold))))
     (let ((reused (lexter/model:intern-style styles (red-style 2 :bold t))))
       (is (= -1 (aref (lexter/model::style-table-swatches styles) reused)))
-      (is (null (aref (lexter/model::style-table-colours styles) reused))))))
+      (is (null (aref (lexter/model::style-table-colors styles) reused))))))
 
 (def-test a-sweep-that-frees-little-delays-the-next ()
   "LEXTER-DRAFT-style-freeing-O1: a sweep that frees fewer than a sixteenth
@@ -197,5 +197,5 @@ again, so that a field is never drawn in a style given a freed id."
       (is (= 1 (hash-table-count (lexter/tn3270::screen-style-ids screen))))
       (is (equalp (lexter/model:table-style styles again)
                   (lexter/model:make-style
-                   :foreground (lexter/model:palette-colour (lexter/tn3270::map-3270-color 2)))))
+                   :foreground (lexter/model:palette-color (lexter/tn3270::map-3270-color 2)))))
       (is (integerp id)))))

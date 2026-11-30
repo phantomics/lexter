@@ -7,7 +7,7 @@
 ;;;;
 ;;;; For each of the fixtures' two fonts, it fills a terminal with no window,
 ;;;; of 80 by 24 and of 200 by 60 cells, at pixel scales 1 and 2, with text in
-;;;; eight colours on eight backgrounds and the cursor over it, and draws it
+;;;; eight colors on eight backgrounds and the cursor over it, and draws it
 ;;;; repeatedly, printing for each the milliseconds and bytes per frame of:
 ;;;;
 ;;;;   render-grid    the grid and its overlays alone, into one image;
@@ -41,7 +41,7 @@
 
 (defun screen-bytes (cols rows)
   "Bytes that fill a screen of COLS by ROWS with printable characters in
-eight colours on eight backgrounds, changing every seven columns, and leave
+eight colors on eight backgrounds, changing every seven columns, and leave
 the cursor at row 5, column 5."
   (sb-ext:string-to-octets
    (with-output-to-string (out)

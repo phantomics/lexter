@@ -11,12 +11,12 @@
 (in-suite cpu-renderer)
 
 (defvar *palettes* nil "The palette store WITH-CLEAN-CPU-RENDER makes.")
-(defvar *swatch* 0 "A swatch of four distinct colours WITH-CLEAN-CPU-RENDER interns.")
+(defvar *swatch* 0 "A swatch of four distinct colors WITH-CLEAN-CPU-RENDER interns.")
 
 (defmacro with-clean-cpu-render ((&key (cols 4) (rows 2)) &body body)
   "Run BODY with *ATLAS* bound to a fresh packed atlas, *GRID* to a display
 grid of COLS by ROWS in it, *STORE* to a fresh swatch store, *SWATCH* to a
-swatch of palette colours 1, 2, 3, and 4 in its display table, and
+swatch of palette colors 1, 2, 3, and 4 in its display table, and
 *PALETTES* to a palette store of two slots, slot 0 the default palette."
   `(let* ((*atlas* (make-test-atlas))
           (*grid* (lexter/grid:make-display-grid :cols ,cols :rows ,rows :atlas *atlas*))
@@ -37,25 +37,25 @@ the image."
     (apply #'lexter/cpu-renderer:render-grid image *grid* *atlas* *store* *palettes* keys)))
 
 (defun pixel (image x y)
-  "The colour of pixel X, Y of IMAGE, as a list of red, green, and blue."
+  "The color of pixel X, Y of IMAGE, as a list of red, green, and blue."
   (list (aref image y x 0) (aref image y x 1) (aref image y x 2)))
 
-(defun palette-colour (index &optional (palette (lexter/swatches:make-default-palette)))
+(defun palette-color (index &optional (palette (lexter/swatches:make-default-palette)))
   "Palette entry INDEX of PALETTE, the default one by default, as a list of red,
 green, and blue."
   (subseq (multiple-value-list (lexter/manifests:read-palette-texel palette index)) 0 3))
 
-(defun slot-colour (slot)
-  "The colour slot SLOT of *SWATCH* draws, palette colours 1 to 4."
-  (palette-colour (1+ slot)))
+(defun slot-color (slot)
+  "The color slot SLOT of *SWATCH* draws, palette colors 1 to 4."
+  (palette-color (1+ slot)))
 
 (defun cell-columns (image col row y)
   "The slot each pixel of row Y of the cell at COL, ROW of IMAGE draws, as a
-list, or :OTHER for a colour no slot of *SWATCH* gives."
+list, or :OTHER for a color no slot of *SWATCH* gives."
   (loop :for x :below *test-cell-width*
-        :collect (let ((colour (pixel image (+ (* col *test-cell-width*) x)
+        :collect (let ((color (pixel image (+ (* col *test-cell-width*) x)
                                       (+ (* row *test-cell-height*) y))))
-                   (or (position colour (mapcar #'slot-colour '(0 1 2 3)) :test #'equal)
+                   (or (position color (mapcar #'slot-color '(0 1 2 3)) :test #'equal)
                        :other))))
 
 (defun write-cell (col row glyphs &rest keys)
@@ -68,7 +68,7 @@ palette slot 0, the default background, and an image is black where nothing
 is drawn (LEXTER-D83, LEXTER-D194)."
   (with-clean-cpu-render (:cols 1 :rows 1)
     (let* ((image (render :width 6))
-           (background (palette-colour (lexter/swatches:store-swatch *store* 0))))
+           (background (palette-color (lexter/swatches:store-swatch *store* 0))))
       (is (equal background (pixel image 0 0)))
       (is (equal background (pixel image 3 5)))
       (is (equal '(0 0 0) (pixel image 5 0))))))
@@ -143,7 +143,7 @@ none (LEXTER-D114)."
       (is (equal '(0 0 0 0) (cell-columns image 1 0 0))))))
 
 (def-test a-cell-draws-in-its-palette-slot-or-slot-0-beyond-the-store ()
-  "A cell's colours come from the palette store at its palette slot, and a
+  "A cell's colors come from the palette store at its palette slot, and a
 slot beyond the store draws in slot 0 (LEXTER-D92, LEXTER-D195)."
   (with-clean-cpu-render (:cols 2 :rows 1)
     (let ((custom (lexter/swatches:make-default-palette))
@@ -155,7 +155,7 @@ slot beyond the store draws in slot 0 (LEXTER-D92, LEXTER-D195)."
         (lexter/manifests:patch-record-common records col :palette-slot (if (= col 0) 1 5)))
       (let ((image (render)))
         (is (equal '(10 20 30) (pixel image 0 0)))
-        (is (equal (slot-colour 0) (pixel image 4 0)))))))
+        (is (equal (slot-color 0) (pixel image 4 0)))))))
 
 (def-test a-format-not-drawn-takes-its-background-slot ()
   "A record of a format the renderer does not draw is drawn in its
@@ -178,7 +178,7 @@ LEXTER-D189)."
       (multiple-value-bind (pixels stride) (lexter/atlas:glyph-pixels *atlas* position)
         (dotimes (y *test-cell-height*)
           (dotimes (x (* 2 *test-cell-width*))
-            (is (equal (slot-colour (lexter/atlas:glyph-ink pixels stride 0 x y))
+            (is (equal (slot-color (lexter/atlas:glyph-ink pixels stride 0 x y))
                        (pixel image x y))
                 "pixel ~d,~d" x y)))))))
 
@@ -190,10 +190,10 @@ the rest of the image stays black (LEXTER-D190, LEXTER-D194)."
     (write-cell 0 0 '((:layer :glyph 3 :ink-slot 1)))
     (let ((image (render :width 12 :height 10 :x 3 :y 2 :scale 2)))
       (is (equal '(0 0 0) (pixel image 2 2)))
-      (is (equal (slot-colour 1) (pixel image 3 2)))
-      (is (equal (slot-colour 1) (pixel image 6 9)))
-      (is (equal (slot-colour 0) (pixel image 7 2)))
-      (is (equal (slot-colour 0) (pixel image 10 9)))
+      (is (equal (slot-color 1) (pixel image 3 2)))
+      (is (equal (slot-color 1) (pixel image 6 9)))
+      (is (equal (slot-color 0) (pixel image 7 2)))
+      (is (equal (slot-color 0) (pixel image 10 9)))
       (is (equal '(0 0 0) (pixel image 3 0))))
     (finishes (render :width 4 :height 4 :x -3 :y -5 :scale 3))))
 
@@ -249,9 +249,9 @@ over the earlier (LEXTER-D190)."
                           (lexter/cpu-renderer:make-entry other *atlas* :x 2))
                     *store* *palettes*)))
         (is (equal (list 6 6) (list (array-dimension image 1) (array-dimension image 0))))
-        (is (equal (slot-colour 1) (pixel image 1 0)))
-        (is (equal (slot-colour 2) (pixel image 2 0)))
-        (is (equal (slot-colour 2) (pixel image 5 0)))))))
+        (is (equal (slot-color 1) (pixel image 1 0)))
+        (is (equal (slot-color 2) (pixel image 2 0)))
+        (is (equal (slot-color 2) (pixel image 5 0)))))))
 
 (def-test each-entry-has-its-own-atlas-origin-and-scale ()
   "Each entry is drawn with its own atlas, at its own origin and scale, so
@@ -269,10 +269,10 @@ them, black where none is drawn (LEXTER-D189, LEXTER-D190)."
                     *store* *palettes*)))
         ;; The first: 4 by 6 pixels at scale 2; the second: 6 by 8 at 10, 1
         (is (equal (list 16 12) (list (array-dimension image 1) (array-dimension image 0))))
-        (is (equal (slot-colour 1) (pixel image 7 11)))
+        (is (equal (slot-color 1) (pixel image 7 11)))
         (is (equal '(0 0 0) (pixel image 8 0)))
-        (is (equal (slot-colour 1) (pixel image 11 8)))
-        (is (equal (slot-colour 0) (pixel image 12 8)))
+        (is (equal (slot-color 1) (pixel image 11 8)))
+        (is (equal (slot-color 0) (pixel image 12 8)))
         (is (equal '(0 0 0) (pixel image 10 0)))))))
 
 (def-test an-entry-s-spans-redraw-its-rows-alone ()
@@ -285,8 +285,8 @@ leaving the rest of it as it was (LEXTER-D190)."
       (write-cell 0 1 '((:layer :glyph 1 :ink-slot 1)))
       (setf (lexter/cpu-renderer:entry-rows entry) '((1 1)))
       (lexter/cpu-renderer:render-entries (list entry) *store* *palettes* :image image)
-      (is (not (equal (slot-colour 1) (pixel image 0 0))))
-      (is (equal (slot-colour 1) (pixel image 0 *test-cell-height*))))))
+      (is (not (equal (slot-color 1) (pixel image 0 0))))
+      (is (equal (slot-color 1) (pixel image 0 *test-cell-height*))))))
 
 ;;; ------------------------------------------------------------
 ;;; A compositor's frame without GL  (LEXTER-D111)
@@ -295,7 +295,7 @@ leaving the rest of it as it was (LEXTER-D190)."
 (def-test a-terminal-without-a-window-is-drawn-on-the-cpu ()
   "A terminal without a window composes its screen and draws it with the CPU
 renderer, in an image of its window's size: its text in its own palette slot,
-a colour the host changed by OSC 4 included, and its cursor over it
+a color the host changed by OSC 4 included, and its cursor over it
 (LEXTER-D111, LEXTER-D195)."
   (with-clean-windowless-terminal (:cols 3 :rows 1)
     (let ((handler (lexter/unix-term:unix-terminal-vt-handler *terminal*)))
@@ -428,31 +428,31 @@ pixel, or overlay instance drawn."
                                   ~,1f for 1 and 1" large small)))
 
 ;;; ------------------------------------------------------------
-;;; The inline-colour format  (LEXTER-D82)
+;;; The inline-color format  (LEXTER-D82)
 ;;; ------------------------------------------------------------
 
-(def-test an-inline-cell-is-drawn-in-its-own-colours ()
-  "LEXTER-D82: a cell of the inline-colour format draws each pixel in the
-colour its slot holds in the record, reading neither its swatch nor its
+(def-test an-inline-cell-is-drawn-in-its-own-colors ()
+  "LEXTER-D82: a cell of the inline-color format draws each pixel in the
+color its slot holds in the record, reading neither its swatch nor its
 palette slot: the bar, the two left columns, in slot 1, and the rest in its
 background slot."
   (with-clean-cpu-render (:cols 1 :rows 1)
     (lexter/grid:write-text-record *grid* 0 0 :glyph 3 :swatch *swatch* :palette-slot 1
-                                   :colours (vector #x102030 #xF0C040 #x40E0A0 #x9030C0))
+                                   :colors (vector #x102030 #xF0C040 #x40E0A0 #x9030C0))
     (let ((image (render)))
       (dotimes (y *test-cell-height*)
         (is (equal '((240 192 64) (240 192 64) (16 32 48) (16 32 48))
                    (loop :for x :below *test-cell-width* :collect (pixel image x y))))))))
 
 (def-test an-inline-cell-takes-the-slots-its-glyphs-choose ()
-  "LEXTER-D82, LEXTER-D86: an inline-colour cell chooses its slots as a plain
+  "LEXTER-D82, LEXTER-D86: an inline-color cell chooses its slots as a plain
 cell does: reverse video's background slot 1 and ink slot 0 exchange its
-colours, and a cell with no glyph is its background slot alone."
+colors, and a cell with no glyph is its background slot alone."
   (with-clean-cpu-render (:cols 2 :rows 1)
-    (let ((colours (vector #x102030 #xF0C040 #x40E0A0 #x9030C0)))
-      (lexter/grid:write-text-record *grid* 0 0 :glyph 3 :colours colours
+    (let ((colors (vector #x102030 #xF0C040 #x40E0A0 #x9030C0)))
+      (lexter/grid:write-text-record *grid* 0 0 :glyph 3 :colors colors
                                      :background-slot 1 :ink-slot 0)
-      (lexter/grid:write-text-record *grid* 1 0 :colours colours :background-slot 3))
+      (lexter/grid:write-text-record *grid* 1 0 :colors colors :background-slot 3))
     (let ((image (render)))
       (is (equal '(16 32 48) (pixel image 0 0)))
       (is (equal '(240 192 64) (pixel image 3 0)))

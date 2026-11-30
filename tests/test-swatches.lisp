@@ -9,7 +9,7 @@
 (in-package #:lexter-tests)
 (in-suite swatches)
 
-(defun intern-colours (screen bg fg)
+(defun intern-colors (screen bg fg)
   "Intern the swatch of background BG and foreground FG in SCREEN's table, and
 return its global index."
   (lexter/swatches:intern-swatch (lexter/model:screen-swatches screen) bg fg fg 0))
@@ -20,7 +20,7 @@ shown, then upload STORE to GPU by the renderer's rule."
   (flush :screen screen :grid grid :cursor-visible t)
   (gpu-upload gpu store))
 
-(defun swatch-colours (store index)
+(defun swatch-colors (store index)
   "The four palette indices of global swatch INDEX in STORE, as a list."
   (multiple-value-list (lexter/swatches:store-swatch store index)))
 
@@ -46,44 +46,44 @@ the GPU lacks."
   (with-clean-terminal ()
     (let ((gpu (make-test-gpu)))
       (dotimes (i 3) (frame gpu))
-      (write-coloured *screen* 1 0 #x41 0 4)
+      (write-colored *screen* 1 0 #x41 0 4)
       (dotimes (i 4) (frame gpu))
       (assert-that (gpu-swatch gpu (grid-swatch *grid* 1 0)) (contains 0 4 4 0)))))
 
-(def-test panes-keep-their-own-colours ()
+(def-test panes-keep-their-own-colors ()
   "LEXTER-O22: two terminals' screens flushed into one grid each draw in their
-own colours, since each table hands out global indices in ranges of its own."
+own colors, since each table hands out global indices in ranges of its own."
   (let* ((atlas (make-test-atlas))
          (store (lexter/swatches:make-swatch-store))
          (a (make-test-screen :cols 5 :rows 1 :store store))
          (b (make-test-screen :cols 5 :rows 1 :store store))
          (grid (make-test-grid :cols 10 :rows 1)))
-    (write-coloured a 0 0 #x41 0 1)
-    (write-coloured b 0 0 #x41 0 2)
+    (write-colored a 0 0 #x41 0 1)
+    (write-colored b 0 0 #x41 0 2)
     (flush :screen a :grid grid :atlas atlas :col-offset 0)
     (flush :screen b :grid grid :atlas atlas :col-offset 5)
-    (assert-that (grid-cell-colours grid 0 0 store) (contains 0 1 1 0))
-    (assert-that (grid-cell-colours grid 5 0 store) (contains 0 2 2 0))))
+    (assert-that (grid-cell-colors grid 0 0 store) (contains 0 1 1 0))
+    (assert-that (grid-cell-colors grid 5 0 store) (contains 0 2 2 0))))
 
 (def-test replay-does-not-depend-on-earlier-fixtures ()
   "LEXTER-O23: a terminal reset onto a fresh grid, with the store and the
 renderer's records kept, takes the same range and indices as it would first,
-and reaches the GPU with its own colours, whatever the fixture before it drew."
+and reaches the GPU with its own colors, whatever the fixture before it drew."
   (let* ((atlas (make-test-atlas))
          (store (lexter/swatches:make-swatch-store))
          (gpu (make-test-gpu)))
-    (flet ((fixture (colours)
+    (flet ((fixture (colors)
              ;; As TERMINAL-RESET does: a new terminal's table, a fresh grid,
              ;; and the old table's ranges returned when it is replaced
              (let ((screen (make-test-screen :cols 4 :rows 1 :store store))
                    (grid (make-test-grid :cols 4 :rows 1)))
-               (loop :for fg :in colours
+               (loop :for fg :in colors
                      :for col :from 0
-                     :do (write-coloured screen col 0 #x41 0 fg))
+                     :do (write-colored screen col 0 #x41 0 fg))
                (flush :screen screen :grid grid :atlas atlas)
                (gpu-upload gpu store)
                (lexter/swatches:release-swatch-table (lexter/model:screen-swatches screen))
-               (loop :for col :below (length colours)
+               (loop :for col :below (length colors)
                      :collect (grid-swatch grid col 0)))))
       (let* ((first (fixture '(1 3 5)))
              (second (fixture '(2))))
@@ -93,13 +93,13 @@ and reaches the GPU with its own colours, whatever the fixture before it drew."
 (def-test flush-survives-a-full-swatch-table ()
   "LEXTER-O24: a terminal whose table holds more distinct swatches than one
 range takes a second range, and a cell built after it is still drawn in its
-own colours, from that range."
+own colors, from that range."
   (with-clean-terminal ()
     (let ((table (lexter/model:screen-swatches *screen*)))
       (fill-table table 2100)
-      (write-coloured *screen* 0 0 #x41 1 2)
+      (write-colored *screen* 0 0 #x41 1 2)
       (finishes (flush))
-      (assert-that (grid-cell-colours *grid* 0 0) (contains 1 2 2 0))
+      (assert-that (grid-cell-colors *grid* 0 0) (contains 1 2 2 0))
       (is (= (aref (lexter/swatches:swatch-table-ranges table) 1)
              (range-of (grid-swatch *grid* 0 0)))))))
 
@@ -108,13 +108,13 @@ own colours, from that range."
 ;;; ------------------------------------------------------------
 
 (def-test global-swatch-zero-is-the-default ()
-  "Global swatch 0 is the default colours, background 0 and foreground 7,
+  "Global swatch 0 is the default colors, background 0 and foreground 7,
 because the store's display table takes range 0 when the store is made
 (LEXTER-D83)."
   (let ((store (lexter/swatches:make-swatch-store)))
     (is (eq (lexter/swatches:swatch-store-display-table store)
             (lexter/swatches:range-owner store 0)))
-    (assert-that (swatch-colours store 0) (contains 0 7 7 0))))
+    (assert-that (swatch-colors store 0) (contains 0 7 7 0))))
 
 (def-test global-index-is-range-base-plus-offset ()
   "A table's swatches are numbered from its range's base: the first terminal
@@ -127,15 +127,15 @@ swatch."
     (is (= 2048 (lexter/model:default-swatch screen)))
     (flush :screen screen :grid grid :atlas (make-test-atlas))
     (is (= 2048 (grid-swatch grid 2 0)))
-    (is (= 2049 (intern-colours screen 0 4)))))
+    (is (= 2049 (intern-colors screen 0 4)))))
 
 (def-test flush-copies-global-indices-unchanged ()
   "The flush gives a cell the global index its terminal's table holds for the
 swatch of its style, unchanged (LEXTER-D100, LEXTER-D124)."
   (with-clean-terminal ()
-    (write-coloured *screen* 0 0 #x41 0 4)
+    (write-colored *screen* 0 0 #x41 0 4)
     (flush)
-    (is (= (intern-colours *screen* 0 4) (grid-swatch *grid* 0 0)))))
+    (is (= (intern-colors *screen* 0 4) (grid-swatch *grid* 0 0)))))
 
 (def-test table-takes-another-range-when-it-fills ()
   "A table whose range is full takes the lowest free range for its next
@@ -162,7 +162,7 @@ take the whole store; a table at its limit takes no further range."
 
 (def-test full-table-gives-its-nearest-swatch ()
   "A full table interns nothing new: it returns its existing swatch whose four
-slots are nearest in colour, by the squared RGB distances in the palette
+slots are nearest in color, by the squared RGB distances in the palette
 (LEXTER-DRAFT-cell-model-revision-D24)."
   (let* ((store (lexter/swatches:make-swatch-store :max-table-ranges 1))
          (table (lexter/swatches:make-swatch-table store))
@@ -210,16 +210,16 @@ intern into ranges it no longer owns."
 
 (def-test alternate-screen-shares-the-table ()
   "A terminal's primary and alternate screens share one swatch table, so a
-full-screen program takes no range of its own and colours keep their indices
+full-screen program takes no range of its own and colors keep their indices
 across the switch (LEXTER-DRAFT-cell-model-revision-D24)."
   (with-clean-terminal ()
-    (let ((before (intern-colours *screen* 0 3)))
+    (let ((before (intern-colors *screen* 0 3)))
       (feed (csi "?1049h"))
       (let ((alternate (lexter/vt-handler:vt-handler-screen *handler*)))
         (is-false (eq alternate *screen*))
         (is (eq (lexter/model:screen-swatches *screen*)
                 (lexter/model:screen-swatches alternate)))
-        (is (= before (intern-colours alternate 0 3)))))))
+        (is (= before (intern-colors alternate 0 3)))))))
 
 ;;; ------------------------------------------------------------
 ;;; Uploads
@@ -232,7 +232,7 @@ new swatch uploads that swatch alone."
     (let ((gpu (make-test-gpu)))
       (gpu-upload gpu *store*)
       (is (null (gpu-upload gpu *store*)))
-      (let* ((swatch (intern-colours *screen* 0 5))
+      (let* ((swatch (intern-colors *screen* 0 5))
              (spans (gpu-upload gpu *store*)))
         (is (= 1 (length spans)))
         (is (= swatch (first (first spans))))
@@ -280,7 +280,7 @@ compositor draws gets global swatch 0."
          (swatch (lexter/panes:display-swatch pane 0 11)))
     (is (= 0 (range-of swatch)))
     (is (plusp swatch))
-    (assert-that (swatch-colours store swatch) (contains 0 11 11 0))
+    (assert-that (swatch-colors store swatch) (contains 0 11 11 0))
     (is (= 0 (lexter/panes:display-swatch loose 0 11)))))
 
 (def-test terminal-pane-takes-and-returns-a-table ()

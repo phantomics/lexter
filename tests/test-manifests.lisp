@@ -5,7 +5,7 @@
 ;;;; worked records of the cell-model architecture (LEXTER-0016, Appendices),
 ;;;; compared byte for byte, each 32-bit word little-endian.
 ;;;;
-;;;; In these records swatch #x1234 has the background colour in slot 0 and the
+;;;; In these records swatch #x1234 has the background color in slot 0 and the
 ;;;; foreground in slot 1, swatch #x0567 holds red in slot 2, and the palette
 ;;;; slot is 7. The letter g is at atlas position 103, among the fonts' glyphs,
 ;;;; which begin at 64; the line glyphs are at 8 + 8 x style + flags
@@ -57,7 +57,7 @@ all zeros, and so is a fresh record array (LEXTER-D83, LEXTER-0016 Appendices)."
     (lexter/manifests:write-plain-record *records* 1)
     (is (equalp (record-octets) (record-at 1)))))
 
-(def-test the-letter-g-underlined-in-the-text-s-colour ()
+(def-test the-letter-g-underlined-in-the-text-s-color ()
   "The underlined g has two glyph words, the type bit of glyph 1 marking it a
 mask: g as a layer in ink slot 1, and the underline glyph 9 cutting it by
 union, reaching one layer (LEXTER-D83, LEXTER-D84, LEXTER-D88)."
@@ -82,7 +82,7 @@ in the same swatch, so a reversed cell needs no swatch of its own
       :g0 (:glyph *g* :ink-slot 0))
     (is (equalp (record-octets 0 1 0 0  #x34 #x12 7 1  *g* 0 0 0) (record-at 0)))))
 
-(def-test a-red-underline-beneath-g-and-a-strikethrough-in-its-colour ()
+(def-test a-red-underline-beneath-g-and-a-strikethrough-in-its-color ()
   "An SGR 58 underline is a layer beneath the text in a slot of its own, and a
 strikethrough beside it a mask on the text: three glyph words, of which only
 glyph 2 is a mask (LEXTER-D85, LEXTER-D88)."
@@ -96,7 +96,7 @@ glyph 2 is a mask (LEXTER-D85, LEXTER-D88)."
 
 (def-test a-spelling-checker-s-underline-beneath-g ()
   "A line the terminal never writes, here the underline of line style 1, is a
-layer beneath the text in its own colour; both glyph words are layers
+layer beneath the text in its own color; both glyph words are layers
 (LEXTER-D88, LEXTER-D89)."
   (with-clean-records ()
     (lexter/manifests:write-plain-record *records* 0
@@ -120,7 +120,7 @@ bar and the blocks are at atlas positions 200 to 202 (LEXTER-D85)."
 
 (def-test a-mask-reaching-two-layers ()
   "A mask whose reach field is 1 cuts the two layers before it: the left half,
-at atlas position 203, reveals g and its coloured underline up to the middle
+at atlas position 203, reveals g and its colored underline up to the middle
 of the cell (LEXTER-D85)."
   (with-clean-records ()
     (lexter/manifests:write-plain-record *records* 0
@@ -226,7 +226,7 @@ make a mask signals an error and leaves the record as it was (LEXTER-D84)."
 (def-test the-shared-view-reads-a-format-it-does-not-build ()
   "The first eight bytes read alike in every format, so a record of a format
 not yet built, or of no defined format, is read through the shared view: its
-format, drawing flags, and colours (LEXTER-D81, LEXTER-D82)."
+format, drawing flags, and colors (LEXTER-D81, LEXTER-D82)."
   (with-clean-records ()
     (put-record 0 (record-octets 4 1 #x81 #x22  #x34 #x12 9 #x21))
     (put-record 1 (record-octets 9 0 0 0  0 0 0 0))
@@ -383,7 +383,7 @@ one set signals a failed check (LEXTER-D127, LEXTER-D130)."
 
 (def-test texels-are-four-bytes-in-their-store-s-order ()
   "A swatch texel holds its four palette indices, slots 0 to 3, and a palette
-texel the red, green, blue, and alpha bytes of a colour, in the RGBA8UI order
+texel the red, green, blue, and alpha bytes of a color, in the RGBA8UI order
 the GPU's integer stores read (LEXTER-D109, LEXTER-D130)."
   (with-clean-records ()
     (let ((swatches (make-array 8 :element-type '(unsigned-byte 8) :initial-element 0))
@@ -398,7 +398,7 @@ the GPU's integer stores read (LEXTER-D109, LEXTER-D130)."
                                         (lexter/manifests:read-palette-texel palette 1)))))))
 
 (def-test the-default-palette-is-written-through-the-palette-texel ()
-  "The default palette's colours are palette texels: entry 1, dark red, reads
+  "The default palette's colors are palette texels: entry 1, dark red, reads
 as 170, 0, 0, opaque, and entry 255, the last of the greyscale ramp, as 238
 in each component (LEXTER-D130)."
   (with-clean-records ()
@@ -409,11 +409,11 @@ in each component (LEXTER-D130)."
                                      (lexter/manifests:read-palette-texel palette 255)))))))
 
 ;;; ------------------------------------------------------------
-;;; The inline-colour format  (LEXTER-D82)
+;;; The inline-color format  (LEXTER-D82)
 ;;; ------------------------------------------------------------
 
 (defun inline-test-record (&rest glyph-fields)
-  "A record array of one inline-colour record whose slots are coloured
+  "A record array of one inline-color record whose slots are colored
 #x102030, #x405060, #x708090, and #xA0B0C0, with no glyphs unless
 GLYPH-FIELDS, its glyph count, type bits, and glyph words, are given."
   (let ((records (lexter/manifests:make-record-array 1)))
@@ -429,21 +429,21 @@ GLYPH-FIELDS, its glyph count, type bits, and glyph words, are given."
             :g1 (:glyph glyph-1 :operation :union)))))
     records))
 
-(def-test an-inline-record-holds-its-slots-colours-from-byte-20 ()
-  "LEXTER-D82: an inline-colour record's format byte is 2, and its payload,
-bytes 20-31, holds the colours of slots 0-3, red, green, and blue a byte each;
+(def-test an-inline-record-holds-its-slots-colors-from-byte-20 ()
+  "LEXTER-D82: an inline-color record's format byte is 2, and its payload,
+bytes 20-31, holds the colors of slots 0-3, red, green, and blue a byte each;
 it keeps every invariant of a record."
   (let ((records (inline-test-record :count 2 :type-1 1 :glyph-0 65 :glyph-1 9)))
     (is (= 2 (aref records 0)))
     (is (equalp #(#x10 #x20 #x30 #x40 #x50 #x60 #x70 #x80 #x90 #xA0 #xB0 #xC0)
                 (subseq records 20 32)))
     (is (equal '(#x102030 #x405060 #x708090 #xA0B0C0)
-               (multiple-value-list (lexter/manifests:inline-colours-of records 0))))
-    (is (eq :inline-colours (lexter/manifests:record-format records 0)))
+               (multiple-value-list (lexter/manifests:inline-colors-of records 0))))
+    (is (eq :inline-colors (lexter/manifests:record-format records 0)))
     (is (null (lexter/manifests:record-invariant-violations records 0)))))
 
 (def-test an-inline-record-holds-three-glyph-words ()
-  "LEXTER-D82: an inline-colour record has three glyph words, words 2-4: a
+  "LEXTER-D82: an inline-color record has three glyph words, words 2-4: a
 glyph count beyond them breaks the invariants, as does a glyph word or type
 bit in use beyond its count, and a type bit for a fourth glyph is a reserved
 bit."
@@ -458,7 +458,7 @@ bit."
     (is (member :reserved-bits (lexter/manifests:record-invariant-violations records 0)))))
 
 (def-test glyph-words-are-read-alike-in-both-glyph-formats ()
-  "LEXTER-D82, LEXTER-D84: the glyph words of an inline-colour record are read
+  "LEXTER-D82, LEXTER-D84: the glyph words of an inline-color record are read
 and written by the same accessors as a plain record's: its glyphs, its ink
 slots, its topmost layer, and its masks."
   (let ((records (inline-test-record :count 2 :type-1 1 :glyph-0 65 :glyph-1 9)))
@@ -469,4 +469,4 @@ slots, its topmost layer, and its masks."
     (setf (lexter/manifests:record-ink-slot records 0 0) 3)
     (is (= 3 (lexter/manifests:record-ink-slot records 0 0)))
     (is (equal '(#x102030 #x405060 #x708090 #xA0B0C0)
-               (multiple-value-list (lexter/manifests:inline-colours-of records 0))))))
+               (multiple-value-list (lexter/manifests:inline-colors-of records 0))))))

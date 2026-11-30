@@ -87,7 +87,7 @@ screen is drawn again."
 
 (def-test scrolled-back-view-draws-no-cursor ()
   "LEXTER-O30: no cursor is drawn while the view is scrolled back: the cell at
-the cursor's place in the grid keeps the colours of the line it shows."
+the cursor's place in the grid keeps the colors of the line it shows."
   (with-history (pane grid)
     (lexter/model:set-cursor-visible (view-screen pane) t)
     (scroll-to pane 1)

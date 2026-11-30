@@ -33,12 +33,12 @@
 ;;;;   w3  1000 characters typed, one for each frame: each is written when
 ;;;;       the last has been drawn.
 ;;;;   w4  cat of a generated file of 20 MB of plain text.
-;;;;   w5  cat of a generated file of 20 MB with SGR colours in most words.
+;;;;   w5  cat of a generated file of 20 MB with SGR colors in most words.
 ;;;;   w6  Full screens drawn by cursor addressing, one for each frame.
 ;;;;   w7  A vertical bar, four cells wide and as tall as the window, moving
 ;;;;       three cells a frame, for the eye to judge tearing by: a tear shows
 ;;;;       as a step in the bar's edge (LEXTER-DRAFT-frame-pacing-log).
-;;;;   w8  cat of a generated file of pictures in 24-bit colour, each cell an
+;;;;   w8  cat of a generated file of pictures in 24-bit color, each cell an
 ;;;;       upper half block in a foreground and background of its own, as a
 ;;;;       picture drawn in characters has, each picture drawn over the last
 ;;;;       from the top of the window (LEXTER-DRAFT-style-freeing-D5).
@@ -168,24 +168,24 @@
     (dotimes (i (length word) word)
       (setf (char word i) (code-char (+ 97 (next-random rng 26)))))))
 
-(defparameter *word-colours*
+(defparameter *word-colors*
   '("31" "32" "33" "34" "35" "36" "01;31" "01;32" "01;34" "01;36" "1;33" "90")
-  "The SGR parameters of coloured words, as compiler output and ls --color
-   colour them.")
+  "The SGR parameters of colored words, as compiler output and ls --color
+   color them.")
 
 (defun esc (stream &rest parts)
   "Write ESC [ and PARTS to STREAM."
   (format stream "~c[~{~a~}" #\Esc parts))
 
-(defun write-stream-line (rng out colour)
+(defun write-stream-line (rng out color)
   "Write a line of words to OUT, up to 110 columns, each word with SGR
-   colours four times in five when COLOUR, and a line feed."
+   colors four times in five when COLOR, and a line feed."
   (let ((target (next-random rng 111)) (column 0))
     (loop :while (< column target)
           :do (let ((word (random-word rng)))
                 (when (plusp column) (write-char #\Space out) (incf column))
-                (if (and colour (< (next-random rng 5) 4))
-                    (progn (esc out (nth (next-random rng (length *word-colours*)) *word-colours*) "m")
+                (if (and color (< (next-random rng 5) 4))
+                    (progn (esc out (nth (next-random rng (length *word-colors*)) *word-colors*) "m")
                            (write-string word out)
                            (esc out "0m"))
                     (write-string word out))
@@ -200,17 +200,17 @@
     (unless (probe-file path)
       (ensure-directories-exist path)
       (format t "~&Generating ~a ...~%" (file-namestring path))
-      (let ((rng (make-rng)) (colour (eq workload :w5)))
+      (let ((rng (make-rng)) (color (eq workload :w5)))
         (with-open-file (out path :direction :output :if-exists :supersede
                                   :external-format :latin-1)
           (loop :while (< (file-position out) *stream-bytes*)
-                :do (write-stream-line rng out colour)))))
+                :do (write-stream-line rng out color)))))
     path))
 
 (defun picture-file (workload cols rows)
   "The file WORKLOAD, :W8 or :W9, cats in a window of COLS by ROWS cells:
    *PICTURES* pictures of COLS - 1 by ROWS upper half blocks, each block's
-   foreground and background 24-bit colours from the seed, so that no two
+   foreground and background 24-bit colors from the seed, so that no two
    cells share a style; for w8 each picture from the window's top, drawn
    over the last, and for w9 each line ended by a line feed, so that the
    pictures scroll into the history. A line leaves the last column empty,
@@ -282,7 +282,7 @@
 
 (defun full-screens (cols rows)
   "W6's items: *SCREENS* screens of COLS by ROWS, each drawn row by row by
-   cursor addressing, every row filled with words in colours on colours, as a
+   cursor addressing, every row filled with words in colors on colors, as a
    full-screen program redraws."
   (let ((rng (make-rng)))
     (coerce

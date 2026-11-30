@@ -24,7 +24,7 @@
     grid))
 
 (def-test the-cell-checksum-ignores-the-order-of-interning ()
-  "LEXTER-D108: two grids whose cells draw the same colours have the same cell
+  "LEXTER-D108: two grids whose cells draw the same colors have the same cell
 checksum though their swatches were interned in opposite orders and have
 different indices, since each swatch counts as the palette indices it
 resolves to."
@@ -89,7 +89,7 @@ blink flag, and a palette index of the cell's swatch."
                           (lexter/manifests:patch-record-common records 0 :swatch c)))))))
 
 (def-test the-cell-checksum-sees-the-palettes-drawn-in ()
-  "LEXTER-D108: a colour changed in a palette that a cell draws in changes the
+  "LEXTER-D108: a color changed in a palette that a cell draws in changes the
 cell checksum, as OSC 4 changes it; a palette that no cell draws in does not
 count."
   (let* ((store (lexter/swatches:make-swatch-store))
@@ -163,15 +163,15 @@ not change."
           (lexter/vt-handler:process-output handler (octets (csi "1;1H")))
           (is (/= shown (checksum))))))))
 
-(def-test the-cell-checksum-sees-an-inline-cell-s-colours ()
-  "LEXTER-D108, LEXTER-D82: the cell checksum counts the colours an
-inline-colour cell holds, so that cells alike but for one colour of their
+(def-test the-cell-checksum-sees-an-inline-cell-s-colors ()
+  "LEXTER-D108, LEXTER-D82: the cell checksum counts the colors an
+inline-color cell holds, so that cells alike but for one color of their
 payload differ, and the same cells written twice agree."
   (let ((store (lexter/swatches:make-swatch-store)))
-    (flet ((grid-with (colour)
+    (flet ((grid-with (color)
              (let ((grid (lexter/grid:make-display-grid :cols 1 :rows 1 :atlas (make-test-atlas))))
                (lexter/grid:write-text-record grid 0 0 :glyph 3
-                                              :colours (vector 0 colour colour 0))
+                                              :colors (vector 0 color color 0))
                grid)))
       (is (= (checksum-of (grid-with #x102030) store)
              (checksum-of (grid-with #x102030) store)))

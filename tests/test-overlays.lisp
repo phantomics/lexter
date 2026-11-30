@@ -38,7 +38,7 @@ reversed blank cell too (LEXTER-D93)."
 
 (def-test a-block-cursor-keeps-the-cell-s-other-layers-and-its-blink ()
   "A block cursor exchanges only the topmost layer's ink slot, so a red SGR 58
-underline beneath the text keeps its colour, and the copy keeps the cell's
+underline beneath the text keeps its color, and the copy keeps the cell's
 blink flag, so the text under the cursor blinks with its neighbours
 (LEXTER-D93)."
   (with-clean-overlays ()
@@ -215,9 +215,9 @@ block as its two halves, generated glyphs 7 and 8, one box around both cells
       (is (equal '((3) (2)) (style-glyphs :bar)))
       (is (equal '((7 8) (2 3)) (style-glyphs :block :focused nil))))))
 
-(def-test a-glyph-cursor-takes-the-colour-of-the-text-beneath ()
+(def-test a-glyph-cursor-takes-the-color-of-the-text-beneath ()
   "LEXTER-O86: a glyph cursor is drawn in the cell's own swatch and its
-topmost layer's ink slot, so reverse video gives it the text's colour there,
+topmost layer's ink slot, so reverse video gives it the text's color there,
 slot 0; over an empty cell it takes slot 1, the foreground."
   (with-clean-terminal ()
     (lexter/model:set-cursor-style *screen* :underline)
@@ -502,7 +502,7 @@ still damage to another that has not (LEXTER-D145, LEXTER-D113)."
   "LEXTER-O88: a highlighted cell is two instances: a fill in the highlight's
 swatch, drawing its background and no glyphs, then a copy of the cell
 drawing its glyphs alone, in the cell's own swatch, so the text keeps its
-colours over the fill."
+colors over the fill."
   (with-clean-overlays ()
     (lexter/grid:write-text-record *grid* 2 1 :glyph *cursor-g* :swatch 7 :palette-slot 3)
     (is (equal '(0 1) (lexter/overlays:add-highlight *overlays* *grid* 2 1 2 1 :swatch 9)))
@@ -549,54 +549,54 @@ LEXTER-D126)."
     (is (equal '((1 0) (2 0) (3 0) (4 0) (5 0)) (highlighted-cells)))))
 
 ;;; ------------------------------------------------------------
-;;; Over inline-colour cells  (LEXTER-D82)
+;;; Over inline-color cells  (LEXTER-D82)
 ;;; ------------------------------------------------------------
 
-(defvar *inline-colours* (vector #x102030 #xF0C040 #x40E0A0 #x9030C0)
-  "The colours of the inline-colour cells the overlay tests write.")
+(defvar *inline-colors* (vector #x102030 #xF0C040 #x40E0A0 #x9030C0)
+  "The colors of the inline-color cells the overlay tests write.")
 
-(defun instance-inline-colours (index &optional (list *overlays*))
-  "The four colours of overlay instance INDEX of LIST, an inline-colour
+(defun instance-inline-colors (index &optional (list *overlays*))
+  "The four colors of overlay instance INDEX of LIST, an inline-color
 record."
   (let ((copy (lexter/manifests:overlay-record (lexter/overlays:overlay-list-instances list)
                                                index)))
     (values (lexter/manifests:record-format copy 0)
-            (multiple-value-list (lexter/manifests:inline-colours-of copy 0))
+            (multiple-value-list (lexter/manifests:inline-colors-of copy 0))
             copy)))
 
-(def-test a-block-cursor-over-an-inline-cell-keeps-its-colours ()
-  "LEXTER-D93, LEXTER-D82: the block cursor over a cell of the inline-colour
-format is a copy of it in that format, its colours kept, with its background
+(def-test a-block-cursor-over-an-inline-cell-keeps-its-colors ()
+  "LEXTER-D93, LEXTER-D82: the block cursor over a cell of the inline-color
+format is a copy of it in that format, its colors kept, with its background
 slot and its topmost layer's ink slot exchanged."
   (with-clean-overlays ()
-    (lexter/grid:write-text-record *grid* 1 0 :glyph 3 :colours *inline-colours*)
+    (lexter/grid:write-text-record *grid* 1 0 :glyph 3 :colors *inline-colors*)
     (let ((index (first (lexter/overlays:add-block-cursor *overlays* *grid* 1 0))))
-      (multiple-value-bind (format colours copy) (instance-inline-colours index)
-        (is (eq :inline-colours format))
-        (is (equal (coerce *inline-colours* 'list) colours))
+      (multiple-value-bind (format colors copy) (instance-inline-colors index)
+        (is (eq :inline-colors format))
+        (is (equal (coerce *inline-colors* 'list) colors))
         (is (= 1 (lexter/manifests:read-record-common copy 0 :background-slot)))
         (is (= 0 (lexter/manifests:record-ink-slot copy 0 0)))))))
 
-(def-test a-glyph-cursor-over-inline-text-takes-its-colours ()
+(def-test a-glyph-cursor-over-inline-text-takes-its-colors ()
   "LEXTER-D93, LEXTER-O86, LEXTER-D82: a glyph cursor over text of the
-inline-colour format is drawn in that format, with the text's colours and its
-ink slot, so that it takes the colour of the text beneath."
+inline-color format is drawn in that format, with the text's colors and its
+ink slot, so that it takes the color of the text beneath."
   (with-clean-overlays ()
-    (lexter/grid:write-text-record *grid* 2 0 :glyph 3 :colours *inline-colours* :ink-slot 2)
+    (lexter/grid:write-text-record *grid* 2 0 :glyph 3 :colors *inline-colors* :ink-slot 2)
     (let ((index (first (lexter/overlays:add-cursor *overlays* *grid* 2 0 :underline))))
-      (multiple-value-bind (format colours copy) (instance-inline-colours index)
-        (is (eq :inline-colours format))
-        (is (equal (coerce *inline-colours* 'list) colours))
+      (multiple-value-bind (format colors copy) (instance-inline-colors index)
+        (is (eq :inline-colors format))
+        (is (equal (coerce *inline-colors* 'list) colors))
         (is (= 2 (lexter/manifests:record-ink-slot copy 0 0)))))))
 
-(def-test a-highlight-keeps-inline-text-in-its-own-colours ()
+(def-test a-highlight-keeps-inline-text-in-its-own-colors ()
   "LEXTER-D142, LEXTER-O88, LEXTER-D82: a highlight over a cell of the
-inline-colour format adds the fill, then a copy of the cell drawing its
-glyphs alone, in its own colours."
+inline-color format adds the fill, then a copy of the cell drawing its
+glyphs alone, in its own colors."
   (with-clean-overlays ()
-    (lexter/grid:write-text-record *grid* 0 0 :glyph 3 :colours *inline-colours*)
+    (lexter/grid:write-text-record *grid* 0 0 :glyph 3 :colors *inline-colors*)
     (let ((indices (lexter/overlays:add-highlight *overlays* *grid* 0 0 0 0)))
       (is (= 2 (length indices)))
-      (multiple-value-bind (format colours) (instance-inline-colours (second indices))
-        (is (eq :inline-colours format))
-        (is (equal (coerce *inline-colours* 'list) colours))))))
+      (multiple-value-bind (format colors) (instance-inline-colors (second indices))
+        (is (eq :inline-colors format))
+        (is (equal (coerce *inline-colors* 'list) colors))))))

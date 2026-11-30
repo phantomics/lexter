@@ -64,7 +64,7 @@ file defines or calls a SET-SWATCH."
 
 (def-test one-default-palette ()
   "LEXTER-O36: the default palette is the same wherever it is made, so a
-colour does not change when the first pane is focused."
+color does not change when the first pane is focused."
   (is (equalp (lexter/model:make-default-palette)
               (lexter/panes::make-xterm-palette))))
 

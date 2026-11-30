@@ -191,13 +191,13 @@ a normal field made non-display hides its characters (LEXTER-D128)."
     (is-true (lexter/model:style-invisible (cell-style-at screen 2)))))
 
 (def-test extended-attributes-are-the-cell-s-style ()
-  "A cell's extended colour and highlight are its style: the colour a palette
+  "A cell's extended color and highlight are its style: the color a palette
 foreground, reverse, underscore, and blink the style's attributes."
   (let ((screen (lexter/tn3270:make-tn3270-screen)))
     (paint screen (sba 0) #x28 #x42 #xF2 #x28 #x41 #xF2 #xC1
            #x28 #x41 #xF4 #xC2 #x28 #x41 #xF1 #xC3)
     (let ((a (cell-style-at screen 0)) (b (cell-style-at screen 1)) (c (cell-style-at screen 2)))
-      (is (= (lexter/model:palette-colour 9) (lexter/model:style-foreground a)))
+      (is (= (lexter/model:palette-color 9) (lexter/model:style-foreground a)))
       (is-true (lexter/model:style-reverse a))
       (is-true (lexter/model:style-underline b))
       (is-true (lexter/model:style-blink c)))))

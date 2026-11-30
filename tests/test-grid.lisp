@@ -71,7 +71,7 @@ position 0, not with codepoint 32."
 its glyph in ink slot 1 over background slot 0 of its style's swatch, in the
 terminal's palette slot (LEXTER-D83, LEXTER-D87)."
   (with-clean-terminal ()
-    (write-coloured *screen* 0 0 #x41 0 4)
+    (write-colored *screen* 0 0 #x41 0 4)
     (lexter/model:set-cursor-visible *screen* nil)
     (lexter/model:flush-to-display *screen* *grid* :atlas *atlas* :palette-slot 3)
     (let ((record (grid-record *grid* 0 0)))
@@ -80,7 +80,7 @@ terminal's palette slot (LEXTER-D83, LEXTER-D87)."
       (is (= 1 (getf (getf record :g0) :ink-slot)))
       (is (= 0 (getf record :background-slot)))
       (is (= 3 (getf record :palette-slot)))
-      (is (= (intern-colours *screen* 0 4) (getf record :swatch))))))
+      (is (= (intern-colors *screen* 0 4) (getf record :swatch))))))
 
 (def-test reverse-video-is-built-through-the-background-slot ()
   "Reverse video is built as the background slot 1 and the text's ink slot 0,
@@ -96,18 +96,18 @@ swatch of its own (LEXTER-D86, LEXTER-O24)."
       (is (= 0 (getf (getf reversed :g0) :ink-slot))))))
 
 (def-test invisible-text-is-built-with-no-glyphs ()
-  "Invisible text (SGR 8) is built with a glyph count of 0, in its colours,
+  "Invisible text (SGR 8) is built with a glyph count of 0, in its colors,
 and its characters are kept in the text grid (LEXTER-D83)."
   (with-clean-terminal ()
     (feed (csi "8;41m") "A")
     (flush)
     (is (= #x41 (screen-char *screen* 0 0)))
     (is (= 0 (getf (grid-record *grid* 0 0) :glyph-count)))
-    (is (equal '(1 7 7 0) (grid-cell-colours *grid* 0 0)))))
+    (is (equal '(1 7 7 0) (grid-cell-colors *grid* 0 0)))))
 
-(def-test an-underline-is-a-mask-in-the-text-s-colour ()
+(def-test an-underline-is-a-mask-in-the-text-s-color ()
   "An underlined character is built with the single underline, line glyph 9,
-as a union mask on its glyph, so that it takes the text's colour
+as a union mask on its glyph, so that it takes the text's color
 (LEXTER-D88, LEXTER-D89)."
   (with-clean-terminal ()
     (feed (csi "4m") "A")

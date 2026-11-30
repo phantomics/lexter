@@ -66,29 +66,29 @@ cannot be split across rows (LEXTER-D98)."
 ;;; ------------------------------------------------------------
 
 (def-test rgb-to-256-stays-in-the-palette ()
-  "LEXTER-O21: every 24-bit colour maps to an index of the 256-colour palette,
+  "LEXTER-O21: every 24-bit color maps to an index of the 256-color palette,
 the light greys at the top of the ramp included."
   (is (<= 0 (lexter/vt-handler::rgb-to-256 248 248 248) 255))
   (is (<= 0 (lexter/vt-handler::rgb-to-256 255 255 255) 255)))
 
-(def-test truecolour-grey-does-not-stop-the-parse ()
+(def-test truecolor-grey-does-not-stop-the-parse ()
   "LEXTER-O21: a 24-bit light grey from the host is drawn in that grey, in a
-cell of the inline-colour format (LEXTER-D82), and the text after it is
+cell of the inline-color format (LEXTER-D82), and the text after it is
 written; the parse is not abandoned partway through the buffer."
   (with-clean-terminal ()
     (finishes (feed (csi "38;2;248;248;248m") "A"))
     (is (= #x41 (screen-char *screen* 0 0)))
     (flush)
-    (is (eq :inline-colours (grid-cell-format *grid* 0 0)))
-    (is (= #xF8F8F8 (second (grid-cell-inline-colours *grid* 0 0))))))
+    (is (eq :inline-colors (grid-cell-format *grid* 0 0)))
+    (is (= #xF8F8F8 (second (grid-cell-inline-colors *grid* 0 0))))))
 
-(def-test indexed-colour-out-of-range-is-ignored ()
-  "LEXTER-O21: an indexed colour above 255 is ignored, and the current colour
+(def-test indexed-color-out-of-range-is-ignored ()
+  "LEXTER-O21: an indexed color above 255 is ignored, and the current color
 stays as it was (LEXTER-D68)."
   (with-clean-terminal ()
     (feed (csi "31m"))
     (finishes (feed (csi "38;5;300m")))
-    (is (= (lexter/model:palette-colour 1) (lexter/model:style-foreground (current-style))))))
+    (is (= (lexter/model:palette-color 1) (lexter/model:style-foreground (current-style))))))
 
 (def-test tab-after-widening-reaches-the-new-stops ()
   "LEXTER-O21: after the terminal is widened, a tab beyond the old width moves
@@ -312,16 +312,16 @@ policy gives it."
   "The window title *HANDLER* holds."
   (lexter/vt-handler::vt-handler-window-title *handler*))
 
-(def-test truecolour-component-out-of-range-is-ignored ()
-  "LEXTER-O21: a 24-bit colour with a component above 255, outside the range
-xterm documents, is ignored, and the current colour stays as it was
+(def-test truecolor-component-out-of-range-is-ignored ()
+  "LEXTER-O21: a 24-bit color with a component above 255, outside the range
+xterm documents, is ignored, and the current color stays as it was
 (LEXTER-D68)."
   (with-clean-terminal ()
     (feed (csi "31m"))
     (finishes (feed (csi "38;2;300;0;0m")))
     (finishes (feed (csi "48;2;1000;1000;1000m")))
-    (is (= (lexter/model:palette-colour 1) (lexter/model:style-foreground (current-style))))
-    (is (= lexter/model:+default-colour+ (lexter/model:style-background (current-style))))))
+    (is (= (lexter/model:palette-color 1) (lexter/model:style-foreground (current-style))))
+    (is (= lexter/model:+default-color+ (lexter/model:style-background (current-style))))))
 
 (def-test erase-with-an-undefined-mode-is-ignored ()
   "LEXTER-O21: an erase in display or in line whose mode xterm does not define
@@ -425,7 +425,7 @@ character drops that character, rather than showing the bytes it has
 (def-test sgr-is-kept-as-the-host-sent-it ()
   "The style a cell is written in holds its SGR attributes as the host sent
 them: a palette foreground, a 24-bit background, bold, strikethrough,
-overline, and an SGR 58 line colour; drawing them is decided later
+overline, and an SGR 58 line color; drawing them is decided later
 (LEXTER-D118, LEXTER-D125)."
   (with-clean-terminal ()
     (feed (csi "1;9;53;31;48;2;1;2;3;58;5;196m") "A")
@@ -433,19 +433,19 @@ overline, and an SGR 58 line colour; drawing them is decided later
       (is-true (lexter/model:style-bold style))
       (is-true (lexter/model:style-strikethrough style))
       (is-true (lexter/model:style-overline style))
-      (is (= (lexter/model:palette-colour 1) (lexter/model:style-foreground style)))
-      (is (= (lexter/model:rgb-colour 1 2 3) (lexter/model:style-background style)))
-      (is (= (lexter/model:palette-colour 196) (lexter/model:style-underline-colour style))))))
+      (is (= (lexter/model:palette-color 1) (lexter/model:style-foreground style)))
+      (is (= (lexter/model:rgb-color 1 2 3) (lexter/model:style-background style)))
+      (is (= (lexter/model:palette-color 196) (lexter/model:style-underline-color style))))))
 
-(def-test default-colours-are-not-palette-colours ()
-  "SGR 39 and 49 select the default colours, which a style keeps apart from
-palette colours 7 and 0, so that bold-as-bright can leave the default
+(def-test default-colors-are-not-palette-colors ()
+  "SGR 39 and 49 select the default colors, which a style keeps apart from
+palette colors 7 and 0, so that bold-as-bright can leave the default
 foreground alone (LEXTER-D125)."
   (with-clean-terminal ()
     (feed (csi "37;40m") "A" (csi "39;49m") "B")
-    (is (= (lexter/model:palette-colour 7) (lexter/model:style-foreground (style-at 0 0))))
-    (is (= lexter/model:+default-colour+ (lexter/model:style-foreground (style-at 1 0))))
-    (is (= lexter/model:+default-colour+ (lexter/model:style-background (style-at 1 0))))))
+    (is (= (lexter/model:palette-color 7) (lexter/model:style-foreground (style-at 0 0))))
+    (is (= lexter/model:+default-color+ (lexter/model:style-foreground (style-at 1 0))))
+    (is (= lexter/model:+default-color+ (lexter/model:style-background (style-at 1 0))))))
 
 (def-test saved-cursor-restores-the-style ()
   "DECSC saves the current style with the cursor, and DECRC restores it."

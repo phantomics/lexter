@@ -402,21 +402,23 @@ pending wrap:
 
 ### Implementation
 
-Code references are given without revisions until the code is committed,
-when they are pinned to the commit that holds it.
-
-- **`src/model.lisp`:** the screen's `wrap-pending`; `wrap-pending-p`,
-  `set-wrap-pending`, and `%cancel-wrap`; `set-cursor-position`, which
-  cancels the wrap, so that every movement of the cursor does;
-  `line-feed`, `reverse-line-feed`, `erase-in-display`, `erase-in-line`,
+- **`src/model.lisp`:** the screen's `wrap-pending`;
+  `src/model.lisp:wrap-pending-p@719b050`, `src/model.lisp:set-wrap-pending@719b050`,
+  and `src/model.lisp:%cancel-wrap@719b050`;
+  `src/model.lisp:set-cursor-position@719b050`, which cancels the wrap, so that
+  every movement of the cursor does; `src/model.lisp:line-feed@719b050`,
+  `src/model.lisp:reverse-line-feed@719b050`, `erase-in-display`, `erase-in-line`,
   `erase-chars`, `insert-chars`, `delete-chars`, `insert-lines`,
-  `delete-lines`, and `resize-screen`, which cancel it; and
-  `join-character`, which takes the cursor's cell while it is pending.
-- **`src/vt-handler.lisp`:** `%write-printed-char`, which leaves the cursor
-  in the last column with the wrap pending; `%print-codepoint`, which takes
-  a pending wrap before it writes; and the saved cursor's `saved-wrap` and
-  `alt-saved-wrap`, kept by DECSC, DECRC, `%save-alt-cursor`, and
-  `%restore-alt-cursor`.
+  `delete-lines`, and `src/model.lisp:resize-screen@719b050`, which cancel it; and
+  `src/model.lisp:join-character@719b050`, which takes the cursor's cell while it
+  is pending.
+- **`src/vt-handler.lisp`:** `src/vt-handler.lisp:%write-printed-char@719b050`,
+  which leaves the cursor in the last column with the wrap pending;
+  `src/vt-handler.lisp:%print-codepoint@719b050`, which takes a pending wrap
+  before it writes; and the saved cursor's `saved-wrap` and `alt-saved-wrap`,
+  kept by DECSC and DECRC in `src/vt-handler.lisp:handle-esc@719b050`, and by
+  `src/vt-handler.lisp:%save-alt-cursor@719b050` and
+  `src/vt-handler.lisp:%restore-alt-cursor@719b050`.
 - **`src/packages.lisp`:** the exports.
 
 ### Tests
@@ -454,7 +456,7 @@ in the suite pass unchanged.
 
 ### Files
 
-Table: Files changed by this update.
+Table: Files changed by this update, in commit `719b050`.
 
 | File | Action | Description |
 |---|---|---|
@@ -470,4 +472,4 @@ Table: Files changed by this update.
   (LEXTER-DRAFT-style-freeing-log-D2); they may be widened, at the cost of
   measurements that no longer compare with the plan's.
 - **Code references** to the code this update changes, pinned to the commit
-  that holds it.
+  that holds it. Done: pinned to `719b050`.

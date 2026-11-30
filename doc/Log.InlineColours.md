@@ -8,7 +8,7 @@ language:      en
 status:        Draft
 provenance:
   assistant:   opencode
-  session:     "Later Formats: inline colours, 24-bit colour drawn as the host sends it (2026-11-28)"
+  session:     "Later Formats: inline colours, 24-bit colour drawn as the host sends it (2026-11-28); inline colours in the API, and a colour demo (2026-11-30)"
 relates-to:
   - LEXTER-0017
   - LEXTER-0016
@@ -22,6 +22,8 @@ decisions:
   - LEXTER-DRAFT-inline-colours-D5
   - LEXTER-DRAFT-inline-colours-D6
   - LEXTER-DRAFT-inline-colours-D7
+  - LEXTER-DRAFT-inline-colours-D8
+  - LEXTER-DRAFT-inline-colours-D9
 ---
 
 # Inline Colours: Development Log
@@ -394,3 +396,148 @@ Table: Files added or changed by this step, in commit `4f498b1`.
   none of, would measure it.
 - **Code references** to the code this step changes, pinned to the commit
   that holds it. Done: pinned to `4f498b1`.
+
+## Update 2026-11-30 — Inline colours in the API, and a colour demo
+
+This update records, at the steward's direction, the inline-colour format
+reached through the API, by which chrome, function panes, and applications
+write cells (LEXTER-D124), and a demo of 24-bit colour written through it.
+Until now only a terminal's host could write the format, by SGR 38;2 and
+48;2; the API's calls wrote the plain format alone.
+
+### Design Decisions
+
+The steward settled the route, the form of the colours, the demo's
+animation, its scene, and its place before it was built
+(LEXTER-DRAFT-inline-colours-D8, LEXTER-DRAFT-inline-colours-D9).
+
+### LEXTER-DRAFT-inline-colours-D8 — The API's calls take four slot colours, as :colors
+
+**Status:** Proposed
+
+**Context:** The API's calls, `put-char`, `put-string`, `put-glyph`,
+`put-cell`, and `fill-cells`, name a cell's colours by a swatch, four palette
+entries, one for each slot (LEXTER-D124); the record of the inline-colour
+format holds four colours, one for each slot, in their place
+(LEXTER-D82). A cell's glyphs choose their slots, its text the ink slot and
+its background the background slot, and a cell of several layers may use
+more slots than two.
+
+**Decision:** At the steward's direction: each call takes `:colors`, a
+sequence of four colours `#xRRGGBB`, the colours of slots 0 to 3; given, the
+cell is of the inline-colour format, its swatch unused, and its glyphs
+choose their slots as in the plain format. The spelling is the steward's,
+`colors`, beside the code's `colours` elsewhere. A call given other than four
+colours, or more glyph words than the format's three, is refused before
+anything is written. Emptying the other half of a double-width character
+keeps its colours, as it keeps a plain cell's swatch (LEXTER-D126).
+
+**Alternatives:**
+- `:foreground` and `:background`. Not chosen by the steward: a cell of
+  several layers in several ink slots could not be written, where four
+  slots name every colour a cell draws, as a swatch does.
+
+### LEXTER-DRAFT-inline-colours-D9 — A demo of its own draws 24-bit colour through the API, animated
+
+**Status:** Proposed
+
+**Context:** The demos drew palette colours only, through swatches. A demo
+of 24-bit colour could be written through the API, or fed to a terminal as
+SGR sequences, which would show the path from the host's bytes and the
+freeing of styles.
+
+**Decision:** At the steward's direction: through the API first, in a demo
+of its own, `run-color-demo`, animated, a frame for each of the display's
+refreshes. Its colours lie on a sinusoid through RGB space, red, green, and
+blue each 127.5 + 127.5 sin(s + k 2pi/3), so that s once round walks once
+round the colour wheel. Its scene, of 64 by 22 cells, has four parts: text
+whose colour follows the wave along its row, on black; text on a background
+that follows it, in the complementary colour; a plasma, a sum of four sines
+in its position and time, of upper half blocks, each cell two pixels, its
+foreground the upper and its background the lower; and one gradient twice,
+in the nearest of the 256 palette colours through swatches and in 24-bit
+colour, so that the palette's banding shows beside the format's
+smoothness.
+
+**Alternatives:**
+- A terminal fed SGR sequences. Not chosen for now by the steward; it may
+  follow, as a second form of the demo or a workload of the tool.
+- Rows added to `run-demo`. Not chosen for now by the steward.
+
+### Implementation
+
+Code references are given without revisions until the code is committed,
+when they are pinned to the commit that holds it.
+
+- **`src/surface.lisp`:** `%write-blank`, which writes a cell without glyphs
+  in either format; `%record-colors`; `%break-pair`, which keeps a half's
+  colours; `%write-glyphs` with `:colors`, refusing a wrong number of
+  colours and a fourth glyph word; `%set-type-bit`, which writes the type
+  bits in byte 1, as every glyph format holds them, and `%set-mask`, for
+  either format; and `put-char`, `put-string`, `put-glyph`, `put-cell`, and
+  `fill-cells` with `:colors` (LEXTER-DRAFT-inline-colours-D8).
+- **`src/demo.lisp`:** `*color-demo-size*`, `*color-demo-text*`,
+  `wave-color`, `complement-color`, `%slots`, `%plasma`, `draw-color-demo`,
+  which writes the scene at a given time, and `run-color-demo`
+  (LEXTER-DRAFT-inline-colours-D9).
+- **`src/packages.lisp`:** the exports, and the API's imports from the
+  manifests.
+
+### Tests
+
+Seven tests, with no GL:
+
+- **`tests/test-surfaces.lisp`:** a character written in colours holding
+  them, with its glyph, ink slot, underline, and text; a string and a wide
+  character in colours, the pair keeping its halves' invariants; a cell of
+  three glyph words in colours, a fourth refused before anything is
+  written, and a wrong number of colours refused; cells filled in colours;
+  and a pair broken, keeping its colours.
+- **`tests/test-font-demo.lisp`:** the wave's colours; and the demo's scene,
+  in inline colours where it should be, and its comparison row in the
+  palette.
+
+### Faults injected
+
+- The calls' colours ignored: five of the tests fail.
+- A broken pair's colours lost: its test fails.
+- The type bits written a bit too high: eight tests of the API and of the
+  renderer fail.
+- No limit of three glyph words: the test of the cell of several glyphs
+  fails.
+
+### Verification
+
+- **The suite.** `(lexter-tests:run-all-tests :skip-slow t)` runs 1334
+  checks: 1328 pass and 6 fail, the reproduction tests of LEXTER-O25 and
+  LEXTER-O34, as before.
+- **The renderers on records.** The test rig's `check-record-drawing`, which
+  writes its records through the API, finds the GPU's image and the CPU
+  renderer's equal, 12,288 pixels in each blink phase.
+- **The fixtures.** `tools/check-fixtures.lisp` matches every fixture on the
+  GPU and the CPU renderer, on the NVIDIA driver and the pinned llvmpipe.
+- **The other test systems.** `lexter/mouse-tests` passes, 32 checks;
+  `lexter/origin-tests` gives its same 23 passes and 28 failures.
+- **The demo.** `run-color-demo` ran for four seconds in a window on the
+  NVIDIA driver; a frame drawn by the CPU renderer at 1.5 seconds was read
+  back, and showed each part of the scene, the palette's row banded and the
+  24-bit row smooth.
+
+### Files
+
+Table: Files changed by this update.
+
+| File | Action | Description |
+|---|---|---|
+| `src/surface.lisp` | Modified | The API's calls with `:colors` |
+| `src/demo.lisp` | Modified | The colour demo |
+| `src/packages.lisp` | Modified | Exports and imports |
+| `tests/test-surfaces.lisp` | Modified | Five tests of the API in colours |
+| `tests/test-font-demo.lisp` | Modified | Two tests of the colour demo |
+
+### Outstanding Work
+
+- **The demo through a terminal,** fed SGR 38;2 and 48;2, the second form of
+  LEXTER-DRAFT-inline-colours-D9, should the steward want it.
+- **Code references** to the code this update changes, pinned to the commit
+  that holds it.

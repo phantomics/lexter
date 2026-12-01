@@ -10,7 +10,7 @@ provenance:
   assistant:   opencode
   session:     "Freeing the styles no cell uses, after inline colors (2026-11-28)"
 relates-to:
-  - LEXTER-DRAFT-inline-colors
+  - LEXTER-0041
   - LEXTER-0017
   - LEXTER-0029
   - LEXTER-0016
@@ -37,9 +37,9 @@ cites:
 
 This plan frees the styles that no cell of a terminal uses, when its table
 of styles is full, so that the terminal can intern new ones. It is the step
-that LEXTER-DRAFT-inline-colors-D3 settles, at the steward's direction,
+that LEXTER-D287 settles, at the steward's direction,
 after the inline-color format
-([LEXTER-DRAFT-inline-colors](Log.InlineColors.md)) began drawing 24-bit
+([LEXTER-0041](Log.InlineColors.md)) began drawing 24-bit
 color as the host sends it. It keeps the data model of the cell-model
 revision ([LEXTER-0017](Plan.CellModelRevision.md)) as it is: a text cell
 names its style by a 16-bit id (LEXTER-D127), and a style keeps a cell's
@@ -189,7 +189,7 @@ table in a few lines of output. The 16-bit id bounds every limit.
 **Status:** Proposed
 
 **Context:** No workload of `tools/bench-frames.lisp` writes 24-bit color
-(LEXTER-DRAFT-inline-colors, Outstanding Work); the cost of a sweep, and
+(LEXTER-0041, Outstanding Work); the cost of a sweep, and
 what a full table does to a stream of pictures, are timing and drawing on a
 display, which the suite does not see (LEXTER-D255).
 

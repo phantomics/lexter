@@ -218,60 +218,91 @@ bit tiles draw in their target's palette and ask for no slot.
 
 ## Implementation
 
-Code references are given without revisions until the code is committed,
-when they are pinned to the commit that holds it.
-
-- **`src/atlas.lisp`:** the tile set, `tile-set`, `make-tile-set`,
-  `tile-set-count`, `tile-stand-in`, and `tile-colors`; `tile-set-fit`, its
-  scale and cells (LEXTER-DRAFT-glyph-tiles-D2); `%tile-slice` and
-  `%plan-tiles`, the glyph of each color of each cell, and `tile-layout`,
-  their positions in an atlas (LEXTER-DRAFT-glyph-tiles-D3); `pack-atlas`,
-  `build-atlas`, and `atlas-columns-for`, which take tile sets, and the
-  atlas's `tile-layouts`, `tile-start`, and `tile-end`, with
-  `atlas-tile-layout` and `atlas-tile-glyph-p` (LEXTER-DRAFT-glyph-tiles-D1).
-- **`src/surface.lisp`:** `put-tile` (LEXTER-DRAFT-glyph-tiles-D4,
-  LEXTER-DRAFT-glyph-tiles-D5).
-- **`src/overlays.lisp`:** `tile-cell-p`, and `add-cursor`, which draws the
-  outlined block over a tile's cell (LEXTER-DRAFT-glyph-tiles-D6).
+- **`src/atlas.lisp`:** the tile set, `src/atlas.lisp:tile-set@ee4c72e`,
+  `src/atlas.lisp:make-tile-set@ee4c72e`, `src/atlas.lisp:tile-set-count@ee4c72e`,
+  `src/atlas.lisp:tile-stand-in@ee4c72e`, and `src/atlas.lisp:tile-colors@ee4c72e`;
+  `src/atlas.lisp:tile-set-fit@ee4c72e`, its scale and cells, bounded by
+  `src/atlas.lisp:+max-tile-scale+@ee4c72e` (LEXTER-DRAFT-glyph-tiles-D2);
+  `src/atlas.lisp:%tile-slice@ee4c72e` and `src/atlas.lisp:%plan-tiles@ee4c72e`, the glyph of each
+  color of each cell, and `src/atlas.lisp:tile-layout@ee4c72e`, their positions in an
+  atlas (LEXTER-DRAFT-glyph-tiles-D3); `src/atlas.lisp:pack-atlas@ee4c72e`,
+  `src/atlas.lisp:build-atlas@ee4c72e`, and `src/atlas.lisp:atlas-columns-for@ee4c72e`, which take
+  tile sets, and the atlas's `tile-layouts`, `tile-start`, and `tile-end`, in
+  `src/atlas.lisp:atlas@ee4c72e`, named from `src/atlas.lisp:+tile-name-base+@ee4c72e`, with
+  `src/atlas.lisp:atlas-tile-layout@ee4c72e` and `src/atlas.lisp:atlas-tile-glyph-p@ee4c72e`
+  (LEXTER-DRAFT-glyph-tiles-D1).
+- **`src/surface.lisp`:** `src/surface.lisp:put-tile@ee4c72e`
+  (LEXTER-DRAFT-glyph-tiles-D4, LEXTER-DRAFT-glyph-tiles-D5).
+- **`src/overlays.lisp`:** `src/overlays.lisp:tile-cell-p@ee4c72e`, and
+  `src/overlays.lisp:add-cursor@ee4c72e`, which draws the outlined block over
+  a tile's cell (LEXTER-DRAFT-glyph-tiles-D6).
 - **`src/panes/compositor.lisp`, `src/unix-term.lisp`:** a compositor's
-  `tile-sets`, given to `make-paned-compositor`, `make-terminal`, and
-  `run-terminal`, and packed with the fonts (LEXTER-DRAFT-glyph-tiles-D1).
-  The docstrings of `make-terminal` and `run-terminal` now state the rule of
+  `tile-sets`, in `src/panes/compositor.lisp:compositor@ee4c72e`, given to
+  `src/panes/compositor.lisp:make-paned-compositor@ee4c72e`,
+  `src/unix-term.lisp:make-terminal@ee4c72e`, and
+  `src/unix-term.lisp:run-terminal@ee4c72e`, and packed with the fonts by
+  `src/panes/compositor.lisp:compositor-initialize-windowless@ee4c72e` and the
+  compositor's `gui-initialize` (LEXTER-DRAFT-glyph-tiles-D1). The docstrings
+  of `make-terminal` and `run-terminal` now state the rule of
   LEXTER-DRAFT-multi-scale-fonts-D1, where they said that every font must
   have the same cell.
 - **`src/tile-sheets.lisp`, `lexter.asd`:** the system `lexter/tile-sheets`:
-  `sheet-tiles`, `read-tile-sheet`, and `load-tile-sheet`; `transform-tile`,
-  Tiled's flips; `read-tile-map` and `map-tile-set`, a Tiled map and the tile
-  set of the ids it uses; and the demo, `draw-tile-demo` and `run-tile-demo`
+  `src/tile-sheets.lisp:sheet-tiles@ee4c72e`,
+  `src/tile-sheets.lisp:read-tile-sheet@ee4c72e`, and
+  `src/tile-sheets.lisp:load-tile-sheet@ee4c72e`;
+  `src/tile-sheets.lisp:transform-tile@ee4c72e`, Tiled's flips;
+  `src/tile-sheets.lisp:read-tile-map@ee4c72e` and
+  `src/tile-sheets.lisp:map-tile-set@ee4c72e`, a Tiled map and the tile set of
+  the ids it uses; and the demo, `src/tile-sheets.lisp:draw-tile-demo@ee4c72e`
+  and `src/tile-sheets.lisp:run-tile-demo@ee4c72e`
   (LEXTER-DRAFT-glyph-tiles-D7).
-- **`tools/check-tiles.lisp`:** the demo's scene, with a block cursor over a
-  tile and one over text, drawn on the GPU and by the CPU renderer in
-  Unifont and in Terminus 32 with Unifont, the two images compared.
+- **`tools/check-tiles.lisp`:** `tools/check-tiles.lisp:scene@ee4c72e`, the
+  demo's scene, with a block cursor over a tile and one over text, drawn by
+  `tools/check-tiles.lisp:check@ee4c72e` on the GPU and by the CPU renderer in
+  each chain of `tools/check-tiles.lisp:*chains*@ee4c72e`, Unifont and Terminus
+  32 with Unifont, the two images compared.
 
 ### Tests
 
 `tests/test-tiles.lisp`, a suite of its own, `tiles`, with no GL, its tile
 set three tiles of 4 by 3 pixels, enlarged two times to two cells in the
-test font's cells of 4 by 6:
+test font's cells of 4 by 6, made by
+`tests/test-tiles.lisp:make-test-tile-set@ee4c72e` and packed by
+`tests/test-tiles.lisp:with-clean-tiles@ee4c72e`:
 
-- **Fitting:** the smallest scale that makes whole cells, and a scale given;
+- **Fitting:** the smallest scale that makes whole cells, and a scale given,
+  `tests/test-tiles.lisp:a-tile-set-takes-the-smallest-scale-that-makes-whole-cells@ee4c72e`;
   refusals of a scale that leaves a fraction of a cell, of a set no scale up
-  to 8 fits, and of the atlas packed with it; tiles of the wrong size or of a
-  value beyond 3; stand-ins by sequence and by alist.
+  to 8 fits, and of the atlas packed with it,
+  `tests/test-tiles.lisp:a-tile-set-that-no-whole-scale-fits-is-refused@ee4c72e`; tiles of the wrong
+  size or of a value beyond 3, `tests/test-tiles.lisp:a-tile-set-rejects-tiles-it-cannot-hold@ee4c72e`;
+  stand-ins by sequence and by alist,
+  `tests/test-tiles.lisp:a-tile-s-stand-in-is-given-by-a-sequence-or-an-alist@ee4c72e`.
 - **Packing:** the tile glyphs after the fonts', in a run named from
-  0x200000, the fonts' positions unchanged; each color's glyph of a cell, the
-  enlarged pixels of its value, and no glyph where a color has no ink.
-- **Writing:** the layers of a tile in the slots of their values; a tile
-  drawn by the CPU renderer, each pixel in the slot of its value; stand-ins
-  as text; a character over a tile; a tile in inline colors, and a
-  character over a tile of three colors refused there; a tile clipped at the
-  grid's edge; a tile set the atlas was not packed with refused.
+  0x200000, the fonts' positions unchanged,
+  `tests/test-tiles.lisp:tile-glyphs-follow-the-fonts-glyphs-named-beyond-unicode@ee4c72e`; each
+  color's glyph of a cell, the enlarged pixels of its value, and no glyph
+  where a color has no ink,
+  `tests/test-tiles.lisp:each-color-of-a-tile-cell-is-a-glyph-of-its-enlarged-pixels@ee4c72e`.
+- **Writing:** the layers of a tile in the slots of their values,
+  `tests/test-tiles.lisp:a-tile-is-written-as-a-layer-for-each-color-in-its-slot@ee4c72e`; a tile
+  drawn by the CPU renderer, each pixel in the slot of its value,
+  `tests/test-tiles.lisp:a-tile-is-drawn-in-the-slots-of-its-values@ee4c72e`; stand-ins as text,
+  `tests/test-tiles.lisp:a-tile-s-cells-hold-its-stand-in-as-text@ee4c72e`; a character over a tile,
+  `tests/test-tiles.lisp:a-character-over-a-tile-is-its-top-left-cell-s-last-layer@ee4c72e`; a tile in
+  inline colors, and a character over a tile of three colors refused there,
+  `tests/test-tiles.lisp:a-tile-in-inline-colors-holds-three-glyph-words@ee4c72e`; a tile clipped at
+  the grid's edge, `tests/test-tiles.lisp:a-tile-is-written-only-as-far-as-the-grid-reaches@ee4c72e`;
+  a tile set the atlas was not packed with refused,
+  `tests/test-tiles.lisp:a-tile-set-not-packed-in-the-atlas-cannot-be-written@ee4c72e`.
 - **The cursor:** a tile's cells found by their glyphs, and the outlined
   block over one, in its topmost layer's slot, where text takes the
-  exchanged copy.
+  exchanged copy, `tests/test-tiles.lisp:the-block-cursor-over-a-tile-is-the-outlined-block@ee4c72e`.
 - **Sheets:** colors as values, darkest first, spacing passed over and the
-  key color the first pixel's; transparency by alpha, and a tile of four
-  colors refused; a map's flipped ids made tiles of their own.
+  key color the first pixel's, `tests/test-tiles.lisp:a-sheet-s-colors-become-values-darkest-first@ee4c72e`;
+  transparency by alpha, and a tile of four colors refused,
+  `tests/test-tiles.lisp:a-transparent-pixel-of-a-sheet-is-value-0@ee4c72e`; a map's flipped ids made
+  tiles of their own, `tests/test-tiles.lisp:a-map-s-flipped-ids-become-tiles-of-their-own@ee4c72e`.
 
 ### Faults injected
 
@@ -352,5 +383,3 @@ Table: Files changed by this step.
   atlas is built (LEXTER-DRAFT-glyph-tiles-D1).
 - **The bound on a scale,** 8, for the steward's review
   (LEXTER-DRAFT-glyph-tiles-D2).
-- **Code references** to the code this step adds, pinned to the commit that
-  holds it.

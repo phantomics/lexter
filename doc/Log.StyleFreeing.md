@@ -11,7 +11,7 @@ provenance:
   session:     "Freeing the styles no cell uses: the workloads and the baseline, the sweep, and its measurement (2026-11-28)"
 relates-to:
   - LEXTER-DRAFT-style-freeing
-  - LEXTER-DRAFT-inline-colors
+  - LEXTER-0041
 decisions:
   - LEXTER-DRAFT-style-freeing-log-D1
   - LEXTER-DRAFT-style-freeing-log-D2
@@ -34,7 +34,7 @@ measurement. All three are recorded here.
 A terminal's style table holds at most 65,536 styles and freed none; once
 full, text in a new style took style 0, the default (LEXTER-D169). Text in
 24-bit color, drawn as the host sends it since the inline-color format
-([LEXTER-DRAFT-inline-colors](Log.InlineColors.md)), gives a style to
+([LEXTER-0041](Log.InlineColors.md)), gives a style to
 each pair of colors, and fills the table with pictures (the plan's
 Problem).
 

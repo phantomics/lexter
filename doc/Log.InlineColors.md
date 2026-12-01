@@ -1,11 +1,15 @@
 ---
-id:            LEXTER-DRAFT-inline-colors
+id:            LEXTER-0041
 title:         "Inline Colors: Development Log"
 genre:         Log
 scope:         project
 project:       Lexter
 language:      en
-status:        Draft
+status:        Implemented
+authors:
+  - Andrew Sengul
+approved-by:   Andrew Sengul
+reviewed:      2026-12-01
 provenance:
   assistant:   opencode
   session:     "Later Formats: inline colors, 24-bit color drawn as the host sends it (2026-11-28); inline colors in the API, and a color demo (2026-11-30)"
@@ -15,15 +19,15 @@ relates-to:
   - LEXTER-0029
   - LEXTER-0035
 decisions:
-  - LEXTER-DRAFT-inline-colors-D1
-  - LEXTER-DRAFT-inline-colors-D2
-  - LEXTER-DRAFT-inline-colors-D3
-  - LEXTER-DRAFT-inline-colors-D4
-  - LEXTER-DRAFT-inline-colors-D5
-  - LEXTER-DRAFT-inline-colors-D6
-  - LEXTER-DRAFT-inline-colors-D7
-  - LEXTER-DRAFT-inline-colors-D8
-  - LEXTER-DRAFT-inline-colors-D9
+  - LEXTER-D285
+  - LEXTER-D286
+  - LEXTER-D287
+  - LEXTER-D288
+  - LEXTER-D289
+  - LEXTER-D290
+  - LEXTER-D291
+  - LEXTER-D292
+  - LEXTER-D293
 ---
 
 # Inline Colors: Development Log
@@ -35,7 +39,7 @@ inline-color format of the cell-model architecture
 colors of its four slots itself, so that text in 24-bit color, as SGR
 38;2 and 48;2 select it, is drawn in the color the host sent. Freeing the
 styles no cell uses, which 24-bit color fills a terminal's table with
-(LEXTER-DRAFT-inline-colors-D3), has a plan of its own
+(LEXTER-D287), has a plan of its own
 ([LEXTER-DRAFT-style-freeing](Plan.StyleFreeing.md)).
 
 **Date:** 2026-11-28
@@ -55,13 +59,13 @@ Pixel); nothing wrote, drew, or checked a record of it.
 
 ## Design Decisions
 
-The steward settled LEXTER-DRAFT-inline-colors-D1,
-LEXTER-DRAFT-inline-colors-D2, and LEXTER-DRAFT-inline-colors-D3 before the
+The steward settled LEXTER-D285,
+LEXTER-D286, and LEXTER-D287 before the
 step was built; the rest were made while building it.
 
-### LEXTER-DRAFT-inline-colors-D1 — A cell whose style holds a 24-bit color is of the inline-color format
+### LEXTER-D285 — A cell whose style holds a 24-bit color is of the inline-color format
 
-**Status:** Proposed
+**Status:** Implemented
 
 **Context:** A record of the inline-color format holds all four of its
 slots' colors, so that a color in it from the palette is fixed when the
@@ -81,12 +85,12 @@ the swatch of a plain cell chooses its entry (LEXTER-D125).
   change of the palette would rebuild every row, and the split between the
   formats that LEXTER-D82 makes would be lost.
 
-### LEXTER-DRAFT-inline-colors-D2 — A change of the palette rebuilds the rows
+### LEXTER-D286 — A change of the palette rebuilds the rows
 
-**Status:** Proposed
+**Status:** Implemented
 
 **Context:** An inline-color cell holds the color its palette entry had
-when its row was built (LEXTER-DRAFT-inline-colors-D1); the host may change
+when its row was built (LEXTER-D285); the host may change
 the palette afterwards, by OSC 4 and OSC 104.
 
 **Decision:** At the steward's direction: a change of a screen's palette,
@@ -100,9 +104,9 @@ carries the change to the GPU for plain cells.
   rows are written again. Not chosen by the steward: the screen would show
   two palettes at once.
 
-### LEXTER-DRAFT-inline-colors-D3 — A full style table frees the styles no cell uses, in a step of its own
+### LEXTER-D287 — A full style table frees the styles no cell uses, in a step of its own
 
-**Status:** Proposed
+**Status:** Implemented
 
 **Context:** A terminal holds at most 65,536 styles and never frees one;
 once its table is full, text in a new style takes style 0, the default
@@ -124,9 +128,9 @@ deals with the ids held outside the cells.
 - Freeing styles within this step. Not chosen: the step would grow by a
   second concern, with tests of its own.
 
-### LEXTER-DRAFT-inline-colors-D4 — The payload's slots are those of a style's swatch, each color red, green, blue
+### LEXTER-D288 — The payload's slots are those of a style's swatch, each color red, green, blue
 
-**Status:** Proposed
+**Status:** Implemented
 
 **Context:** LEXTER-D82 gives the payload as the colors of slots 0 to 3,
 three bytes each, in bytes 20 to 31, without the order of a color's bytes.
@@ -147,9 +151,9 @@ as in the plain format, until colored underlines are built.
 - Slot 3 left black. Not chosen: it would draw a different color from a
   plain cell's slot 3 where palette entry 0 is not black.
 
-### LEXTER-DRAFT-inline-colors-D5 — A style's slot colors are kept in its table beside its swatch, and an inline-color style interns no swatch
+### LEXTER-D289 — A style's slot colors are kept in its table beside its swatch, and an inline-color style interns no swatch
 
-**Status:** Proposed
+**Status:** Implemented
 
 **Context:** Rows are built often, and a plain cell's swatch is found once
 for each style and kept (`style-swatch`); the swatch store is shared by the
@@ -169,9 +173,9 @@ swatches, those of its plain cells.
   every cell of every row built, where a style's colors change only with
   the palette and the settings.
 
-### LEXTER-DRAFT-inline-colors-D6 — The glyph words are read alike in both glyph formats, and every overlay copies a cell's payload
+### LEXTER-D290 — The glyph words are read alike in both glyph formats, and every overlay copies a cell's payload
 
-**Status:** Proposed
+**Status:** Implemented
 
 **Context:** The inline-color format holds three glyph words, words 2 to 4,
 in the same layout as the plain format's first three, with the glyph count
@@ -195,9 +199,9 @@ inline-color record of its glyph, with the colors of the cell beneath.
 - A glyph cursor in the nearest swatch of the color beneath. Not chosen:
   the cursor would differ from the text it marks.
 
-### LEXTER-DRAFT-inline-colors-D7 — The cell checksum counts an inline-color record's colors, and the fixtures gain one of 24-bit color
+### LEXTER-D291 — The cell checksum counts an inline-color record's colors, and the fixtures gain one of 24-bit color
 
-**Status:** Proposed
+**Status:** Implemented
 
 **Context:** The cell checksum counts the fields each format defines
 (LEXTER-D108); every fixture is drawn by both renderers and checked against
@@ -236,20 +240,20 @@ both glyph formats, by `src/manifests.lisp:%by-glyph-format@4f498b1`,
 `src/manifests.lisp:%type-bits@4f498b1` from byte 1; and
 `src/manifests.lisp:record-invariant-violations@4f498b1` and
 `src/manifests.lisp:half-pair-violations@4f498b1` for both formats
-(LEXTER-DRAFT-inline-colors-D6).
+(LEXTER-D290).
 
 ### Styles and rows, `src/styles.lisp` and `src/model.lisp`
 
 The style table's `colors`, in `src/styles.lisp:style-table@4f498b1`;
 `src/styles.lisp:style-inline-colors@b77c396`,
 `src/styles.lisp:%foreground-index@4f498b1`, which `style-swatch` shares, and
-`src/styles.lisp:forget-style-colors@b77c396` (LEXTER-DRAFT-inline-colors-D4,
-LEXTER-DRAFT-inline-colors-D5). The model's
+`src/styles.lisp:forget-style-colors@b77c396` (LEXTER-D288,
+LEXTER-D289). The model's
 `src/model.lisp:%build-row@4f498b1` writes an inline-color cell for a style
 with a 24-bit color, and `src/model.lisp:%palette-changed@4f498b1`, called by
 `set-palette-entry` and `reset-palette`, forgets the styles' colors and
-marks the rows dirty (LEXTER-DRAFT-inline-colors-D1,
-LEXTER-DRAFT-inline-colors-D2).
+marks the rows dirty (LEXTER-D285,
+LEXTER-D286).
 
 ### The grid, `src/grid.lisp`
 
@@ -278,7 +282,7 @@ colors as a fourth value, `src/overlays.lisp:add-glyph-cursor@4f498b1` with
 ### The test rig, `src/test-rig.lisp`, and the fixtures
 
 `src/test-rig.lisp:%record-fields@4f498b1` counts an inline-color record's
-glyphs and colors (LEXTER-DRAFT-inline-colors-D7).
+glyphs and colors (LEXTER-D291).
 `src/test-rig.lisp:%record-drawing-grid@4f498b1` and
 `src/test-rig.lisp:%record-drawing-overlays@4f498b1` add inline-color records to
 the check of both renderers against records the manifests wrote
@@ -382,7 +386,7 @@ Table: Files added or changed by this step, in commit `4f498b1`.
 ## Outstanding Work
 
 - **Freeing styles** when a terminal's table is full
-  (LEXTER-DRAFT-inline-colors-D3), the next step, planned in
+  (LEXTER-D287), the next step, planned in
   [LEXTER-DRAFT-style-freeing](Plan.StyleFreeing.md).
 - **Glyph words for lines:** none needed. An inline-color cell holds three
   glyph words. Every combination of underline, strikethrough, and overline
@@ -409,11 +413,11 @@ Until now only a terminal's host could write the format, by SGR 38;2 and
 
 The steward settled the route, the form of the colors, the demo's
 animation, its scene, and its place before it was built
-(LEXTER-DRAFT-inline-colors-D8, LEXTER-DRAFT-inline-colors-D9).
+(LEXTER-D292, LEXTER-D293).
 
-### LEXTER-DRAFT-inline-colors-D8 — The API's calls take four slot colors, as :colors
+### LEXTER-D292 — The API's calls take four slot colors, as :colors
 
-**Status:** Proposed
+**Status:** Implemented
 
 **Context:** The API's calls, `put-char`, `put-string`, `put-glyph`,
 `put-cell`, and `fill-cells`, name a cell's colors by a swatch, four palette
@@ -437,9 +441,9 @@ keeps its colors, as it keeps a plain cell's swatch (LEXTER-D126).
   several layers in several ink slots could not be written, where four
   slots name every color a cell draws, as a swatch does.
 
-### LEXTER-DRAFT-inline-colors-D9 — A demo of its own draws 24-bit color through the API, animated
+### LEXTER-D293 — A demo of its own draws 24-bit color through the API, animated
 
-**Status:** Proposed
+**Status:** Implemented
 
 **Context:** The demos drew palette colors only, through swatches. A demo
 of 24-bit color could be written through the API, or fed to a terminal as
@@ -475,12 +479,12 @@ smoothness.
   and `src/surface.lisp:%set-mask@b5d045a`, for either format; and
   `src/surface.lisp:put-char@b5d045a`, `put-string`, `put-glyph`, `put-cell`, and
   `src/surface.lisp:fill-cells@b5d045a` with `:colors`
-  (LEXTER-DRAFT-inline-colors-D8).
+  (LEXTER-D292).
 - **`src/demo.lisp`:** `src/demo.lisp:*color-demo-size*@b5d045a`,
   `*color-demo-text*`, `src/demo.lisp:wave-color@b5d045a`,
   `src/demo.lisp:complement-color@b5d045a`, `%slots`, `%plasma`,
   `src/demo.lisp:draw-color-demo@b5d045a`, which writes the scene at a given time,
-  and `src/demo.lisp:run-color-demo@b5d045a` (LEXTER-DRAFT-inline-colors-D9).
+  and `src/demo.lisp:run-color-demo@b5d045a` (LEXTER-D293).
 - **`src/packages.lisp`:** the exports, and the API's imports from the
   manifests.
 
@@ -539,6 +543,6 @@ Table: Files changed by this update, in commit `b5d045a`.
 ### Outstanding Work
 
 - **The demo through a terminal,** fed SGR 38;2 and 48;2, the second form of
-  LEXTER-DRAFT-inline-colors-D9, should the steward want it.
+  LEXTER-D293, should the steward want it.
 - **Code references** to the code this update changes, pinned to the commit
   that holds it. Done: pinned to `b5d045a`.

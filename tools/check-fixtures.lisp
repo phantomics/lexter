@@ -119,9 +119,35 @@ positions do not depend on the GPU (LEXTER-D108).")
      ("bar-wide"      #xDC80FFA08D53C4E5 #x4BEDD22FEE9E8A4F)
      ("block-wide"    #x07EC784686AE3974 #x1A22149114DDB6E7)
      ("reverse-blank" #x5E6432B0F058D971 #xFB3F7119721908A5)
-     ("truecolor"     #x3825A8A3ED025C48 #x4B5EF16777BC8A2E)))
-  "For each font, the path of its file and, for each fixture, its name, its
-cell checksum, and its pixel checksum, in the configuration *CONFIG*.")
+     ("truecolor"     #x3825A8A3ED025C48 #x4B5EF16777BC8A2E))
+    (("../terminus-font-4.49.1/ter-u32n.bdf" "../unifont-17.0.04.pcf.gz")
+     ("colors"  #xA1E195F145157711 #x22EEC5951D692089)
+     ("palette" #x2C84155ECE14D3F2 #xCB68DE7BC5CE63C0)
+     ("cjk"     #x7A90D03FB68A1F80 #x8B5A23C06F665E39)
+     ("alt"     #x09B3B11DEA05F053 #x2BEE5B77FECAEEBD)
+     ("many"    #xFAD8CE2CDAAF8C34 #x90A76E7DBE9DB91D)
+     ("underline"     #x1B68AE04DCBC5425 #xA1E7107EFAEBD2D5)
+     ("bar-wide"      #x19687882D50584AA #x887B522C80A05D5F)
+     ("block-wide"    #x72CAAB770568C383 #xB4230D323A02677F)
+     ("reverse-blank" #x30B8E5FB7567FD92 #xA7E08C58D5F493CF)
+     ("truecolor"     #x18DA9A92FF6453AF #xD4C9627FC1F29906)))
+  "For each font, the path of its file, or a list of paths, a chain whose
+fonts of smaller cells are enlarged to the first's (LEXTER-DRAFT-multi-scale-fonts-D1),
+and, for each fixture, its name, its cell checksum, and its pixel checksum,
+in the configuration *CONFIG*.")
+
+(defun %load-font (path)
+  (if (search ".bdf" path :test #'char-equal)
+      (lexter/pcf:load-bdf path)
+      (lexter/pcf:load-pcf path)))
+
+(defun chain-fonts (spec)
+  "The fonts of SPEC, a font's path or a list of them, loaded."
+  (mapcar #'%load-font (if (listp spec) spec (list spec))))
+
+(defun chain-name (spec)
+  "SPEC's name for the report: its fonts' names, joined by a plus."
+  (format nil "~{~a~^+~}" (mapcar #'pathname-name (if (listp spec) spec (list spec)))))
 
 (defun fixture-path (name)
   (format nil "tests/fixtures/~a.ptyb" name))
@@ -207,13 +233,13 @@ image, the CPU renderer's, the cell's column and row, and the label."
   "Replay FIXTURES with FONT in a terminal with no window, in order and then in
 reverse, checking each cell checksum and, drawn by the CPU renderer, each
 pixel checksum (LEXTER-D112)."
-  (with-terminal-test-config (:font-path font :window nil
+  (with-terminal-test-config (:fonts (chain-fonts font) :window nil
                               :cols (getf *config* :cols) :rows (getf *config* :rows)
                               :pixel-scale (getf *config* :pixel-scale)
                               :atlas-cols (getf *config* :atlas-cols))
     (dolist (order (orders fixtures))
       (loop :for (name cells pixels) :in order
-            :for label := (format nil "~a-~a" (pathname-name font) name)
+            :for label := (format nil "~a-~a" (chain-name font) name)
             :do (test-cells (fixture-path name) cells)
                 (let ((cpu (terminal-render-cpu *test-terminal*)))
                   (unless (= pixels (fnv1a-64 cpu))
@@ -221,7 +247,7 @@ pixel checksum (LEXTER-D112)."
                                not #x~16,'0X."
                               nil cpu nil nil label (fnv1a-64 cpu) pixels)))
                 (format t "~&~a ~8a cells  #x~16,'0X  pixels #x~16,'0X (CPU)~%"
-                        (pathname-name font) name cells pixels)))))
+                        (chain-name font) name cells pixels)))))
 
 (defun pinned-p (renderer version)
   (and (string= renderer *pinned-renderer*) (search *pinned-version* version)))
@@ -232,7 +258,7 @@ drawing each on the GPU and with the CPU renderer: the two images must be
 equal, and equal to the fixture's pixel checksum, and the grid drawn must have
 its cell checksum (LEXTER-D112); the GPU's stores are checked too. On a driver
 other than the pinned one, a difference is reported as that driver's."
-  (with-terminal-test-config (:font-path font
+  (with-terminal-test-config (:fonts (chain-fonts font)
                               :cols (getf *config* :cols) :rows (getf *config* :rows)
                               :pixel-scale (getf *config* :pixel-scale)
                               :atlas-cols (getf *config* :atlas-cols))
@@ -243,7 +269,7 @@ other than the pinned one, a difference is reported as that driver's."
         (multiple-value-bind (cell-w cell-h) (config-terminal)
           (dolist (order (orders fixtures))
             (loop :for (name cells pixels) :in order
-                  :for label := (format nil "~a-~a" (pathname-name font) name)
+                  :for label := (format nil "~a-~a" (chain-name font) name)
                   :do (let* ((gpu (replay-blob *test-terminal* (read-blob (fixture-path name))))
                              (drawn-cells (terminal-cell-checksum *test-terminal*))
                              (cpu (terminal-render-cpu *test-terminal*)))
@@ -262,16 +288,16 @@ other than the pinned one, a difference is reported as that driver's."
                                     gpu cpu nil nil label (fnv1a-64 gpu) pixels)))
                       (format t "~&~a ~8a pixels #x~16,'0X (GPU and CPU)  ~d swatches match ~
                                  the GPU~%"
-                              (pathname-name font) name pixels (check-gpu-stores)))))))))
+                              (chain-name font) name pixels (check-gpu-stores)))))))))
 
 (defun check-glyphs (font)
   "Check that the packing of FONT's atlas, in the fixtures' column count, gives
 the CPU renderer the ink the GPU's texture holds at every pixel
 (LEXTER/TEST:CHECK-GLYPH-PIXELS, LEXTER-D189)."
-  (let ((atlas (lexter/atlas:pack-atlas (list (lexter/pcf:load-pcf font))
+  (let ((atlas (lexter/atlas:pack-atlas (chain-fonts font)
                                         :cols (getf *config* :atlas-cols))))
     (format t "~&~a glyph pixels: ~d agree with the texture~%"
-            (pathname-name font) (check-glyph-pixels atlas))))
+            (chain-name font) (check-glyph-pixels atlas))))
 
 (dolist (entry *fonts*)
   (check-glyphs (first entry)))

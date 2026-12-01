@@ -226,27 +226,57 @@
 ;;;; its column count from its caller; BUILD-ATLAS derives one from the GPU's
 ;;;; maximum texture size, packs, and uploads.
 
-(defun %check-cell-sizes (fonts)
-  "The cell width and height the font chain FONTS shares; signals an error if
-   the fonts' cell sizes differ."
+(defun %chain-scales (fonts)
+  "The cell width and height of the font chain FONTS, its first font's, and
+   the scale of each font, in order: the integer by which a font's cell,
+   enlarged on both axes, becomes the first font's, 1 for a font of the same
+   cell (LEXTER-DRAFT-multi-scale-fonts-D1). Signals an error for a font whose
+   cell no integer enlarges to the first font's."
   (assert fonts () "At least one font required")
   (let* ((primary (first fonts))
          (cell-w  (bitmap-font-cell-width  primary))
          (cell-h  (bitmap-font-cell-height primary)))
-    (dolist (f (rest fonts))
-      (unless (and (= (bitmap-font-cell-width  f) cell-w)
-                   (= (bitmap-font-cell-height f) cell-h))
-        (error "All fonts in the fallback chain must have the same cell dimensions")))
-    (values cell-w cell-h)))
+    (values cell-w cell-h
+            (mapcar (lambda (font)
+                      (let ((w (bitmap-font-cell-width font))
+                            (h (bitmap-font-cell-height font)))
+                        (multiple-value-bind (sx rx) (floor cell-w (max 1 w))
+                          (multiple-value-bind (sy ry) (floor cell-h (max 1 h))
+                            (unless (and (zerop rx) (zerop ry) (= sx sy) (plusp sx))
+                              (error "A font of cells ~dx~d cannot join a chain of cells ~dx~d: ~
+                                      a font's cell must enlarge to the first font's by one ~
+                                      integer on both axes."
+                                     w h cell-w cell-h))
+                            sx))))
+                    fonts))))
 
-(defun %font-glyph (font codepoint)
-  "FONT's glyph for CODEPOINT as its pixels and its width, 1 or 2, or NIL."
+(defun %scale-pixels (pixels width height scale)
+  "PIXELS, a glyph WIDTH by HEIGHT pixels, row-major, enlarged SCALE times on
+   both axes by repeating each pixel; PIXELS itself at a scale of 1."
+  (if (= scale 1)
+      pixels
+      (let* ((out-w (* width scale))
+             (out (make-array (* out-w height scale) :element-type '(unsigned-byte 8))))
+        (dotimes (row (* height scale) out)
+          (let ((src (* (floor row scale) width))
+                (dst (* row out-w)))
+            (dotimes (col out-w)
+              (setf (aref out (+ dst col)) (aref pixels (+ src (floor col scale))))))))))
+
+(defun %font-glyph (font codepoint &optional (scale 1))
+  "FONT's glyph for CODEPOINT as its pixels and its width, 1 or 2, or NIL;
+   enlarged SCALE times, so that it fills a cell of a chain whose first font's
+   cell is SCALE times FONT's (LEXTER-DRAFT-multi-scale-fonts-D1)."
   (let ((index (gethash codepoint (bitmap-font-encoding font))))
     (when index
-      (values (aref (bitmap-font-bitmaps font) index)
-              (if (and (bitmap-font-wide-glyphs font)
-                       (gethash index (bitmap-font-wide-glyphs font)))
-                  2 1)))))
+      (let ((width (if (and (bitmap-font-wide-glyphs font)
+                            (gethash index (bitmap-font-wide-glyphs font)))
+                       2 1)))
+        (values (%scale-pixels (aref (bitmap-font-bitmaps font) index)
+                               (* width (bitmap-font-cell-width font))
+                               (bitmap-font-cell-height font)
+                               scale)
+                width)))))
 
 (defun %pad-glyph (pixels cell-w cell-h)
   "A wide glyph holding the narrow glyph PIXELS centred, at column CELL-W / 2."
@@ -285,30 +315,32 @@
    codepoint, :FITTED for its glyph at the width the policy gives it, or
    :REPLACEMENT for a codepoint that the replacement glyph stands for at that
    width (with no pixels); and the cell width and height."
-  (multiple-value-bind (cell-w cell-h) (%check-cell-sizes fonts)
+  (multiple-value-bind (cell-w cell-h scales) (%chain-scales fonts)
     (let ((seen (make-hash-table :test 'eql))
           (natural '())
-          (fitted '()))
-      (dolist (font fonts)
+          (fitted '())
+          (chain (mapcar #'cons fonts scales)))
+      (loop :for (font . scale) :in chain :do
         (maphash (lambda (codepoint index)
                    (declare (ignore index))
                    (unless (gethash codepoint seen)
                      (setf (gethash codepoint seen) t)
-                     (multiple-value-bind (pixels width) (%font-glyph font codepoint)
+                     (multiple-value-bind (pixels width) (%font-glyph font codepoint scale)
                        (push (list :natural codepoint pixels (= width 2)) natural)
                        (let ((wanted (lexter/width:char-width codepoint width-policy)))
                          (when (and (/= wanted 0) (/= wanted width))
-                           (push (%fit-glyph fonts codepoint pixels wanted cell-w cell-h)
+                           (push (%fit-glyph chain codepoint pixels wanted cell-w cell-h)
                                  fitted))))))
                  (bitmap-font-encoding font)))
       (values (append (nreverse natural) (nreverse fitted)) cell-w cell-h))))
 
-(defun %fit-glyph (fonts codepoint pixels wanted cell-w cell-h)
+(defun %fit-glyph (chain codepoint pixels wanted cell-w cell-h)
   "The plan entry for CODEPOINT at the WANTED width, whose first glyph PIXELS
-   has the other width: the first font in FONTS whose glyph has the wanted
-   width, or else PIXELS padded or cropped, or else the replacement glyph."
-  (dolist (font fonts)
-    (multiple-value-bind (candidate width) (%font-glyph font codepoint)
+   has the other width: the first font of CHAIN, a list of fonts and their
+   scales, whose glyph has the wanted width, enlarged by its scale, or else
+   PIXELS padded or cropped, or else the replacement glyph."
+  (loop :for (font . scale) :in chain :do
+    (multiple-value-bind (candidate width) (%font-glyph font codepoint scale)
       (when (and candidate (= width wanted))
         (return-from %fit-glyph (list :fitted codepoint candidate (= wanted 2))))))
   (if (= wanted 2)

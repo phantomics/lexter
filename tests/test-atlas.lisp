@@ -64,11 +64,52 @@ the next row rather than straddling the edge."
     (is (<= (mod position cols) (- cols 2)))))
 
 (def-test pack-atlas-rejects-mixed-cell-sizes ()
-  "A font chain whose fonts differ in cell size cannot be packed."
+  "LEXTER-DRAFT-multi-scale-fonts-D1: a font chain cannot be packed when a
+font's cell is not the first font's divided by one integer on both axes: a
+cell of another width, a cell enlarged by different integers across and
+down, and a cell larger than the first font's."
   (signals error
     (lexter/atlas:pack-atlas (list (make-test-font)
                                    (make-test-font :cell-width 5))
+                             :cols 16))
+  (signals error
+    (lexter/atlas:pack-atlas (list (make-test-font :cell-width 8 :cell-height 12)
+                                   (make-test-font :cell-width 4 :cell-height 12))
+                             :cols 16))
+  (signals error
+    (lexter/atlas:pack-atlas (list (make-test-font)
+                                   (make-test-font :cell-width 8 :cell-height 12))
                              :cols 16)))
+
+(defun scaled-test-pixels (codepoint width height scale)
+  "The test glyph of CODEPOINT, WIDTH by HEIGHT, enlarged SCALE times by
+repeating each pixel."
+  (let ((small (%test-glyph-pixels codepoint width height))
+        (big (make-array (* width height scale scale) :element-type '(unsigned-byte 8))))
+    (dotimes (y (* height scale) big)
+      (dotimes (x (* width scale))
+        (setf (aref big (+ (* y width scale) x))
+              (aref small (+ (* (floor y scale) width) (floor x scale))))))))
+
+(def-test a-font-of-smaller-cells-is-enlarged-to-the-chain-s ()
+  "LEXTER-DRAFT-multi-scale-fonts-D1: a font whose cell, doubled on both
+axes, is the first font's joins the chain enlarged two times, each pixel
+repeated, its narrow glyphs filling one cell and its wide ones two; the
+first font's glyph is kept for a codepoint both cover."
+  (let* ((primary (make-test-font :narrow '(#x41) :wide '() :cell-width 8 :cell-height 12))
+         (fallback (make-test-font :narrow '(#x41 #x42) :wide '(#x4E00)))
+         (atlas (lexter/atlas:pack-atlas (list primary fallback) :cols 16)))
+    (is (= 8 (lexter/atlas:atlas-cell-width atlas)))
+    (is (= 12 (lexter/atlas:atlas-cell-height atlas)))
+    (is (equalp (%test-glyph-pixels #x41 8 12)
+                (lexter/atlas:glyph-pixels atlas (glyph atlas #x41))))
+    (is (equalp (scaled-test-pixels #x42 4 6 2)
+                (lexter/atlas:glyph-pixels atlas (glyph atlas #x42))))
+    (let ((position (glyph atlas #x4E00)))
+      (is-true (lexter/atlas:atlas-glyph-wide-p atlas position))
+      (multiple-value-bind (pixels stride) (lexter/atlas:glyph-pixels atlas position)
+        (is (= 16 stride))
+        (is (equalp (scaled-test-pixels #x4E00 8 6 2) pixels))))))
 
 (def-test add-cursor-glyphs-to-packed-atlas-needs-no-gl ()
   "Cursor glyphs are added to an atlas that has only been packed without

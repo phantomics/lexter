@@ -587,7 +587,7 @@ Choices made while building:
   `src/atlas.lisp:%make-outline-half@1a16348`, at positions 7 and 8, named by
   `+cursor-outline-left-glyph+` and `+cursor-outline-right-glyph+`.
 - **`src/overlays.lisp`:** `cursor-glyph` without an atlas, with the
-  halves; `src/overlays.lisp:cursor-color@1a16348`;
+  halves; `src/overlays.lisp:cursor-color@b77c396`;
   `src/overlays.lisp:add-cursor@1a16348`; `add-glyph-cursor` takes `:cells`.
 - **`src/model.lisp`:** `src/model.lisp:add-screen-cursor@1a16348`;
   `set-cursor-blink`;

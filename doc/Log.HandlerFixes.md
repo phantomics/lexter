@@ -131,7 +131,7 @@ is ignored, which is LEXTER-D68's rule. Choices made while building:
 ### The handler, `src/vt-handler.lisp`
 
 - **Extended colors.**
-  `src/vt-handler.lisp:%sgr-extended-color@3ff5a2c` reads `38` and `48`,
+  `src/vt-handler.lisp:%sgr-extended-color@b77c396` reads `38` and `48`,
   for SGR's foreground and background, as an index or a 24-bit color. It
   returns NIL for one that is incomplete or out of range, and the
   parameters it took.

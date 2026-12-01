@@ -422,7 +422,8 @@
   (floor (atlas-cell-height (font-list-main-atlas list)) 2))
 
 (defun make-font-list (main-font fonts &key (height 600) (atlas-cols 256))
-  "A font list of FONTS, each a list of a name and a BITMAP-FONT, labelled in
+  "A font list of FONTS, each a list of a name and a BITMAP-FONT, or a list of
+   them for a chain (LEXTER-DRAFT-multi-scale-fonts-D1), labelled in
    MAIN-FONT, for an image HEIGHT pixels tall and as wide as its widest row.
    Each font is packed into an atlas of its own, with ATLAS-COLS columns, and
    drawn at scale 2 when its cells are fewer than *ENLARGE-BELOW* pixels
@@ -440,7 +441,8 @@
          (top 0)
          (rows (loop :for (name font) :in fonts
                      :collect
-                     (let* ((atlas (pack-atlas (list font) :cols atlas-cols))
+                     (let* ((atlas (pack-atlas (if (listp font) font (list font))
+                                               :cols atlas-cols))
                             (cw (atlas-cell-width atlas))
                             (ch (atlas-cell-height atlas))
                             (scale (if (< ch *enlarge-below*) 2 1))
@@ -624,13 +626,20 @@
 
 (defun get-demo-fonts (&key (main-path (asdf:system-relative-pathname :lexter "../")))
   "The fonts RUN-FONT-DEMO shows by default, in the directory MAIN-PATH, by
-   default the one that holds the repository: a name, a path, and the cell
-   size to load a BDF font at, when its bounding box is not its cell."
+   default the one that holds the repository: a name, a path, or a list of
+   paths for a chain of fonts, whose fonts of smaller cells are enlarged to
+   the first's (LEXTER-DRAFT-multi-scale-fonts-D1), and the cell size to load
+   a BDF font at, when its bounding box is not its cell."
   (flet ((font (name file &rest keys)
-           (list* name (%font-path main-path file) keys)))
+           (list* name (if (listp file)
+                           (mapcar (lambda (f) (%font-path main-path f)) file)
+                           (%font-path main-path file))
+                  keys)))
     (list (font "Terminus 18" "terminus-18n.pcf")
           (font "Terminus 18 bold" "terminus-18b.pcf")
           (font "Unifont 17" "unifont-17.0.04.pcf.gz")
+          (font "Terminus 32 + Unifont 2x"
+                '("terminus-font-4.49.1/ter-u32n.bdf" "unifont-17.0.04.pcf.gz"))
           (font "Misc Fixed 10x20" "10x20.pcf")
           (font "Cozette" "cozette.pcf")
           (font "Dina 10 bold" "dina-10-bold.pcf")
@@ -668,8 +677,9 @@
                         (main-font (%font-path main-path "terminus-18n.pcf"))
                         (fonts (get-demo-fonts :main-path main-path))
                         pixel-scale stop-flag)
-  "Open a window showing FONTS, each a list of a name, a path, and the keys
-   to load it with, as a list of samples labelled in MAIN-FONT, drawn on the
+  "Open a window showing FONTS, each a list of a name, a path or a list of
+   paths for a chain, and the keys to load it with, as a list of samples
+   labelled in MAIN-FONT, drawn on the
    CPU into an image HEIGHT pixels tall and shown by the presenter, each of
    its pixels PIXEL-SCALE pixels square, by default as the monitor's DPI
    suggests (LEXTER-D192). A font that will not load is passed over. The
@@ -678,8 +688,14 @@
    checked each tick; NIL CAR ends the loop."
   (let* ((main (%load-font main-font))
          (loaded (loop :for (name path . keys) :in fonts
-                       :for font := (handler-case (progn (format t "~&Loading ~a ...~%" path)
-                                                         (apply #'%load-font path keys))
+                       :for font := (handler-case
+                                        (if (listp path)
+                                            (mapcar (lambda (p)
+                                                      (format t "~&Loading ~a ...~%" p)
+                                                      (%load-font p))
+                                                    path)
+                                            (progn (format t "~&Loading ~a ...~%" path)
+                                                   (apply #'%load-font path keys)))
                                       (error (e) (format t "~&Passing over ~a: ~a~%" path e) nil))
                        :when font :collect (list name font)))
          (list (make-font-list main loaded :height height))

@@ -894,7 +894,7 @@ the image on, and when it does not check the image's size.
 ### Implementation
 
 - **`src/cpu-renderer.lisp`:** `src/cpu-renderer.lisp:pixel-slot@3dd773e`
-  inline, with narrowed types; `src/cpu-renderer.lisp:%cell-colors@3dd773e`,
+  inline, with narrowed types; `src/cpu-renderer.lisp:%cell-colors@b77c396`,
   the swatch's colors once a cell; `src/cpu-renderer.lisp:%draw-cell@3dd773e`
   drawing only the cell's pixels in view, through an inlined `fill-rect`,
   and a cell with no layers as one rectangle;

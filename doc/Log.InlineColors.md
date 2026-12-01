@@ -225,10 +225,10 @@ change its cell checksum; their pixels, background alone, do not change.
 
 ### The record, `src/manifests.lisp`
 
-`+inline-glyph-words+`, the manifests `src/manifests.lisp:inline-color@4f498b1`
+`+inline-glyph-words+`, the manifests `src/manifests.lisp:inline-color@b77c396`
 and `src/manifests.lisp:inline-record@4f498b1`, and its accessors
 `write-inline-record`, `patch-inline-record`, `read-inline-record`, and
-`read-inline-record*`; `src/manifests.lisp:inline-colors-of@4f498b1`,
+`read-inline-record*`; `src/manifests.lisp:inline-colors-of@b77c396`,
 `src/manifests.lisp:glyph-format-p@4f498b1`, and
 `src/manifests.lisp:format-glyph-words@4f498b1`; the accessors of glyph words for
 both glyph formats, by `src/manifests.lisp:%by-glyph-format@4f498b1`,
@@ -241,9 +241,9 @@ both glyph formats, by `src/manifests.lisp:%by-glyph-format@4f498b1`,
 ### Styles and rows, `src/styles.lisp` and `src/model.lisp`
 
 The style table's `colors`, in `src/styles.lisp:style-table@4f498b1`;
-`src/styles.lisp:style-inline-colors@4f498b1`,
+`src/styles.lisp:style-inline-colors@b77c396`,
 `src/styles.lisp:%foreground-index@4f498b1`, which `style-swatch` shares, and
-`src/styles.lisp:forget-style-colors@4f498b1` (LEXTER-DRAFT-inline-colors-D4,
+`src/styles.lisp:forget-style-colors@b77c396` (LEXTER-DRAFT-inline-colors-D4,
 LEXTER-DRAFT-inline-colors-D5). The model's
 `src/model.lisp:%build-row@4f498b1` writes an inline-color cell for a style
 with a 24-bit color, and `src/model.lisp:%palette-changed@4f498b1`, called by
@@ -265,12 +265,12 @@ takes an inline-color record's color from bytes 20 to 31 by `record_byte`,
 reading neither store. The CPU renderer's
 `src/cpu-renderer.lisp:decode-cell@4f498b1` reads either glyph format and fills
 an inline-color cell's colors from its payload, which
-`src/cpu-renderer.lisp:%cell-colors@4f498b1` then leaves as they are.
+`src/cpu-renderer.lisp:%cell-colors@b77c396` then leaves as they are.
 
 ### Overlays, `src/overlays.lisp`
 
 `src/overlays.lisp:exchange-for-cursor@4f498b1`,
-`src/overlays.lisp:cursor-color@4f498b1`, which gives an inline-color cell's
+`src/overlays.lisp:cursor-color@b77c396`, which gives an inline-color cell's
 colors as a fourth value, `src/overlays.lisp:add-glyph-cursor@4f498b1` with
 `:colors`, `src/overlays.lisp:add-cursor@4f498b1`, and
 `src/overlays.lisp:add-highlight@4f498b1` serve both glyph formats.
@@ -466,20 +466,21 @@ smoothness.
 
 ### Implementation
 
-Code references are given without revisions until the code is committed,
-when they are pinned to the commit that holds it.
-
-- **`src/surface.lisp`:** `%write-blank`, which writes a cell without glyphs
-  in either format; `%record-colors`; `%break-pair`, which keeps a half's
-  colors; `%write-glyphs` with `:colors`, refusing a wrong number of
-  colors and a fourth glyph word; `%set-type-bit`, which writes the type
-  bits in byte 1, as every glyph format holds them, and `%set-mask`, for
-  either format; and `put-char`, `put-string`, `put-glyph`, `put-cell`, and
-  `fill-cells` with `:colors` (LEXTER-DRAFT-inline-colors-D8).
-- **`src/demo.lisp`:** `*color-demo-size*`, `*color-demo-text*`,
-  `wave-color`, `complement-color`, `%slots`, `%plasma`, `draw-color-demo`,
-  which writes the scene at a given time, and `run-color-demo`
-  (LEXTER-DRAFT-inline-colors-D9).
+- **`src/surface.lisp`:** `src/surface.lisp:%write-blank@b5d045a`, which writes a
+  cell without glyphs in either format; `src/surface.lisp:%record-colors@b5d045a`;
+  `src/surface.lisp:%break-pair@b5d045a`, which keeps a half's colors;
+  `src/surface.lisp:%write-glyphs@b5d045a` with `:colors`, refusing a wrong number
+  of colors and a fourth glyph word; `src/surface.lisp:%set-type-bit@b5d045a`,
+  which writes the type bits in byte 1, as every glyph format holds them,
+  and `src/surface.lisp:%set-mask@b5d045a`, for either format; and
+  `src/surface.lisp:put-char@b5d045a`, `put-string`, `put-glyph`, `put-cell`, and
+  `src/surface.lisp:fill-cells@b5d045a` with `:colors`
+  (LEXTER-DRAFT-inline-colors-D8).
+- **`src/demo.lisp`:** `src/demo.lisp:*color-demo-size*@b5d045a`,
+  `*color-demo-text*`, `src/demo.lisp:wave-color@b5d045a`,
+  `src/demo.lisp:complement-color@b5d045a`, `%slots`, `%plasma`,
+  `src/demo.lisp:draw-color-demo@b5d045a`, which writes the scene at a given time,
+  and `src/demo.lisp:run-color-demo@b5d045a` (LEXTER-DRAFT-inline-colors-D9).
 - **`src/packages.lisp`:** the exports, and the API's imports from the
   manifests.
 
@@ -525,7 +526,7 @@ Seven tests, with no GL:
 
 ### Files
 
-Table: Files changed by this update.
+Table: Files changed by this update, in commit `b5d045a`.
 
 | File | Action | Description |
 |---|---|---|
@@ -540,4 +541,4 @@ Table: Files changed by this update.
 - **The demo through a terminal,** fed SGR 38;2 and 48;2, the second form of
   LEXTER-DRAFT-inline-colors-D9, should the steward want it.
 - **Code references** to the code this update changes, pinned to the commit
-  that holds it.
+  that holds it. Done: pinned to `b5d045a`.

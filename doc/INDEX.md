@@ -53,6 +53,7 @@ Table: Documents in the LEXTER namespace.
 | [LEXTER-DRAFT-data-structures-1e](Spec.DataStructures1e.md) | Data Structures, First Edition: Specification | Spec | project | Deprecated | — |
 | [LEXTER-DRAFT-inline-colors](Log.InlineColors.md) | Inline Colors: Development Log | Log | project | Draft | — |
 | [LEXTER-DRAFT-mouse-reporting](Log.MouseReporting.md) | Mouse Reporting: Development Log | Log | component | Draft | vt |
+| [LEXTER-DRAFT-multi-scale-fonts](Log.MultiScaleFonts.md) | Fonts at Several Scales in One Chain: Development Log | Log | project | Draft | — |
 | [LEXTER-DRAFT-style-freeing](Plan.StyleFreeing.md) | Freeing Unused Styles: Development Plan | Plan | project | Draft | — |
 | [LEXTER-DRAFT-style-freeing-log](Log.StyleFreeing.md) | Freeing Unused Styles: Development Log | Log | project | Draft | — |
 
@@ -354,6 +355,10 @@ Table: Decision, open-question, and memo records in the LEXTER namespace.
 | [LEXTER-DRAFT-mouse-reporting-D5](Log.MouseReporting.md#lexter-draft-mouse-reporting-d5--direct-host-write-back) | Decision | Direct host write-back | Proposed | LEXTER-DRAFT-mouse-reporting |
 | [LEXTER-DRAFT-mouse-reporting-D6](Log.MouseReporting.md#lexter-draft-mouse-reporting-d6--substrate-fall-through) | Decision | Substrate fall-through | Proposed | LEXTER-DRAFT-mouse-reporting |
 | [LEXTER-DRAFT-mouse-reporting-D7](Log.MouseReporting.md#lexter-draft-mouse-reporting-d7--redirect-captures-the-pointer-too) | Decision | Redirect captures the pointer too | Proposed | LEXTER-DRAFT-mouse-reporting |
+| [LEXTER-DRAFT-multi-scale-fonts-D1](Log.MultiScaleFonts.md#lexter-draft-multi-scale-fonts-d1--a-font-whose-cell-an-integer-enlarges-to-the-chains-is-enlarged-by-it) | Decision | A font whose cell an integer enlarges to the chain's is enlarged by it | Proposed | LEXTER-DRAFT-multi-scale-fonts |
+| [LEXTER-DRAFT-multi-scale-fonts-D2](Log.MultiScaleFonts.md#lexter-draft-multi-scale-fonts-d2--enlarged-glyphs-are-not-moved-to-the-first-fonts-baseline) | Decision | Enlarged glyphs are not moved to the first font's baseline | Proposed | LEXTER-DRAFT-multi-scale-fonts |
+| [LEXTER-DRAFT-multi-scale-fonts-D3](Log.MultiScaleFonts.md#lexter-draft-multi-scale-fonts-d3--an-atlas-too-large-for-the-gpu-is-an-error-and-packing-only-what-is-used-comes-later) | Decision | An atlas too large for the GPU is an error, and packing only what is used comes later | Proposed | LEXTER-DRAFT-multi-scale-fonts |
+| [LEXTER-DRAFT-multi-scale-fonts-D4](Log.MultiScaleFonts.md#lexter-draft-multi-scale-fonts-d4--the-fixtures-are-replayed-in-a-chain-of-two-scales-and-the-font-demo-shows-it) | Decision | The fixtures are replayed in a chain of two scales, and the font demo shows it | Proposed | LEXTER-DRAFT-multi-scale-fonts |
 | [LEXTER-DRAFT-style-freeing-D1](Plan.StyleFreeing.md#lexter-draft-style-freeing-d1--a-full-table-marks-the-styles-in-use-and-frees-the-rest-without-renumbering) | Decision | A full table marks the styles in use and frees the rest, without renumbering | Proposed | LEXTER-DRAFT-style-freeing |
 | [LEXTER-DRAFT-style-freeing-D2](Plan.StyleFreeing.md#lexter-draft-style-freeing-d2--a-style-table-knows-the-screens-that-share-it) | Decision | A style table knows the screens that share it | Proposed | LEXTER-DRAFT-style-freeing |
 | [LEXTER-DRAFT-style-freeing-D3](Plan.StyleFreeing.md#lexter-draft-style-freeing-d3--an-id-held-outside-the-cells-is-checked-against-the-tables-sweeps-and-the-id-interned-last-is-kept) | Decision | An id held outside the cells is checked against the table's sweeps, and the id interned last is kept | Proposed | LEXTER-DRAFT-style-freeing |

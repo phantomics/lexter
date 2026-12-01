@@ -172,3 +172,17 @@ and the gradient's comparison row in the palette, through a swatch."
       (is (eq :inline-colors (grid-cell-format grid 5 12)))
       (is (eq :plain (grid-cell-format grid 0 19)))
       (is (= (lexter/demo:wave-color 0) (first (grid-cell-inline-colors grid 0 21)))))))
+
+(def-test a-chain-of-fonts-is-one-row-of-the-font-list ()
+  "LEXTER-DRAFT-multi-scale-fonts-D1: an entry of the font list that is a
+chain of fonts is packed into one atlas, of the first font's cells, the
+second font's glyphs enlarged to them."
+  (let* ((chain (list (make-test-font :narrow '(#x41) :wide '() :cell-width 8 :cell-height 12)
+                      (make-test-font)))
+         (list (lexter/demo:make-font-list (make-test-font) (list (list "Chain" chain))
+                                           :height 400 :atlas-cols 16))
+         (atlas (lexter/demo:font-row-atlas (first (lexter/demo:font-list-rows list)))))
+    (is (= 8 (lexter/atlas:atlas-cell-width atlas)))
+    (is (= 12 (lexter/atlas:atlas-cell-height atlas)))
+    (is (equalp (scaled-test-pixels #x42 4 6 2)
+                (lexter/atlas:glyph-pixels atlas (glyph atlas #x42))))))

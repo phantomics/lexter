@@ -141,7 +141,7 @@ The grid loses its swatch data, count, and generation, and `set-swatch`,
   slots by default. `src/renderer.lisp:upload-swatches@8451a08` carries out the
   upload plan with `glBufferSubData`; `render-frame` takes the store.
   `src/renderer.lisp:upload-palette@8451a08` records owners.
-- `src/shaders.lisp:+color-functions+@8451a08` holds the one swatch fetch and
+- `src/shaders.lisp:+colour-functions+@8451a08` holds the one swatch fetch and
   the palette lookup that both fragment shaders share; the conversions from
   normalised values are gone. Blending of overlay layers is unchanged.
 

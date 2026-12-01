@@ -15,7 +15,7 @@ provenance:
   assistant:   opencode
 relates-to:
   - LEXTER-0014
-  - LEXTER-DRAFT-mouse-reporting
+  - LEXTER-0040
   - LEXTER-0002
   - LEXTER-0006
   - LEXTER-0010
@@ -50,7 +50,7 @@ containing workspace and compositor. The plan also lets the layer that draws
 pane decorations (the steward's APL layer) learn that output has arrived
 below a scrolled-back view, through pollable pane state and a generic
 function. It builds on the wheel delivery of
-[LEXTER-DRAFT-mouse-reporting](Log.MouseReporting.md), and its design answers
+[LEXTER-0040](Log.MouseReporting.md), and its design answers
 the review recorded in the critique session cited below. Implementation is
 for a later session.
 
@@ -264,7 +264,7 @@ to 0.
 **Status:** Implemented
 
 **Context:** The wheel takes one of three paths
-(LEXTER-DRAFT-mouse-reporting-D6): a report to the application when it has
+(LEXTER-D283): a report to the application when it has
 asked for the mouse, arrow keys in the alternate screen, and the local
 history on the primary screen.
 
@@ -429,7 +429,7 @@ Table: Terminal events raised through pane-terminal-event.
   whose LEXTER-D77 moves them into instances.
 - **The redirect protocol is unchanged.** Its interception by method
   combination stays as it is. Its keyword-dispatched payload, which the mouse
-  work extended (LEXTER-DRAFT-mouse-reporting-D7), could become event objects
+  work extended (LEXTER-D284), could become event objects
   passed to a generic function. That is a separate refactor.
 - **History colors share the swatch problem.** History cells carry swatch
   indices from their screen's table. The critique's main finding, that panes

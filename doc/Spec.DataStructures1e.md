@@ -20,7 +20,7 @@ relates-to:
   - LEXTER-0003
   - LEXTER-0004
   - LEXTER-0006
-  - LEXTER-DRAFT-mouse-reporting
+  - LEXTER-0040
   - LEXTER-0002
   - LEXTER-0005
   - LEXTER-0001
@@ -626,9 +626,9 @@ Table: Other `vt-handler` state.
 Mouse state belongs to the handler, not to a buffer, so it survives an
 alternate-screen swap, and RIS MUST clear it so an application that dies
 cannot leave the pointer grabbed
-([LEXTER-DRAFT-mouse-reporting](Log.MouseReporting.md), "Mouse state +
+([LEXTER-0040](Log.MouseReporting.md), "Mouse state +
 encoding"). Tracking and encoding are independent settings
-(LEXTER-DRAFT-mouse-reporting-D4). Every printed character's swatch is
+(LEXTER-D281). Every printed character's swatch is
 interned as (`current-bg`, effective foreground, effective foreground, 0).
 
 
@@ -658,12 +658,12 @@ without re-entering the redirect.
 **Rationale:** LEXTER-D6 to LEXTER-D9: modality is one slot of
 pane state, interception lives in method combination rather than the router,
 one function receives every kind of event, and passthrough uses a dynamic
-binding. LEXTER-DRAFT-mouse-reporting-D7 extends the redirect to the pointer.
+binding. LEXTER-D284 extends the redirect to the pointer.
 
 Mouse coordinates delivered to a pane MUST be cells relative to its content
 area. While any button is held, every pointer event MUST go to the pane where
 the press began. Motion is reported once per cell change
-(LEXTER-DRAFT-mouse-reporting-D1 to LEXTER-DRAFT-mouse-reporting-D3).
+(LEXTER-D278 to LEXTER-D280).
 
 ### Chrome
 

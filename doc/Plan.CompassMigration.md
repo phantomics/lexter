@@ -373,7 +373,7 @@ consistent with Classic and Origin.
    | `Log.EnhancedDualWidth.md` | `LEXTER-0007` | fonts |
    | `Log.GUILifecycle.md` | `LEXTER-0005` | gui |
    | `Log.InputRedirect.md` | `LEXTER-0002` | panes |
-   | `Log.MouseReporting.md` | `LEXTER-DRAFT-mouse-reporting` | vt |
+   | `Log.MouseReporting.md` | `LEXTER-0040` | vt |
    | `Log.MultiBuffer.md` | `LEXTER-0006` | vt |
    | `Log.OffscreenFBO.md` | `LEXTER-0008` | renderer |
    | `Log.PalettePaging.md` | `LEXTER-0004` | renderer |

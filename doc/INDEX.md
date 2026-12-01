@@ -49,11 +49,11 @@ Table: Documents in the LEXTER namespace.
 | [LEXTER-0037](Log.FrameCosts.md) | Frame Costs: Development Log | Log | project | Implemented | — |
 | [LEXTER-0038](Plan.FramePacing.md) | Frame Pacing and Idle Waiting: Development Plan | Plan | project | Implemented | — |
 | [LEXTER-0039](Log.FramePacing.md) | Frame Pacing and Idle Waiting: Development Log | Log | project | Implemented | — |
+| [LEXTER-0040](Log.MouseReporting.md) | Mouse Reporting: Development Log | Log | component | Implemented | vt |
 | [LEXTER-DRAFT-cell-field-format](Survey.CellFieldFormat.md) | Cell Field Format: Survey | Survey | component | Deprecated | renderer |
 | [LEXTER-DRAFT-data-structures-1e](Spec.DataStructures1e.md) | Data Structures, First Edition: Specification | Spec | project | Deprecated | — |
 | [LEXTER-DRAFT-glyph-tiles](Log.GlyphTiles.md) | Tiles Drawn as One-Bit Glyphs: Development Log | Log | project | Draft | — |
 | [LEXTER-DRAFT-inline-colors](Log.InlineColors.md) | Inline Colors: Development Log | Log | project | Draft | — |
-| [LEXTER-DRAFT-mouse-reporting](Log.MouseReporting.md) | Mouse Reporting: Development Log | Log | component | Draft | vt |
 | [LEXTER-DRAFT-multi-scale-fonts](Log.MultiScaleFonts.md) | Fonts at Several Scales in One Chain: Development Log | Log | project | Draft | — |
 | [LEXTER-DRAFT-style-freeing](Plan.StyleFreeing.md) | Freeing Unused Styles: Development Plan | Plan | project | Draft | — |
 | [LEXTER-DRAFT-style-freeing-log](Log.StyleFreeing.md) | Freeing Unused Styles: Development Log | Log | project | Draft | — |
@@ -339,6 +339,13 @@ Table: Decision, open-question, and memo records in the LEXTER namespace.
 | [LEXTER-D275](Log.FramePacing.md#lexter-d275--origins-dispatcher-gives-its-mailbox-a-wake-function-and-waits-half-a-second-at-most) | Decision | Origin's dispatcher gives its mailbox a wake function, and waits half a second at most | Implemented | LEXTER-0039 |
 | [LEXTER-D276](Log.FramePacing.md#lexter-d276--the-tools-feeder-and-observer-say-when-they-next-need-a-tick) | Decision | The tool's feeder and observer say when they next need a tick | Implemented | LEXTER-0039 |
 | [LEXTER-D277](Log.FramePacing.md#lexter-d277--the-bridges-mailbox-always-has-its-wake-function) | Decision | The bridge's mailbox always has its wake function | Implemented | LEXTER-0039 |
+| [LEXTER-D278](Log.MouseReporting.md#lexter-d278--coordinates-are-pane-content-relative) | Decision | Coordinates are pane-content-relative | Implemented | LEXTER-0040 |
+| [LEXTER-D279](Log.MouseReporting.md#lexter-d279--drag-capture) | Decision | Drag capture | Implemented | LEXTER-0040 |
+| [LEXTER-D280](Log.MouseReporting.md#lexter-d280--cell-granularity-motion) | Decision | Cell-granularity motion | Implemented | LEXTER-0040 |
+| [LEXTER-D281](Log.MouseReporting.md#lexter-d281--sgr-1006-first-x10-later) | Decision | SGR (1006) first; X10 later | Implemented | LEXTER-0040 |
+| [LEXTER-D282](Log.MouseReporting.md#lexter-d282--direct-host-write-back) | Decision | Direct host write-back | Implemented | LEXTER-0040 |
+| [LEXTER-D283](Log.MouseReporting.md#lexter-d283--substrate-fall-through) | Decision | Substrate fall-through | Implemented | LEXTER-0040 |
+| [LEXTER-D284](Log.MouseReporting.md#lexter-d284--redirect-captures-the-pointer-too) | Decision | Redirect captures the pointer too | Implemented | LEXTER-0040 |
 | [LEXTER-DRAFT-frame-pacing-log-D22](Log.FramePacing.md#lexter-draft-frame-pacing-log-d22--a-compositor-paces-its-frames-at-the-xrandr-modes-rate-unrounded) | Decision | A compositor paces its frames at the XRandR mode's rate, unrounded | Proposed | LEXTER-0039 |
 | [LEXTER-DRAFT-glyph-tiles-D1](Log.GlyphTiles.md#lexter-draft-glyph-tiles-d1--tile-sets-are-packed-with-the-fonts-their-glyphs-after-the-fonts-and-named-beyond-unicode) | Decision | Tile sets are packed with the fonts, their glyphs after the fonts' and named beyond Unicode | Proposed | LEXTER-DRAFT-glyph-tiles |
 | [LEXTER-DRAFT-glyph-tiles-D2](Log.GlyphTiles.md#lexter-draft-glyph-tiles-d2--a-tile-set-takes-the-smallest-whole-scale-that-fits-or-one-given-and-is-sliced-into-cells) | Decision | A tile set takes the smallest whole scale that fits, or one given, and is sliced into cells | Proposed | LEXTER-DRAFT-glyph-tiles |
@@ -357,13 +364,6 @@ Table: Decision, open-question, and memo records in the LEXTER namespace.
 | [LEXTER-DRAFT-inline-colors-D7](Log.InlineColors.md#lexter-draft-inline-colors-d7--the-cell-checksum-counts-an-inline-color-records-colors-and-the-fixtures-gain-one-of-24-bit-color) | Decision | The cell checksum counts an inline-color record's colors, and the fixtures gain one of 24-bit color | Proposed | LEXTER-DRAFT-inline-colors |
 | [LEXTER-DRAFT-inline-colors-D8](Log.InlineColors.md#lexter-draft-inline-colors-d8--the-apis-calls-take-four-slot-colors-as-colors) | Decision | The API's calls take four slot colors, as :colors | Proposed | LEXTER-DRAFT-inline-colors |
 | [LEXTER-DRAFT-inline-colors-D9](Log.InlineColors.md#lexter-draft-inline-colors-d9--a-demo-of-its-own-draws-24-bit-color-through-the-api-animated) | Decision | A demo of its own draws 24-bit color through the API, animated | Proposed | LEXTER-DRAFT-inline-colors |
-| [LEXTER-DRAFT-mouse-reporting-D1](Log.MouseReporting.md#lexter-draft-mouse-reporting-d1--coordinates-are-pane-content-relative) | Decision | Coordinates are pane-content-relative | Proposed | LEXTER-DRAFT-mouse-reporting |
-| [LEXTER-DRAFT-mouse-reporting-D2](Log.MouseReporting.md#lexter-draft-mouse-reporting-d2--drag-capture) | Decision | Drag capture | Proposed | LEXTER-DRAFT-mouse-reporting |
-| [LEXTER-DRAFT-mouse-reporting-D3](Log.MouseReporting.md#lexter-draft-mouse-reporting-d3--cell-granularity-motion) | Decision | Cell-granularity motion | Proposed | LEXTER-DRAFT-mouse-reporting |
-| [LEXTER-DRAFT-mouse-reporting-D4](Log.MouseReporting.md#lexter-draft-mouse-reporting-d4--sgr-1006-first-x10-later) | Decision | SGR (1006) first; X10 later | Proposed | LEXTER-DRAFT-mouse-reporting |
-| [LEXTER-DRAFT-mouse-reporting-D5](Log.MouseReporting.md#lexter-draft-mouse-reporting-d5--direct-host-write-back) | Decision | Direct host write-back | Proposed | LEXTER-DRAFT-mouse-reporting |
-| [LEXTER-DRAFT-mouse-reporting-D6](Log.MouseReporting.md#lexter-draft-mouse-reporting-d6--substrate-fall-through) | Decision | Substrate fall-through | Proposed | LEXTER-DRAFT-mouse-reporting |
-| [LEXTER-DRAFT-mouse-reporting-D7](Log.MouseReporting.md#lexter-draft-mouse-reporting-d7--redirect-captures-the-pointer-too) | Decision | Redirect captures the pointer too | Proposed | LEXTER-DRAFT-mouse-reporting |
 | [LEXTER-DRAFT-multi-scale-fonts-D1](Log.MultiScaleFonts.md#lexter-draft-multi-scale-fonts-d1--a-font-whose-cell-an-integer-enlarges-to-the-chains-is-enlarged-by-it) | Decision | A font whose cell an integer enlarges to the chain's is enlarged by it | Proposed | LEXTER-DRAFT-multi-scale-fonts |
 | [LEXTER-DRAFT-multi-scale-fonts-D2](Log.MultiScaleFonts.md#lexter-draft-multi-scale-fonts-d2--enlarged-glyphs-are-not-moved-to-the-first-fonts-baseline) | Decision | Enlarged glyphs are not moved to the first font's baseline | Proposed | LEXTER-DRAFT-multi-scale-fonts |
 | [LEXTER-DRAFT-multi-scale-fonts-D3](Log.MultiScaleFonts.md#lexter-draft-multi-scale-fonts-d3--an-atlas-too-large-for-the-gpu-is-an-error-and-packing-only-what-is-used-comes-later) | Decision | An atlas too large for the GPU is an error, and packing only what is used comes later | Proposed | LEXTER-DRAFT-multi-scale-fonts |

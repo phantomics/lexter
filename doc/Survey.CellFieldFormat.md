@@ -13,7 +13,7 @@ relates-to:
   - LEXTER-0013
   - LEXTER-DRAFT-data-structures-1e
   - LEXTER-0014
-  - LEXTER-DRAFT-mouse-reporting
+  - LEXTER-0040
   - LEXTER-0004
   - LEXTER-0007
   - LEXTER-0010
@@ -326,7 +326,7 @@ Table: Per-cell data and where it belongs.
 
 The text array is not optional. Atlas positions are not text: selection,
 copying, and pasting, which mouse support now makes possible
-([LEXTER-DRAFT-mouse-reporting](Log.MouseReporting.md)), search, screen
+([LEXTER-0040](Log.MouseReporting.md)), search, screen
 readers, and the test rig's planned screen dump all need the characters a
 cell shows. Text cannot live in the tail, since a masked cell would lose it.
 
@@ -479,7 +479,7 @@ Within Lexter:
   header's palette slot selects.
 - [LEXTER-0010](Log.ScreenshotTestRig.md) checks output by checksum, which
   glyph cells and kernel-driven animation preserve and surfaces do not.
-- [LEXTER-DRAFT-mouse-reporting](Log.MouseReporting.md) makes selection
+- [LEXTER-0040](Log.MouseReporting.md) makes selection
   possible, which needs the text array.
 
 Outside it:

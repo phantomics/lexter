@@ -1,25 +1,29 @@
 ---
-id:            LEXTER-DRAFT-mouse-reporting
+id:            LEXTER-0040
 title:         "Mouse Reporting: Development Log"
 genre:         Log
 scope:         component
 project:       Lexter
 component:     vt
 language:      en
-status:        Draft
+status:        Implemented
+authors:
+  - Andrew Sengul
+approved-by:   Andrew Sengul
+reviewed:      2026-12-01
 provenance:
   assistant:   opencode
 relates-to:
   - LEXTER-0002
   - LEXTER-0006
 decisions:
-  - LEXTER-DRAFT-mouse-reporting-D1
-  - LEXTER-DRAFT-mouse-reporting-D2
-  - LEXTER-DRAFT-mouse-reporting-D3
-  - LEXTER-DRAFT-mouse-reporting-D4
-  - LEXTER-DRAFT-mouse-reporting-D5
-  - LEXTER-DRAFT-mouse-reporting-D6
-  - LEXTER-DRAFT-mouse-reporting-D7
+  - LEXTER-D278
+  - LEXTER-D279
+  - LEXTER-D280
+  - LEXTER-D281
+  - LEXTER-D282
+  - LEXTER-D283
+  - LEXTER-D284
 ---
 
 # Mouse Reporting: Development Log
@@ -60,9 +64,9 @@ Two distinct consumers needed the pointer, sharing one acquisition path:
 Settled before implementation (see the planning discussion for the full
 Q&A):
 
-### LEXTER-DRAFT-mouse-reporting-D1 — Coordinates are pane-content-relative
+### LEXTER-D278 — Coordinates are pane-content-relative
 
-**Status:** Proposed
+**Status:** Implemented
 
 **Context:** A terminal app expects `(1,1)` at its own top-left.
 
@@ -74,9 +78,9 @@ delivering. Panes never see window coordinates.
 **Alternatives:**
 - None recorded.
 
-### LEXTER-DRAFT-mouse-reporting-D2 — Drag capture
+### LEXTER-D279 — Drag capture
 
-**Status:** Proposed
+**Status:** Implemented
 
 **Context:** A drag can leave the pane it started in. Without capture,
 mode-1002 drags break at pane edges.
@@ -90,9 +94,9 @@ input-redirect.
 **Alternatives:**
 - None recorded.
 
-### LEXTER-DRAFT-mouse-reporting-D3 — Cell-granularity motion
+### LEXTER-D280 — Cell-granularity motion
 
-**Status:** Proposed
+**Status:** Implemented
 
 **Context:** GLFW fires cursor-pos per pixel; xterm reports per cell.
 
@@ -102,9 +106,9 @@ motion on a cell change.
 **Alternatives:**
 - None recorded.
 
-### LEXTER-DRAFT-mouse-reporting-D4 — SGR (1006) first; X10 later
+### LEXTER-D281 — SGR (1006) first; X10 later
 
-**Status:** Proposed
+**Status:** Implemented
 
 **Context:** Tracking level (1000/1002/1003) and encoding (X10 vs SGR
 1006) are orthogonal axes.
@@ -119,9 +123,9 @@ path.
 - X10 as the primary encoding. Rejected: it has a 223-cell coordinate
   cap and does not distinguish press from release explicitly.
 
-### LEXTER-DRAFT-mouse-reporting-D5 — Direct host write-back
+### LEXTER-D282 — Direct host write-back
 
-**Status:** Proposed
+**Status:** Implemented
 
 **Context:** A mouse report must reach the backend; the trigger is
 already a GLFW event inside the pane.
@@ -133,9 +137,9 @@ already a GLFW event inside the pane.
 - Routing the report through the handler's callback channel, as the DSR
   cursor report does. Noted as a future unification but not needed now.
 
-### LEXTER-DRAFT-mouse-reporting-D6 — Substrate fall-through
+### LEXTER-D283 — Substrate fall-through
 
-**Status:** Proposed
+**Status:** Implemented
 
 **Context:** Pointer events are wanted by more than terminal mouse
 reporting: the compositor and the APL layer use them for focus and
@@ -149,9 +153,9 @@ not a sink.
 **Alternatives:**
 - None recorded.
 
-### LEXTER-DRAFT-mouse-reporting-D7 — Redirect captures the pointer too
+### LEXTER-D284 — Redirect captures the pointer too
 
-**Status:** Proposed
+**Status:** Implemented
 
 **Context:** The existing `input-redirect` modal mechanism
 ([LEXTER-0002](Log.InputRedirect.md)) diverted only key

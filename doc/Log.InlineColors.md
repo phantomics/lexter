@@ -40,7 +40,7 @@ colors of its four slots itself, so that text in 24-bit color, as SGR
 38;2 and 48;2 select it, is drawn in the color the host sent. Freeing the
 styles no cell uses, which 24-bit color fills a terminal's table with
 (LEXTER-D287), has a plan of its own
-([LEXTER-DRAFT-style-freeing](Plan.StyleFreeing.md)).
+([LEXTER-0042](Plan.StyleFreeing.md)).
 
 **Date:** 2026-11-28
 
@@ -119,7 +119,7 @@ shows.
 **Decision:** At the steward's direction: when the table is full, the
 styles that the screens and their history still use are kept, and the rest
 are freed for new styles; built as a step of its own, after this one, as
-planned in [LEXTER-DRAFT-style-freeing](Plan.StyleFreeing.md), which also
+planned in [LEXTER-0042](Plan.StyleFreeing.md), which also
 deals with the ids held outside the cells.
 
 **Alternatives:**
@@ -387,7 +387,7 @@ Table: Files added or changed by this step, in commit `4f498b1`.
 
 - **Freeing styles** when a terminal's table is full
   (LEXTER-D287), the next step, planned in
-  [LEXTER-DRAFT-style-freeing](Plan.StyleFreeing.md).
+  [LEXTER-0042](Plan.StyleFreeing.md).
 - **Glyph words for lines:** none needed. An inline-color cell holds three
   glyph words. Every combination of underline, strikethrough, and overline
   in the text's color is one line glyph (LEXTER-D89), drawn as the cell's

@@ -1,11 +1,15 @@
 ---
-id:            LEXTER-DRAFT-style-freeing
+id:            LEXTER-0042
 title:         "Freeing Unused Styles: Development Plan"
 genre:         Plan
 scope:         project
 project:       Lexter
 language:      en
-status:        Draft
+status:        Implemented
+authors:
+  - Andrew Sengul
+approved-by:   Andrew Sengul
+reviewed:      2026-12-01
 provenance:
   assistant:   opencode
   session:     "Freeing the styles no cell uses, after inline colors (2026-11-28)"
@@ -15,15 +19,15 @@ relates-to:
   - LEXTER-0029
   - LEXTER-0016
 decisions:
-  - LEXTER-DRAFT-style-freeing-D1
-  - LEXTER-DRAFT-style-freeing-D2
-  - LEXTER-DRAFT-style-freeing-D3
-  - LEXTER-DRAFT-style-freeing-D4
-  - LEXTER-DRAFT-style-freeing-D5
+  - LEXTER-D294
+  - LEXTER-D295
+  - LEXTER-D296
+  - LEXTER-D297
+  - LEXTER-D298
 open-questions:
-  - LEXTER-DRAFT-style-freeing-O1
-  - LEXTER-DRAFT-style-freeing-O2
-  - LEXTER-DRAFT-style-freeing-O3
+  - LEXTER-O104
+  - LEXTER-O105
+  - LEXTER-O106
 cites:
   - title:    "Ghostty source"
     locator:  "github.com/ghostty-org/ghostty, src/terminal/style.zig and src/terminal/page.zig: the styles of a page of the screen kept in a reference-counted set, each cell naming its style by an id"
@@ -73,7 +77,7 @@ the inline-color format, the loss shows.
 1. **A new style is refused only when the styles are in use.** Text in a new
    style is written in style 0 only when the cells of the terminal's
    screens and history use 65,536 styles at once, or within the rule of
-   LEXTER-DRAFT-style-freeing-O1.
+   LEXTER-O104.
 2. **No cell changes.** Every style in use keeps its id, and every id in use
    names the same style, so that no text cell, record, cell checksum, or
    pixel changes when styles are freed; every fixture matches.
@@ -87,9 +91,9 @@ the inline-color format, the loss shows.
 
 ## Settled Decisions
 
-### LEXTER-DRAFT-style-freeing-D1 — A full table marks the styles in use and frees the rest, without renumbering
+### LEXTER-D294 — A full table marks the styles in use and frees the rest, without renumbering
 
-**Status:** Proposed
+**Status:** Implemented
 
 **Context:** A style's id is written in every text cell in its style, on
 the screens and in the history. Freeing must leave those cells meaning what
@@ -100,7 +104,7 @@ first character in it, and when an erase gives a cell its erased style
 **Decision:** When `intern-style` finds the table full, it marks the ids
 that the text cells of every screen sharing the table use, on the screens
 and in their history rows, together with the ids that
-LEXTER-DRAFT-style-freeing-D3 keeps; every other id is freed: its style is
+LEXTER-D296 keeps; every other id is freed: its style is
 taken out of the table's index, and the id is put on a list of free ids,
 from which new styles take their ids before the table grows. Ids in use are
 never renumbered, so that no cell is rewritten. The style 0, the default, is
@@ -118,9 +122,9 @@ never freed.
   kitty, Alacritty, and foot keep a cell's colors. Not chosen by the
   steward: it doubles a text cell and deforms the data model.
 
-### LEXTER-DRAFT-style-freeing-D2 — A style table knows the screens that share it
+### LEXTER-D295 — A style table knows the screens that share it
 
-**Status:** Proposed
+**Status:** Implemented
 
 **Context:** A terminal's primary and alternate screens share its style
 table, and the alternate screen is made when the host first asks for it
@@ -137,9 +141,9 @@ lives, as the screens of a terminal are.
   of a screen would write one, where the screen's own cells are all there
   is to mark.
 
-### LEXTER-DRAFT-style-freeing-D3 — An id held outside the cells is checked against the table's sweeps, and the id interned last is kept
+### LEXTER-D296 — An id held outside the cells is checked against the table's sweeps, and the id interned last is kept
 
-**Status:** Proposed
+**Status:** Implemented
 
 **Context:** Some holders keep a style id that no cell may hold at the
 moment of a sweep. The handler caches the id of its current style
@@ -168,9 +172,9 @@ erased style that names a freed id is forgotten.
 - Keeping every id interned since the last sweep. Not chosen: a table that
   fills between two sweeps would then free nothing.
 
-### LEXTER-DRAFT-style-freeing-D4 — A table's limit is its own, so that the suite fills a small one
+### LEXTER-D297 — A table's limit is its own, so that the suite fills a small one
 
-**Status:** Proposed
+**Status:** Implemented
 
 **Context:** The suite runs headless and quickly; filling a table of 65,536
 styles, many times over, through the handler would slow it, and the limit
@@ -184,9 +188,9 @@ table in a few lines of output. The 16-bit id bounds every limit.
 - Tests that fill a table of 65,536. Not chosen: slow, and the cases they
   exercise do not depend on the size.
 
-### LEXTER-DRAFT-style-freeing-D5 — The tool gains a workload of 24-bit color that fills the table
+### LEXTER-D298 — The tool gains a workload of 24-bit color that fills the table
 
-**Status:** Proposed
+**Status:** Implemented
 
 **Context:** No workload of `tools/bench-frames.lisp` writes 24-bit color
 (LEXTER-0041, Outstanding Work); the cost of a sweep, and
@@ -218,9 +222,9 @@ limit:
    freed id.
 3. **Count.** Add one to the table's count of sweeps, so that the holders of
    ids outside the cells intern their styles again
-   (LEXTER-DRAFT-style-freeing-D3).
+   (LEXTER-D296).
 4. **Intern.** Give the new style an id from the free list; with none free,
-   the table is full in earnest, and LEXTER-DRAFT-style-freeing-O2 decides.
+   the table is full in earnest, and LEXTER-O105 decides.
 
 The swatches that freed styles were drawn in stay interned in their swatch
 table; freeing swatches is LEXTER-O58's, and the eviction of Phase 7 of
@@ -241,20 +245,20 @@ LEXTER-0017.
 - **Sweeping often.** A table whose styles are nearly all in use, as a
   history full of pictures keeps them, would sweep at every new style and
   free a few each time, 4.4 ms for each: a stream would crawl. The rule of
-  LEXTER-DRAFT-style-freeing-O1 bounds it.
+  LEXTER-O104 bounds it.
 - **A sweep inside an operation.** A sweep runs within the write or erase
   that interned a style, with ids in local variables of its callers.
-  LEXTER-DRAFT-style-freeing-D3 keeps the one id given out last; a caller
+  LEXTER-D296 keeps the one id given out last; a caller
   that held two ids not yet written across an intern would lose the first.
   The paths that intern are few, `%current-style-id` and `erased-style`, and
   the tests exercise a sweep inside each.
-- **History in the default style.** Under LEXTER-DRAFT-style-freeing-O2's
+- **History in the default style.** Under LEXTER-O105's
   options, a table full in earnest may draw new text, or old history, in
   colors other than the host's.
 
 ## Open Questions
 
-### LEXTER-DRAFT-style-freeing-O1 — How often may a table sweep when a sweep frees little?
+### LEXTER-O104 — How often may a table sweep when a sweep frees little?
 
 A sweep costs a few milliseconds whatever it frees. Ways:
 
@@ -263,16 +267,16 @@ A sweep costs a few milliseconds whatever it frees. Ways:
 - **A sweep that freed little waits.** A sweep that frees fewer than a
   sixteenth of the limit, 4,096 ids of 65,536, is followed by no other until
   as many new styles have been asked for; until then a full table refuses
-  as LEXTER-DRAFT-style-freeing-O2 decides. A sweep then costs at most about
+  as LEXTER-O105 decides. A sweep then costs at most about
   a microsecond for each style asked for. This is the plan's recommendation.
 
 **Resolution:** 2026-11-28 — accepted, recorded at the steward's direction:
 a sweep that frees fewer than a sixteenth of the table's limit, 4,096 ids of
 65,536, is followed by no other until as many new styles have been asked
 for; until then, a full table refuses new styles as
-LEXTER-DRAFT-style-freeing-O2's Resolution has it.
+LEXTER-O105's Resolution has it.
 
-### LEXTER-DRAFT-style-freeing-O2 — What does a table full in earnest do?
+### LEXTER-O105 — What does a table full in earnest do?
 
 When a sweep frees nothing, the screens and history use every style. Ways:
 
@@ -290,7 +294,7 @@ When a sweep frees nothing, the screens and history use every style. Ways:
 style 0, as LEXTER-D169 has it; new text is written in the default style,
 and what is on the screens and in the history is kept.
 
-### LEXTER-DRAFT-style-freeing-O3 — Does a terminal sweep at other moments?
+### LEXTER-O106 — Does a terminal sweep at other moments?
 
 A table could also sweep when the history is cleared, by ED 3 or a reset,
 or when the host leaves the alternate screen, so that the styles of what it
@@ -315,15 +319,15 @@ Table: Prior systems and what this plan draws from each.
 ## Roadmap
 
 1. **Phase 0: the workload and the baseline.** W8 in
-   `tools/bench-frames.lisp` (LEXTER-DRAFT-style-freeing-D5), measured as
+   `tools/bench-frames.lisp` (LEXTER-D298), measured as
    things are: when text begins to take style 0, and the stream's rate. A
    Log records the plan's work, from this phase.
-2. **Phase 1: the sweep,** with LEXTER-DRAFT-style-freeing-O1 and
-   LEXTER-DRAFT-style-freeing-O2 settled first: a table's limit
-   (LEXTER-DRAFT-style-freeing-D4), the screens' registration
-   (LEXTER-DRAFT-style-freeing-D2), marking and freeing
-   (LEXTER-DRAFT-style-freeing-D1), the count of sweeps, the id interned
-   last, and the holders' cached ids (LEXTER-DRAFT-style-freeing-D3); tests
+2. **Phase 1: the sweep,** with LEXTER-O104 and
+   LEXTER-O105 settled first: a table's limit
+   (LEXTER-D297), the screens' registration
+   (LEXTER-D295), marking and freeing
+   (LEXTER-D294), the count of sweeps, the id interned
+   last, and the holders' cached ids (LEXTER-D296); tests
    of each, with faults injected; every fixture checked.
 3. **Phase 2: the measurement.** W8 after, the sweeps' times against Goal 4,
    and W4 and W5 against Phase 0. The Log records the phase against the

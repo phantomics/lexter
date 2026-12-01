@@ -10,7 +10,7 @@ provenance:
   assistant:   opencode
   session:     "Freeing the styles no cell uses: the workloads and the baseline, the sweep, and its measurement (2026-11-28)"
 relates-to:
-  - LEXTER-DRAFT-style-freeing
+  - LEXTER-0042
   - LEXTER-0041
 decisions:
   - LEXTER-DRAFT-style-freeing-log-D1
@@ -23,7 +23,7 @@ decisions:
 # Freeing Unused Styles: Development Log
 
 This document chronicles the plan for freeing unused styles
-([LEXTER-DRAFT-style-freeing](Plan.StyleFreeing.md)), whose roadmap has
+([LEXTER-0042](Plan.StyleFreeing.md)), whose roadmap has
 three phases: the workload and the baseline, the sweep, and its
 measurement. All three are recorded here.
 
@@ -47,7 +47,7 @@ settled before the work; these were made while building and measuring it.
 
 **Status:** Proposed
 
-**Context:** LEXTER-DRAFT-style-freeing-D5 asks for one workload of
+**Context:** LEXTER-D298 asks for one workload of
 pictures in 24-bit color. Pictures drawn over one another, as an animation
 or a video drawn in characters is, leave their styles in no cell; pictures
 that scroll, as `cat` of several pictures does, keep their styles in the
@@ -106,7 +106,7 @@ those streams write.
 
 **Status:** Proposed
 
-**Context:** LEXTER-DRAFT-style-freeing-D3 keeps the id interned last. An
+**Context:** LEXTER-D296 keeps the id interned last. An
 id is also given out without interning: the handler gives the id it keeps
 of its current style, and `erased-style` the erased style it keeps; and a
 write may intern twice before writing, erasing both halves of a
@@ -158,15 +158,15 @@ count of refusals.
 - **`src/styles.lisp`:** the table's `limit`, `free`, `screens`, `sweeps`,
   `freed`, `sweep-times`, `sweep-wait`, and `kept`, in
   `src/styles.lisp:style-table@43bc877`; `src/styles.lisp:make-style-table@43bc877`
-  with `:limit` (LEXTER-DRAFT-style-freeing-D4);
+  with `:limit` (LEXTER-D297);
   `src/styles.lisp:register-style-screen@43bc877`
-  (LEXTER-DRAFT-style-freeing-D2); `src/styles.lisp:keep-style-id@43bc877`
+  (LEXTER-D295); `src/styles.lisp:keep-style-id@43bc877`
   (LEXTER-DRAFT-style-freeing-log-D4); `src/styles.lisp:%new-style-id@43bc877`,
   which takes a freed id, a new one below the limit, or one a sweep frees
-  when the rule of LEXTER-DRAFT-style-freeing-O1 lets it run;
+  when the rule of LEXTER-O104 lets it run;
   `src/styles.lisp:intern-style@43bc877`, which gives style 0 when none is free
-  (LEXTER-DRAFT-style-freeing-O2); `src/styles.lisp:sweep-styles@43bc877`
-  (LEXTER-DRAFT-style-freeing-D1); and `src/styles.lisp:table-style@43bc877`,
+  (LEXTER-O105); `src/styles.lisp:sweep-styles@43bc877`
+  (LEXTER-D294); and `src/styles.lisp:table-style@43bc877`,
   `src/styles.lisp:erased-style@43bc877`, and
   `src/styles.lisp:style-table-count@43bc877` as
   LEXTER-DRAFT-style-freeing-log-D5 and LEXTER-DRAFT-style-freeing-log-D4
@@ -177,14 +177,14 @@ count of refusals.
   cells and history rows name.
 - **`src/vt-handler.lisp`:** the handler's `current-style-sweeps`, and
   `src/vt-handler.lisp:%current-style-id@43bc877`, which interns its style again
-  after a sweep (LEXTER-DRAFT-style-freeing-D3).
+  after a sweep (LEXTER-D296).
 - **`src/tn3270/screen.lisp`:** the screen's `style-sweeps`, and
   `src/tn3270/screen.lisp:%style-id@43bc877`, which clears its cache of ids after
   a sweep.
 - **`src/packages.lisp`:** the exports.
 
 A sweep runs only when a table is full and a new style is asked for; no
-other moment sweeps (LEXTER-DRAFT-style-freeing-O3).
+other moment sweeps (LEXTER-O106).
 
 ### Tests
 
@@ -251,7 +251,7 @@ What the measurement shows, against the plan's goals:
   style freed. W8 parses at 8.12 MB a second against 9.16, since its styles
   are interned rather than refused; its four sweeps take 2% of the run.
   W9's 37 sweeps, one for each 4,096 styles refused under
-  LEXTER-DRAFT-style-freeing-O1's Resolution, take 73 ms of its
+  LEXTER-O104's Resolution, take 73 ms of its
   second. W4 and W5 never fill the table, sweep never, and parse as before.
 
 ## Verification

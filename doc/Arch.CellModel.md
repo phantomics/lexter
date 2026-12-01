@@ -1552,6 +1552,12 @@ gradients, and spoil naturalistic ones, such as grass and flowers, whose
 palettes are not meant to be rearranged; so the choice may belong to the tile
 set rather than to the format.
 
+**Resolution:** 2026-12-01 — accepted, recorded at the steward's direction:
+the cursor over a tile cell is the outlined block glyph (LEXTER-D89), drawn
+over the cell as it is, so that no tile's colors are rearranged and no tile
+set or format needs a rule for its inverse. A transformed copy of a tile
+cell, by exchanged swatches or offsets or an inverting bit, is not defined.
+
 ### LEXTER-O46 — May a font supply its own line glyphs?
 
 Generated lines follow the font's XLFD properties where it has them. A font
@@ -1597,6 +1603,12 @@ default palette or a slot already in use, and a tile set could be refused or
 given fewer palettes than it asks for. Whether the store can grow while
 running, up to the 256 slots the record addresses, is open too.
 
+**Resolution:** 2026-12-01 — accepted, recorded at the steward's direction:
+a request for a palette slot when none is free fails with an error. No
+request is given a slot already in use or the default palette's slot 0, and
+a tile set is not given fewer palettes than it asks for. Whether the store
+can grow while running is left open.
+
 ### LEXTER-O51 — How are tile sets fitted to the cell size?
 
 LEXTER-D91 answers LEXTER-DRAFT-cell-field-format-O1 with a transparent value
@@ -1607,6 +1619,16 @@ integer, bordered, or refused. A loader that imports a tile set with another
 transparent value renumbers its colors, so that the value falls on the
 first color of a swatch. Whether masks may cut tiles was asked here first,
 and is now LEXTER-O55.
+
+**Resolution:** 2026-12-01 — accepted, recorded at the steward's direction:
+a tile set is fitted by enlarging its tiles by an integer, the same on both
+axes, and slicing them into cells. It is accepted only when its tile, so
+enlarged, is an exact whole number of cells across and down; a size that
+would need a fractional scale, unequal scales across and down, a border, or
+cropping is refused. This is the rule by which a font of smaller cells joins
+a chain (LEXTER-DRAFT-multi-scale-fonts-D1 in
+[LEXTER-DRAFT-multi-scale-fonts](Log.MultiScaleFonts.md)). The renumbering
+of a tile set's transparent value stays the loader's work.
 
 ### LEXTER-O52 — How does a mask apply to a wide display glyph?
 

@@ -132,36 +132,42 @@ row of its own, beside the fonts it was made from.
 
 ## Implementation
 
-Code references are given without revisions until the code is committed,
-when they are pinned to the commit that holds it.
-
-- **`src/atlas.lisp`:** `%chain-scales`, in place of `%check-cell-sizes`,
-  giving the chain's cell and each font's scale, and refusing a cell no
-  integer enlarges to it; `%scale-pixels`, which repeats each pixel;
-  `%font-glyph`, which enlarges a glyph by its font's scale; and `%plan-atlas`
-  and `%fit-glyph`, which take each font with its scale
+- **`src/atlas.lisp`:** `src/atlas.lisp:%chain-scales@07a28e0`, in place of
+  `%check-cell-sizes`, giving the chain's cell and each font's scale, and
+  refusing a cell no integer enlarges to it;
+  `src/atlas.lisp:%scale-pixels@07a28e0`, which repeats each pixel;
+  `src/atlas.lisp:%font-glyph@07a28e0`, which enlarges a glyph by its font's
+  scale; and `src/atlas.lisp:%plan-atlas@07a28e0` and
+  `src/atlas.lisp:%fit-glyph@07a28e0`, which take each font with its scale
   (LEXTER-DRAFT-multi-scale-fonts-D1).
-- **`src/demo.lisp`:** `get-demo-fonts`, whose entry may name a chain by a
-  list of paths, with the chain Terminus 32 and Unifont among its fonts;
-  `run-font-demo`, which loads a chain's fonts; and `make-font-list`, which
-  packs a chain into one atlas (LEXTER-DRAFT-multi-scale-fonts-D4).
-- **`tools/check-fixtures.lisp`:** an entry of `*fonts*` may be a list of
-  paths, a chain, loaded by `chain-fonts` and named by `chain-name`; and the
-  configuration of Terminus 32 with Unifont, its checksums
-  (LEXTER-DRAFT-multi-scale-fonts-D4).
+- **`src/demo.lisp`:** `src/demo.lisp:get-demo-fonts@07a28e0`, whose entry
+  may name a chain by a list of paths, with the chain Terminus 32 and Unifont
+  among its fonts; `src/demo.lisp:run-font-demo@07a28e0`, which loads a
+  chain's fonts; and `src/demo.lisp:make-font-list@07a28e0`, which packs a
+  chain into one atlas (LEXTER-DRAFT-multi-scale-fonts-D4).
+- **`tools/check-fixtures.lisp`:** an entry of
+  `tools/check-fixtures.lisp:*fonts*@07a28e0` may be a list of paths, a chain,
+  loaded by `tools/check-fixtures.lisp:chain-fonts@07a28e0` and named by
+  `tools/check-fixtures.lisp:chain-name@07a28e0`; and the configuration of
+  Terminus 32 with Unifont, its checksums (LEXTER-DRAFT-multi-scale-fonts-D4).
 
 ### Tests
 
 Two tests, with no GL, and one restated:
 
-- **`tests/test-atlas.lisp`:** a font of half the chain's cell enlarged two
-  times, each pixel repeated, its narrow glyph filling one cell and its wide
-  glyph two, and the first font's glyph kept for a codepoint both cover. The
-  test that a chain of mixed cells is refused now states the rule: a cell of
-  another width, a cell enlarged by different factors across and down, and a
-  cell larger than the first font's are refused.
-- **`tests/test-font-demo.lisp`:** a chain of fonts as one row of the font
-  list, packed into one atlas of the first font's cells.
+- **`tests/test-atlas.lisp`:**
+  `tests/test-atlas.lisp:a-font-of-smaller-cells-is-enlarged-to-the-chain-s@07a28e0`,
+  a font of half the chain's cell enlarged two times, each pixel repeated, its
+  narrow glyph filling one cell and its wide glyph two, and the first font's
+  glyph kept for a codepoint both cover. The test that a chain of mixed cells
+  is refused, `tests/test-atlas.lisp:pack-atlas-rejects-mixed-cell-sizes@07a28e0`,
+  now states the rule: a cell of another width, a cell enlarged by different
+  factors across and down, and a cell larger than the first font's are
+  refused.
+- **`tests/test-font-demo.lisp`:**
+  `tests/test-font-demo.lisp:a-chain-of-fonts-is-one-row-of-the-font-list@07a28e0`,
+  a chain of fonts as one row of the font list, packed into one atlas of the
+  first font's cells.
 
 ### Faults injected
 
@@ -228,5 +234,3 @@ Table: Files changed by this step.
   size, should they show in mixed text (LEXTER-DRAFT-multi-scale-fonts-D2).
 - **Bold companions** (LEXTER-D116), when they are built, in a chain of
   several scales: Terminus 32 has its bold, `ter-u32b`.
-- **Code references** to the code this step changes, pinned to the commit
-  that holds it.

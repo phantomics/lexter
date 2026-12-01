@@ -41,7 +41,7 @@ decisions:
   - LEXTER-D79
   - LEXTER-D80
   - LEXTER-D141
-  - LEXTER-DRAFT-terminal-fixes-1e-D17
+  - LEXTER-D305
 open-questions:
   - LEXTER-O41
   - LEXTER-O42
@@ -518,7 +518,7 @@ a real TN3270E server replaces the scripted peer's side when one is made.
   had it. Not chosen: it would test the client's string writer rather than
   what the pane sends.
 
-### LEXTER-DRAFT-terminal-fixes-1e-D17 — The cursor waits in the last column until the next printed character
+### LEXTER-D305 — The cursor waits in the last column until the next printed character
 
 **Status:** Implemented
 
@@ -674,7 +674,7 @@ Table: Prior systems and what this plan draws from each.
    LEXTER-D79).** Host input at the boundary, autowrap through line feed,
    readers through the handler, one home for modes, and the keystroke encoder;
    and, found later, the cursor's pending wrap in the last column
-   (LEXTER-DRAFT-terminal-fixes-1e-D17).
+   (LEXTER-D305).
 4. **Panes and the compositor (LEXTER-D71, LEXTER-D75, LEXTER-D77).** The
    workspace-switch repaint, which the cell plan's Phase 3 waits for; backend
    sizing; and the globals, after LEXTER-O42 is settled.

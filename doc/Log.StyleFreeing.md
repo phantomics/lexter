@@ -295,7 +295,7 @@ Table: Files added or changed by this work, in commit `43bc877`.
   as wide as the window ended by CR and LF leaves a blank line, and writing
   the bottom right cell scrolls the screen. Where it is recorded and
   repaired is the steward's to decide. Done: repaired as
-  LEXTER-DRAFT-terminal-fixes-1e-D17 of the terminal-fixes plan, and
+  LEXTER-D305 of the terminal-fixes plan, and
   recorded in an update of [LEXTER-0033](Log.HandlerFixes.md).
 - **A sweep that frees most of the table,** 5.1 to 5.6 ms against Goal 4's
   5: the index could be rebuilt from the styles kept, rather than each freed

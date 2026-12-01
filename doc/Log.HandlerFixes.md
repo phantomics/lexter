@@ -356,7 +356,7 @@ Table: Files changed by the OSC update.
 
 ## Update 2026-11-29 — The cursor in the last column
 
-This update records LEXTER-DRAFT-terminal-fixes-1e-D17 of the terminal-fixes
+This update records LEXTER-D305 of the terminal-fixes
 plan ([LEXTER-0015](Plan.TerminalFixes1e.md)): a character written in the
 last column leaves the cursor there, its wrap pending until the next printed
 character, as in xterm. The fault was found by the workloads of pictures of
@@ -380,7 +380,7 @@ character was written in the last column, with autowrap on
 
 ### Design Decisions
 
-The decision is the plan's, LEXTER-DRAFT-terminal-fixes-1e-D17, which follows
+The decision is the plan's, LEXTER-D305, which follows
 xterm's source (*xterm source*) for what sets, takes, and cancels the
 pending wrap:
 

@@ -56,6 +56,7 @@ Table: Documents in the LEXTER namespace.
 | [LEXTER-0044](Log.MultiScaleFonts.md) | Fonts at Several Scales in One Chain: Development Log | Log | project | Implemented | — |
 | [LEXTER-DRAFT-cell-field-format](Survey.CellFieldFormat.md) | Cell Field Format: Survey | Survey | component | Deprecated | renderer |
 | [LEXTER-DRAFT-data-structures-1e](Spec.DataStructures1e.md) | Data Structures, First Edition: Specification | Spec | project | Deprecated | — |
+| [LEXTER-DRAFT-dos-fonts](Log.DosFonts.md) | Raw DOS Fonts: Development Log | Log | project | Draft | — |
 | [LEXTER-DRAFT-glyph-tiles](Log.GlyphTiles.md) | Tiles Drawn as One-Bit Glyphs: Development Log | Log | project | Draft | — |
 
 Table: Decision, open-question, and memo records in the LEXTER namespace.
@@ -371,6 +372,11 @@ Table: Decision, open-question, and memo records in the LEXTER namespace.
 | [LEXTER-D307](Log.MultiScaleFonts.md#lexter-d307--enlarged-glyphs-are-not-moved-to-the-first-fonts-baseline) | Decision | Enlarged glyphs are not moved to the first font's baseline | Implemented | LEXTER-0044 |
 | [LEXTER-D308](Log.MultiScaleFonts.md#lexter-d308--an-atlas-too-large-for-the-gpu-is-an-error-and-packing-only-what-is-used-comes-later) | Decision | An atlas too large for the GPU is an error, and packing only what is used comes later | Implemented | LEXTER-0044 |
 | [LEXTER-D309](Log.MultiScaleFonts.md#lexter-d309--the-fixtures-are-replayed-in-a-chain-of-two-scales-and-the-font-demo-shows-it) | Decision | The fixtures are replayed in a chain of two scales, and the font demo shows it | Implemented | LEXTER-0044 |
+| [LEXTER-DRAFT-dos-fonts-D1](Log.DosFonts.md#lexter-draft-dos-fonts-d1--raw-fonts-are-loaded-and-the-pbm-loader-stays) | Decision | Raw fonts are loaded, and the PBM loader stays | Proposed | LEXTER-DRAFT-dos-fonts |
+| [LEXTER-DRAFT-dos-fonts-D2](Log.DosFonts.md#lexter-draft-dos-fonts-d2--a-raw-font-loads-8-pixels-wide-or-9-as-the-vga-showed-it) | Decision | A raw font loads 8 pixels wide, or 9 as the VGA showed it | Proposed | LEXTER-DRAFT-dos-fonts |
+| [LEXTER-DRAFT-dos-fonts-D3](Log.DosFonts.md#lexter-draft-dos-fonts-d3--the-cp437-table-is-a-system-of-its-own-which-the-core-and-the-telnet-client-share) | Decision | The CP437 table is a system of its own, which the core and the telnet client share | Proposed | LEXTER-DRAFT-dos-fonts |
+| [LEXTER-DRAFT-dos-fonts-D4](Log.DosFonts.md#lexter-draft-dos-fonts-d4--a-font-is-loaded-by-its-files-extension) | Decision | A font is loaded by its file's extension | Proposed | LEXTER-DRAFT-dos-fonts |
+| [LEXTER-DRAFT-dos-fonts-D5](Log.DosFonts.md#lexter-draft-dos-fonts-d5--a-raw-fonts-ascent-is-one-past-the-last-row-of-its-h) | Decision | A raw font's ascent is one past the last row of its H | Proposed | LEXTER-DRAFT-dos-fonts |
 | [LEXTER-DRAFT-glyph-tiles-D1](Log.GlyphTiles.md#lexter-draft-glyph-tiles-d1--tile-sets-are-packed-with-the-fonts-their-glyphs-after-the-fonts-and-named-beyond-unicode) | Decision | Tile sets are packed with the fonts, their glyphs after the fonts' and named beyond Unicode | Proposed | LEXTER-DRAFT-glyph-tiles |
 | [LEXTER-DRAFT-glyph-tiles-D2](Log.GlyphTiles.md#lexter-draft-glyph-tiles-d2--a-tile-set-takes-the-smallest-whole-scale-that-fits-or-one-given-and-is-sliced-into-cells) | Decision | A tile set takes the smallest whole scale that fits, or one given, and is sliced into cells | Proposed | LEXTER-DRAFT-glyph-tiles |
 | [LEXTER-DRAFT-glyph-tiles-D3](Log.GlyphTiles.md#lexter-draft-glyph-tiles-d3--each-color-of-a-tile-is-a-layer-in-the-slot-of-its-value) | Decision | Each color of a tile is a layer in the slot of its value | Proposed | LEXTER-DRAFT-glyph-tiles |

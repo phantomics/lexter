@@ -12,7 +12,7 @@ provenance:
 relates-to:
   - LEXTER-0016
   - LEXTER-0017
-  - LEXTER-DRAFT-multi-scale-fonts
+  - LEXTER-0044
 decisions:
   - LEXTER-DRAFT-glyph-tiles-D1
   - LEXTER-DRAFT-glyph-tiles-D2
@@ -46,7 +46,7 @@ from tiles needs less: Kenney's 1-Bit Pack, for one, draws every tile in one
 color over a ground. The atlas already holds one-bit glyphs, the plain format
 already stacks up to six of them in a cell, each in a slot of its own
 (LEXTER-D84, LEXTER-D85), and the atlas can enlarge a bitmap by an integer to
-the chain's cell (LEXTER-DRAFT-multi-scale-fonts-D1). What was missing was a
+the chain's cell (LEXTER-D306). What was missing was a
 way to bring a tile set into the atlas, beside the fonts and beyond the reach
 of any host, a call to write a tile, and a cursor that does not rearrange a
 tile's colors.
@@ -244,7 +244,7 @@ bit tiles draw in their target's palette and ask for no slot.
   `src/panes/compositor.lisp:compositor-initialize-windowless@ee4c72e` and the
   compositor's `gui-initialize` (LEXTER-DRAFT-glyph-tiles-D1). The docstrings
   of `make-terminal` and `run-terminal` now state the rule of
-  LEXTER-DRAFT-multi-scale-fonts-D1, where they said that every font must
+  LEXTER-D306, where they said that every font must
   have the same cell.
 - **`src/tile-sheets.lisp`, `lexter.asd`:** the system `lexter/tile-sheets`:
   `src/tile-sheets.lisp:sheet-tiles@ee4c72e`,

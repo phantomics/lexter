@@ -1,11 +1,15 @@
 ---
-id:            LEXTER-DRAFT-multi-scale-fonts
+id:            LEXTER-0044
 title:         "Fonts at Several Scales in One Chain: Development Log"
 genre:         Log
 scope:         project
 project:       Lexter
 language:      en
-status:        Draft
+status:        Implemented
+authors:
+  - Andrew Sengul
+approved-by:   Andrew Sengul
+reviewed:      2026-12-01
 provenance:
   assistant:   opencode
   session:     "A chain of fonts whose fonts of smaller cells are enlarged to the first's: Terminus 32 with Unifont at twice its size (2026-12-01)"
@@ -14,10 +18,10 @@ relates-to:
   - LEXTER-0017
   - LEXTER-0030
 decisions:
-  - LEXTER-DRAFT-multi-scale-fonts-D1
-  - LEXTER-DRAFT-multi-scale-fonts-D2
-  - LEXTER-DRAFT-multi-scale-fonts-D3
-  - LEXTER-DRAFT-multi-scale-fonts-D4
+  - LEXTER-D306
+  - LEXTER-D307
+  - LEXTER-D308
+  - LEXTER-D309
 ---
 
 # Fonts at Several Scales in One Chain: Development Log
@@ -47,9 +51,9 @@ not be packed, so a terminal in the larger font drew the "no glyph" glyph
 
 The steward settled each of these before the step was built.
 
-### LEXTER-DRAFT-multi-scale-fonts-D1 — A font whose cell an integer enlarges to the chain's is enlarged by it
+### LEXTER-D306 — A font whose cell an integer enlarges to the chain's is enlarged by it
 
-**Status:** Proposed
+**Status:** Implemented
 
 **Context:** A font's glyphs fill its own cell; the chain's cell is its first
 font's. Unifont's cell of 8 by 16, doubled on both axes, is Terminus's of 16
@@ -75,9 +79,9 @@ integer scaling and slicing, in the tiles' step to come.
   each glyph would need a scale that both renderers read, a bit that the
   glyph words do not spare (LEXTER-D115).
 
-### LEXTER-DRAFT-multi-scale-fonts-D2 — Enlarged glyphs are not moved to the first font's baseline
+### LEXTER-D307 — Enlarged glyphs are not moved to the first font's baseline
 
-**Status:** Proposed
+**Status:** Implemented
 
 **Context:** Terminus at 16 by 32 has its baseline 26 pixels below the
 cell's top; Unifont's, 14 of 16, is 28 when doubled. Moving enlarged glyphs
@@ -95,9 +99,9 @@ observed.
   cell left in place. Not chosen by the steward.
 - An offset given for each font. Not chosen by the steward.
 
-### LEXTER-DRAFT-multi-scale-fonts-D3 — An atlas too large for the GPU is an error, and packing only what is used comes later
+### LEXTER-D308 — An atlas too large for the GPU is an error, and packing only what is used comes later
 
-**Status:** Proposed
+**Status:** Implemented
 
 **Context:** Unifont at twice its size takes about 107,000 atlas columns of
 16 by 32 pixels, its 49,804 wide glyphs two each: a texture of about 55 MB.
@@ -113,9 +117,9 @@ uses, or an atlas in pages, is left for later.
 - A fallback font limited to ranges of codepoints, so that a small GPU could
   take Unifont without its CJK. Not chosen for this step by the steward.
 
-### LEXTER-DRAFT-multi-scale-fonts-D4 — The fixtures are replayed in a chain of two scales, and the font demo shows it
+### LEXTER-D309 — The fixtures are replayed in a chain of two scales, and the font demo shows it
 
-**Status:** Proposed
+**Status:** Implemented
 
 **Context:** The fixtures are replayed in two configurations, Terminus 18
 and Unifont, and drawn by both renderers (LEXTER-D112); the font demo shows
@@ -139,17 +143,17 @@ row of its own, beside the fonts it was made from.
   `src/atlas.lisp:%font-glyph@07a28e0`, which enlarges a glyph by its font's
   scale; and `src/atlas.lisp:%plan-atlas@07a28e0` and
   `src/atlas.lisp:%fit-glyph@07a28e0`, which take each font with its scale
-  (LEXTER-DRAFT-multi-scale-fonts-D1).
+  (LEXTER-D306).
 - **`src/demo.lisp`:** `src/demo.lisp:get-demo-fonts@07a28e0`, whose entry
   may name a chain by a list of paths, with the chain Terminus 32 and Unifont
   among its fonts; `src/demo.lisp:run-font-demo@07a28e0`, which loads a
   chain's fonts; and `src/demo.lisp:make-font-list@07a28e0`, which packs a
-  chain into one atlas (LEXTER-DRAFT-multi-scale-fonts-D4).
+  chain into one atlas (LEXTER-D309).
 - **`tools/check-fixtures.lisp`:** an entry of
   `tools/check-fixtures.lisp:*fonts*@07a28e0` may be a list of paths, a chain,
   loaded by `tools/check-fixtures.lisp:chain-fonts@07a28e0` and named by
   `tools/check-fixtures.lisp:chain-name@07a28e0`; and the configuration of
-  Terminus 32 with Unifont, its checksums (LEXTER-DRAFT-multi-scale-fonts-D4).
+  Terminus 32 with Unifont, its checksums (LEXTER-D309).
 
 ### Tests
 
@@ -229,8 +233,8 @@ Table: Files changed by this step.
 
 - **Small GPUs:** packing only the blocks a session uses, or an atlas in
   pages, so that a chain of Unifont at twice its size fits a GPU whose
-  textures stop at 4,096 pixels (LEXTER-DRAFT-multi-scale-fonts-D3).
+  textures stop at 4,096 pixels (LEXTER-D308).
 - **The baselines,** two pixels apart in Terminus 32 and Unifont at twice its
-  size, should they show in mixed text (LEXTER-DRAFT-multi-scale-fonts-D2).
+  size, should they show in mixed text (LEXTER-D307).
 - **Bold companions** (LEXTER-D116), when they are built, in a chain of
   several scales: Terminus 32 has its bold, `ter-u32b`.

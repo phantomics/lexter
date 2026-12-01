@@ -455,3 +455,8 @@
 (:id "LEXTER-D303" :kind :decision :draft "LEXTER-DRAFT-style-freeing-log-D5" :host "LEXTER-0043" :date "2026-12-01" :by "Andrew Sengul")
 (:id "LEXTER-D304" :kind :decision :draft "LEXTER-DRAFT-frame-pacing-log-D22" :host "LEXTER-0039" :date "2026-12-01" :by "Andrew Sengul")
 (:id "LEXTER-D305" :kind :decision :draft "LEXTER-DRAFT-terminal-fixes-1e-D17" :host "LEXTER-0015" :date "2026-12-01" :by "Andrew Sengul")
+(:id "LEXTER-0044" :kind :document :draft "LEXTER-DRAFT-multi-scale-fonts" :path "doc/Log.MultiScaleFonts.md" :date "2026-12-01" :by "Andrew Sengul")
+(:id "LEXTER-D306" :kind :decision :draft "LEXTER-DRAFT-multi-scale-fonts-D1" :host "LEXTER-0044" :date "2026-12-01" :by "Andrew Sengul")
+(:id "LEXTER-D307" :kind :decision :draft "LEXTER-DRAFT-multi-scale-fonts-D2" :host "LEXTER-0044" :date "2026-12-01" :by "Andrew Sengul")
+(:id "LEXTER-D308" :kind :decision :draft "LEXTER-DRAFT-multi-scale-fonts-D3" :host "LEXTER-0044" :date "2026-12-01" :by "Andrew Sengul")
+(:id "LEXTER-D309" :kind :decision :draft "LEXTER-DRAFT-multi-scale-fonts-D4" :host "LEXTER-0044" :date "2026-12-01" :by "Andrew Sengul")

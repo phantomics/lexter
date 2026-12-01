@@ -53,10 +53,10 @@ Table: Documents in the LEXTER namespace.
 | [LEXTER-0041](Log.InlineColors.md) | Inline Colors: Development Log | Log | project | Implemented | — |
 | [LEXTER-0042](Plan.StyleFreeing.md) | Freeing Unused Styles: Development Plan | Plan | project | Implemented | — |
 | [LEXTER-0043](Log.StyleFreeing.md) | Freeing Unused Styles: Development Log | Log | project | Implemented | — |
+| [LEXTER-0044](Log.MultiScaleFonts.md) | Fonts at Several Scales in One Chain: Development Log | Log | project | Implemented | — |
 | [LEXTER-DRAFT-cell-field-format](Survey.CellFieldFormat.md) | Cell Field Format: Survey | Survey | component | Deprecated | renderer |
 | [LEXTER-DRAFT-data-structures-1e](Spec.DataStructures1e.md) | Data Structures, First Edition: Specification | Spec | project | Deprecated | — |
 | [LEXTER-DRAFT-glyph-tiles](Log.GlyphTiles.md) | Tiles Drawn as One-Bit Glyphs: Development Log | Log | project | Draft | — |
-| [LEXTER-DRAFT-multi-scale-fonts](Log.MultiScaleFonts.md) | Fonts at Several Scales in One Chain: Development Log | Log | project | Draft | — |
 
 Table: Decision, open-question, and memo records in the LEXTER namespace.
 
@@ -367,6 +367,10 @@ Table: Decision, open-question, and memo records in the LEXTER namespace.
 | [LEXTER-D303](Log.StyleFreeing.md#lexter-d303--a-freed-id-reads-as-the-default-style-and-is-not-counted) | Decision | A freed id reads as the default style, and is not counted | Implemented | LEXTER-0043 |
 | [LEXTER-D304](Log.FramePacing.md#lexter-d304--a-compositor-paces-its-frames-at-the-xrandr-modes-rate-unrounded) | Decision | A compositor paces its frames at the XRandR mode's rate, unrounded | Implemented | LEXTER-0039 |
 | [LEXTER-D305](Plan.TerminalFixes1e.md#lexter-d305--the-cursor-waits-in-the-last-column-until-the-next-printed-character) | Decision | The cursor waits in the last column until the next printed character | Implemented | LEXTER-0015 |
+| [LEXTER-D306](Log.MultiScaleFonts.md#lexter-d306--a-font-whose-cell-an-integer-enlarges-to-the-chains-is-enlarged-by-it) | Decision | A font whose cell an integer enlarges to the chain's is enlarged by it | Implemented | LEXTER-0044 |
+| [LEXTER-D307](Log.MultiScaleFonts.md#lexter-d307--enlarged-glyphs-are-not-moved-to-the-first-fonts-baseline) | Decision | Enlarged glyphs are not moved to the first font's baseline | Implemented | LEXTER-0044 |
+| [LEXTER-D308](Log.MultiScaleFonts.md#lexter-d308--an-atlas-too-large-for-the-gpu-is-an-error-and-packing-only-what-is-used-comes-later) | Decision | An atlas too large for the GPU is an error, and packing only what is used comes later | Implemented | LEXTER-0044 |
+| [LEXTER-D309](Log.MultiScaleFonts.md#lexter-d309--the-fixtures-are-replayed-in-a-chain-of-two-scales-and-the-font-demo-shows-it) | Decision | The fixtures are replayed in a chain of two scales, and the font demo shows it | Implemented | LEXTER-0044 |
 | [LEXTER-DRAFT-glyph-tiles-D1](Log.GlyphTiles.md#lexter-draft-glyph-tiles-d1--tile-sets-are-packed-with-the-fonts-their-glyphs-after-the-fonts-and-named-beyond-unicode) | Decision | Tile sets are packed with the fonts, their glyphs after the fonts' and named beyond Unicode | Proposed | LEXTER-DRAFT-glyph-tiles |
 | [LEXTER-DRAFT-glyph-tiles-D2](Log.GlyphTiles.md#lexter-draft-glyph-tiles-d2--a-tile-set-takes-the-smallest-whole-scale-that-fits-or-one-given-and-is-sliced-into-cells) | Decision | A tile set takes the smallest whole scale that fits, or one given, and is sliced into cells | Proposed | LEXTER-DRAFT-glyph-tiles |
 | [LEXTER-DRAFT-glyph-tiles-D3](Log.GlyphTiles.md#lexter-draft-glyph-tiles-d3--each-color-of-a-tile-is-a-layer-in-the-slot-of-its-value) | Decision | Each color of a tile is a layer in the slot of its value | Proposed | LEXTER-DRAFT-glyph-tiles |
@@ -375,10 +379,6 @@ Table: Decision, open-question, and memo records in the LEXTER namespace.
 | [LEXTER-DRAFT-glyph-tiles-D6](Log.GlyphTiles.md#lexter-draft-glyph-tiles-d6--the-block-cursor-over-any-tiles-cell-is-the-outlined-block) | Decision | The block cursor over any tile's cell is the outlined block | Proposed | LEXTER-DRAFT-glyph-tiles |
 | [LEXTER-DRAFT-glyph-tiles-D7](Log.GlyphTiles.md#lexter-draft-glyph-tiles-d7--sheets-are-read-from-png-by-an-optional-system-and-the-demo-draws-kenneys-1-bit-pack) | Decision | Sheets are read from PNG by an optional system, and the demo draws Kenney's 1-Bit Pack | Proposed | LEXTER-DRAFT-glyph-tiles |
 | [LEXTER-DRAFT-glyph-tiles-D8](Log.GlyphTiles.md#lexter-draft-glyph-tiles-d8--the-error-for-palette-slots-that-run-out-comes-with-format-4) | Decision | The error for palette slots that run out comes with format 4 | Proposed | LEXTER-DRAFT-glyph-tiles |
-| [LEXTER-DRAFT-multi-scale-fonts-D1](Log.MultiScaleFonts.md#lexter-draft-multi-scale-fonts-d1--a-font-whose-cell-an-integer-enlarges-to-the-chains-is-enlarged-by-it) | Decision | A font whose cell an integer enlarges to the chain's is enlarged by it | Proposed | LEXTER-DRAFT-multi-scale-fonts |
-| [LEXTER-DRAFT-multi-scale-fonts-D2](Log.MultiScaleFonts.md#lexter-draft-multi-scale-fonts-d2--enlarged-glyphs-are-not-moved-to-the-first-fonts-baseline) | Decision | Enlarged glyphs are not moved to the first font's baseline | Proposed | LEXTER-DRAFT-multi-scale-fonts |
-| [LEXTER-DRAFT-multi-scale-fonts-D3](Log.MultiScaleFonts.md#lexter-draft-multi-scale-fonts-d3--an-atlas-too-large-for-the-gpu-is-an-error-and-packing-only-what-is-used-comes-later) | Decision | An atlas too large for the GPU is an error, and packing only what is used comes later | Proposed | LEXTER-DRAFT-multi-scale-fonts |
-| [LEXTER-DRAFT-multi-scale-fonts-D4](Log.MultiScaleFonts.md#lexter-draft-multi-scale-fonts-d4--the-fixtures-are-replayed-in-a-chain-of-two-scales-and-the-font-demo-shows-it) | Decision | The fixtures are replayed in a chain of two scales, and the font demo shows it | Proposed | LEXTER-DRAFT-multi-scale-fonts |
 | [LEXTER-O1](Log.EncodingRanges.md#lexter-o1--where-utf-8-is-decoded-relative-to-cl-vt) | Open question | Where UTF-8 is decoded relative to cl-vt | — | LEXTER-0009 |
 | [LEXTER-O2](Plan.CompassMigration.md#lexter-o2--which-documents-are-numbered-first) | Open question | Which documents are numbered first | — | LEXTER-0011 |
 | [LEXTER-O3](Plan.CompassMigration.md#lexter-o3--a-compiled-readme) | Open question | A compiled README | — | LEXTER-0011 |

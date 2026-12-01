@@ -1626,8 +1626,8 @@ axes, and slicing them into cells. It is accepted only when its tile, so
 enlarged, is an exact whole number of cells across and down; a size that
 would need a fractional scale, unequal scales across and down, a border, or
 cropping is refused. This is the rule by which a font of smaller cells joins
-a chain (LEXTER-DRAFT-multi-scale-fonts-D1 in
-[LEXTER-DRAFT-multi-scale-fonts](Log.MultiScaleFonts.md)). The renumbering
+a chain (LEXTER-D306 in
+[LEXTER-0044](Log.MultiScaleFonts.md)). The renumbering
 of a tile set's transparent value stays the loader's work.
 
 ### LEXTER-O52 — How does a mask apply to a wide display glyph?

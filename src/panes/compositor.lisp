@@ -982,7 +982,8 @@ constructor half of the Approach B iteration API; RUN-PANED-TERMINAL is the
 standalone convenience wrapper around it.
 
 WORKSPACES: list of workspace objects (pre-constructed)
-FONT-PATH:  path to PCF or BDF font file (used if FONTS is nil)
+FONT-PATH:  path to a PCF, BDF, or raw DOS font file, loaded by its
+            extension (LEXTER/PCF:LOAD-FONT), used if FONTS is nil
 FONTS:      list of pre-loaded bitmap-font structs (overrides FONT-PATH)
 COLS, ROWS: grid dimensions in characters
 PIXEL-SCALE: integer scaling factor (nil = 1x)
@@ -1026,9 +1027,7 @@ TILE-SETS:  tile sets packed into the atlas after the fonts' glyphs, whose
   (or (compositor-fonts comp)
       (let ((font-path (compositor-font-path comp)))
         (format t "~&Loading font ~a ...~%" font-path)
-        (list (if (search ".bdf" font-path :test #'char-equal)
-                  (lexter/pcf:load-bdf font-path)
-                  (lexter/pcf:load-pcf font-path))))))
+        (list (lexter/pcf:load-font font-path)))))
 
 (defun %compositor-assemble (comp atlas font-list)
   "Give COMP ATLAS, made from FONT-LIST, and a display grid of its size, and
@@ -1173,7 +1172,8 @@ new context current, so the atlas/renderer GL objects belong to it."
   "Run a paned terminal with the given WORKSPACES as a standalone, blocking call.
 
    WORKSPACES: list of workspace objects (pre-constructed)
-   FONT-PATH: path to PCF or BDF font file (used if FONTS is nil)
+   FONT-PATH: path to a PCF, BDF, or raw DOS font file, loaded by its
+              extension (LEXTER/PCF:LOAD-FONT), used if FONTS is nil
    FONTS: list of pre-loaded bitmap-font structs (overrides FONT-PATH)
    COLS, ROWS: grid dimensions in characters
    PIXEL-SCALE: integer scaling factor (nil = 1x)

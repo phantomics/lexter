@@ -3,7 +3,7 @@
   :license "BSD"
   :version "0.1.0"
   :depends-on ("cl-glfw3" "cl-opengl" "cffi" "alexandria" "babel" "chipz" "flexi-streams"
-               (:version "specops" "0.2.4"))
+               (:version "specops" "0.2.4") "lexter/cp437")
   :in-order-to ((asdf:test-op (asdf:test-op #:lexter/tests)))
   :serial t
   :components ((:file "src/packages")
@@ -107,7 +107,8 @@
                              (:file "test-pacing")
                              (:file "test-waiting")
                              (:file "test-style-freeing")
-                             (:file "test-tiles"))))
+                             (:file "test-tiles")
+                             (:file "test-raw-fonts"))))
   :perform (asdf:test-op (o s)
              (uiop:symbol-call '#:lexter-tests '#:run-all-tests)))
 
@@ -148,15 +149,21 @@
   :components ((:file "src/tn3270-pane/packages")
                (:file "src/tn3270-pane/tn3270-pane")))
 
+;;; The CP437 table, shared by the core's font loaders and the telnet client
+(asdf:defsystem #:lexter/cp437
+  :description "Code page 437 to Unicode, for Lexter"
+  :license "BSD"
+  :version "0.1.0"
+  :components ((:file "src/cp437")))
+
 ;;; Telnet client library (standalone, no pane dependency)
 (asdf:defsystem #:lexter/telnet
   :description "Telnet client library for Lexter"
   :license "BSD"
   :version "0.1.0"
-  :depends-on (#:usocket)
+  :depends-on (#:usocket #:lexter/cp437)
   :serial t
   :components ((:file "src/telnet/packages")
-               (:file "src/telnet/cp437")
                (:file "src/telnet/client")))
 
 ;;; Telnet pane (requires panes and telnet systems)

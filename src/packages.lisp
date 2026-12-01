@@ -3,6 +3,10 @@
   (:export ;; Loaders
            #:load-pcf
            #:load-bdf
+           #:load-raw-font
+           #:load-font
+           #:parse-raw-font
+           #:raw-font-path-p
            #:load-pbm-font
            #:load-cp437-font
            ;; Font struct (shared by PCF, BDF, PBM)

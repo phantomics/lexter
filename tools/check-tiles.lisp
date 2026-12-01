@@ -24,11 +24,6 @@
 
 (defparameter *pack* (asdf:system-relative-pathname :lexter "../../fonts/Kenney1Bit/"))
 
-(defun load-font (path)
-  (if (search ".bdf" path :test #'char-equal)
-      (lexter/pcf:load-bdf path)
-      (lexter/pcf:load-pcf path)))
-
 (defun scene (fonts)
   "The tile demo's scene in FONTS: its atlas, packed with 256 columns, its
    grid, and its overlays, a cursor over a tile and one over text."
@@ -54,7 +49,7 @@
 (defun check (paths)
   "Draw the scene in the chain PATHS on both renderers and report whether the
    images are equal; return true when they are."
-  (let ((fonts (mapcar #'load-font paths)))
+  (let ((fonts (mapcar #'lexter/pcf:load-font paths)))
     (multiple-value-bind (atlas grid overlays) (scene fonts)
       (let* ((w (* (lexter/grid:display-grid-cols grid) (lexter/atlas:atlas-cell-width atlas)))
              (h (* (lexter/grid:display-grid-rows grid) (lexter/atlas:atlas-cell-height atlas)))

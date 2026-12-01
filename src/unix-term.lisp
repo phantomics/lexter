@@ -56,7 +56,9 @@ standalone convenience wrapper around it.
 FONTS, if given, is a pre-loaded font fallback chain (list of bitmap-font
 structs) and takes precedence over FONT-PATH; a font whose cell one integer
 enlarges to the first font's, on both axes, is enlarged by it, and any other
-cell is refused. Otherwise FONT-PATH is loaded (PCF, or BDF when it ends in .bdf).
+cell is refused. Otherwise FONT-PATH is loaded by its extension: a raw DOS font
+for .F08, .F14, .F16, and the like, BDF for .bdf, and otherwise PCF
+(LEXTER/PCF:LOAD-FONT).
 
 NO-PTY, when T, builds a headless replay terminal: no child process is spawned
 and COMMAND may be NIL. Drive it by feeding bytes to PROCESS-OUTPUT and reading
@@ -151,7 +153,8 @@ thread, after GLFW:INITIALIZE."
 
    COMMAND: program to run (e.g. \"/bin/bash\")
    ARGS: list of arguments to pass to command
-   FONT-PATH: path to a PCF (or .bdf) font file, used when FONTS is NIL
+   FONT-PATH: path to a PCF, BDF, or raw DOS font file, loaded by its
+              extension (LEXTER/PCF:LOAD-FONT), used when FONTS is NIL
    FONTS: a pre-loaded font fallback chain (list of bitmap-font structs);
           takes precedence over FONT-PATH. A font whose cell one integer
           enlarges to the first font's is enlarged by it. Example:

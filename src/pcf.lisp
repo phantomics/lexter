@@ -19,7 +19,7 @@
 ;;;; Structures
 
 (defstruct bitmap-font
-  "A loaded bitmap font (from PCF or BDF)."
+  "A loaded bitmap font (from PCF, BDF, PBM, or a raw DOS font)."
   (cell-width   0 :type (unsigned-byte 16))
   (cell-height  0 :type (unsigned-byte 16))
   (ascent       0 :type (unsigned-byte 16))
@@ -398,6 +398,98 @@ For ordinary monospace fonts the overrides are unnecessary."
 ;;;
 ;;; BDF (Bitmap Distribution Format) is a plain-text font format.
 ;;; It's the source format that gets compiled to PCF by bdftopcf.
+
+;;;; Raw DOS fonts (LEXTER-DRAFT-dos-fonts)
+;;;;
+;;;; A raw font, as DOS font editors write .F08, .F14, and .F16 files, has no
+;;;; header: 256 glyphs in code-page order, each a byte for each of its rows,
+;;;; the high bit its leftmost pixel, so that it is 8 pixels wide and its file
+;;;; is 256 times its height. The VGA showed such fonts 9 pixels wide in text
+;;;; mode, the ninth column a copy of the eighth for 0xC0-0xDF, its line
+;;;; graphics, so that box drawing joins, and blank for the rest.
+
+(defconstant +raw-font-glyphs+ 256 "The glyphs of a raw DOS font.")
+
+(defun %raw-font-ascent (bitmaps width height)
+  "The ascent of a raw font of BITMAPS, WIDTH by HEIGHT: one past the last
+   inked row of its H, byte 0x48, or HEIGHT less 2 when the H has no ink."
+  (let ((h (aref bitmaps #x48)))
+    (or (loop :for row :from (1- height) :downto 0
+              :when (loop :for col :below width
+                          :thereis (plusp (aref h (+ (* row width) col))))
+                :return (1+ row))
+        (max 1 (- height 2)))))
+
+(defun parse-raw-font (octets &key vga-9 (encoding-table lexter/cp437:+cp437-to-unicode+))
+  "A BITMAP-FONT of the raw DOS font OCTETS, 256 glyphs of 8 pixels a row, its
+   height the length of OCTETS divided by 256. With VGA-9 it is 9 pixels wide,
+   as the VGA showed it: the ninth column a copy of the eighth for bytes
+   0xC0-0xDF and blank for the rest. ENCODING-TABLE, 256 codepoints, maps each
+   byte to the codepoint its glyph is drawn for, by default code page 437's;
+   a byte it maps to 0 has no codepoint. Signals an error for a length that
+   is not a whole number of rows for each glyph."
+  (let ((size (length octets)))
+    (unless (and (plusp size) (zerop (mod size +raw-font-glyphs+)) (<= size (* 32 +raw-font-glyphs+)))
+      (error "A raw DOS font of ~d bytes is not 256 glyphs of 1 to 32 rows each." size))
+    (let* ((height (floor size +raw-font-glyphs+))
+           (width (if vga-9 9 8))
+           (bitmaps (make-array +raw-font-glyphs+))
+           (encoding (make-hash-table :test 'eql)))
+      (dotimes (glyph +raw-font-glyphs+)
+        (let ((pixels (make-array (* width height) :element-type '(unsigned-byte 8)
+                                                   :initial-element 0))
+              (line-graphics (<= #xC0 glyph #xDF)))
+          (dotimes (row height)
+            (let ((bits (aref octets (+ (* glyph height) row))))
+              (dotimes (col 8)
+                (when (logbitp (- 7 col) bits)
+                  (setf (aref pixels (+ (* row width) col)) 255)))
+              (when (and vga-9 line-graphics (logbitp 0 bits))
+                (setf (aref pixels (+ (* row width) 8)) 255))))
+          (setf (aref bitmaps glyph) pixels)))
+      (dotimes (byte +raw-font-glyphs+)
+        (let ((codepoint (aref encoding-table byte)))
+          (when (plusp codepoint)
+            (setf (gethash codepoint encoding) byte))))
+      (make-bitmap-font :cell-width width
+                        :cell-height height
+                        :ascent (%raw-font-ascent bitmaps width height)
+                        :glyph-count +raw-font-glyphs+
+                        :bitmaps bitmaps
+                        :encoding encoding))))
+
+(defun load-raw-font (path &key vga-9 (encoding-table lexter/cp437:+cp437-to-unicode+))
+  "Load the raw DOS font at PATH, a .F08, .F14, or .F16 file, or one gzipped,
+   as PARSE-RAW-FONT reads it, with VGA-9 and ENCODING-TABLE. Returns a
+   BITMAP-FONT."
+  (let ((octets (alexandria:read-file-into-byte-vector path)))
+    (parse-raw-font (if (search ".gz" (namestring path) :test #'char-equal)
+                        (chipz:decompress nil 'chipz:gzip octets)
+                        octets)
+                    :vga-9 vga-9 :encoding-table encoding-table)))
+
+(defun raw-font-path-p (path)
+  "True when PATH names a raw DOS font by its extension, .F followed by
+   digits, gzipped or not."
+  (let* ((name (namestring path))
+         (name (if (and (> (length name) 3) (string-equal ".gz" name :start2 (- (length name) 3)))
+                   (subseq name 0 (- (length name) 3))
+                   name))
+         (dot (position #\. name :from-end t)))
+    (and dot
+         (< (+ dot 2) (length name))
+         (char-equal #\f (char name (1+ dot)))
+         (every #'digit-char-p (subseq name (+ dot 2))))))
+
+(defun load-font (path &rest keys)
+  "Load the bitmap font at PATH, gzipped or not, by its extension: a raw DOS
+   font for .F08, .F14, .F16, and the like (LOAD-RAW-FONT), a BDF font for
+   .bdf, and otherwise a PCF font. KEYS are passed to the loader."
+  (let ((name (namestring path)))
+    (apply (cond ((raw-font-path-p name) #'load-raw-font)
+                 ((search ".bdf" name :test #'char-equal) #'load-bdf)
+                 (t #'load-pcf))
+           name keys)))
 
 (defun load-bdf (path &key cell-width cell-height)
   "Load a BDF bitmap font file. Returns a BITMAP-FONT struct.

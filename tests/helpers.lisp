@@ -111,6 +111,10 @@
   :description "Tiles drawn as one-bit glyphs: tile sets fitted and packed, written through the API, drawn, and read from sheets, without GL"
   :in lexter)
 
+(def-suite raw-fonts
+  :description "Raw DOS fonts: their glyphs, the VGA's ninth column, code pages, and loading by extension, without GL"
+  :in lexter)
+
 (def-suite pty-slow
   :description "The PTY's descriptor and child after the child exits; spawns a process (excluded by :skip-slow)"
   :in lexter)
@@ -122,7 +126,7 @@
 (defparameter *fast-suites*
   '(atlas handler model grid swatches structure tn3270 telnet pty
     width profiles scrollback workspaces manifests surfaces checksums overlays
-    cpu-renderer font-demo frame-stats compositor pacing tiles)
+    cpu-renderer font-demo frame-stats compositor pacing tiles raw-fonts)
   "The child suites run when slow tests are skipped.")
 
 (defun run-all-tests (&key skip-slow)

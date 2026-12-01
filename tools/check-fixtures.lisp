@@ -137,9 +137,7 @@ and, for each fixture, its name, its cell checksum, and its pixel checksum,
 in the configuration *CONFIG*.")
 
 (defun %load-font (path)
-  (if (search ".bdf" path :test #'char-equal)
-      (lexter/pcf:load-bdf path)
-      (lexter/pcf:load-pcf path)))
+  (lexter/pcf:load-font path))
 
 (defun chain-fonts (spec)
   "The fonts of SPEC, a font's path or a list of them, loaded."

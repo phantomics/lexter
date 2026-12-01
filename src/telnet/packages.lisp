@@ -2,6 +2,7 @@
 
 (defpackage #:lexter/telnet
   (:use #:cl)
+  (:import-from #:lexter/cp437 #:+cp437-to-unicode+)
   (:export
    ;; Telnet client
    #:telnet-client

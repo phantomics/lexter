@@ -3,8 +3,15 @@
 ;;;; Maps DOS Code Page 437 byte values (0-255) to Unicode codepoints.
 ;;;; Bytes 0x00-0x7F map to ASCII (with some special glyphs for 0x00-0x1F).
 ;;;; Bytes 0x80-0xFF contain box-drawing, accented characters, etc.
+;;;;
+;;;; Its own system, with no dependencies, so that the core's font loaders
+;;;; and the telnet client share one table; LEXTER/TELNET re-exports it.
 
-(in-package #:lexter/telnet)
+(defpackage #:lexter/cp437
+  (:use #:cl)
+  (:export #:+cp437-to-unicode+))
+
+(in-package #:lexter/cp437)
 
 (defparameter +cp437-to-unicode+
   (make-array 256

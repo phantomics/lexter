@@ -628,8 +628,9 @@
   "The fonts RUN-FONT-DEMO shows by default, in the directory MAIN-PATH, by
    default the one that holds the repository: a name, a path, or a list of
    paths for a chain of fonts, whose fonts of smaller cells are enlarged to
-   the first's (LEXTER-DRAFT-multi-scale-fonts-D1), and the cell size to load
-   a BDF font at, when its bounding box is not its cell."
+   the first's (LEXTER-DRAFT-multi-scale-fonts-D1), and the keys to load it
+   with: the cell size to load a BDF font at, when its bounding box is not its
+   cell, or :VGA-9 for a raw DOS font shown 9 pixels wide."
   (flet ((font (name file &rest keys)
            (list* name (if (listp file)
                            (mapcar (lambda (f) (%font-path main-path f)) file)
@@ -645,13 +646,14 @@
           (font "Dina 10 bold" "dina-10-bold.pcf")
           (font "Haxor Narrow 15" "haxor-narrow-15.pcf")
           (font "Toshiba Satellite 8x14" "oldschool_toshibasat8x14-13.pcf")
+          (font "IGS VGA 8x16, DOS" "dosfonts/IGSVGA8.F16")
+          (font "Sperry HI 9x16, DOS" "dosfonts/SPERRYHI.F16" :vga-9 t)
+          (font "Toshiba Sat. 8x8, DOS" "dosfonts/TOSH-SAT.F08")
           (font "Cherry 13 bold" "cherry-13-bold.bdf")
           (font "zpix" "zpix.bdf" :cell-width 7 :cell-height 12))))
 
 (defun %load-font (path &rest keys)
-  (if (string-equal "bdf" (pathname-type path))
-      (apply #'lexter/pcf:load-bdf path keys)
-      (apply #'load-pcf path keys)))
+  (apply #'lexter/pcf:load-font path keys))
 
 (defvar *font-demo-requests* '()
   "The scrolls asked for since the font demo last drew, latest first, as

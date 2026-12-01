@@ -2,7 +2,8 @@
 
 ;;;; Glyph atlas: packs bitmaps from an ordered list of PCF fonts into a
 ;;;; single GL_R8 texture.  The first font in the list that covers a given
-;;;; codepoint wins.  All fonts must share the same cell dimensions.
+;;;; codepoint wins.  A font whose cell one integer enlarges to the first
+;;;; font's, on both axes, is enlarged by it (LEXTER-DRAFT-multi-scale-fonts-D1).
 ;;;; Packing needs no GL (PACK-ATLAS); UPLOAD-ATLAS makes the texture.
 ;;;;
 ;;;; Positions 0-63 are reserved for glyphs Lexter generates itself, and a
@@ -84,7 +85,13 @@
   ;; hash: atlas-position -> t for double-wide glyphs. NIL if none.
   (wide-set    nil :type (or null hash-table))
   ;; hash: atlas-position -> pixel-array for texture rebuilds
-  (position-pixels (make-hash-table :test 'eql) :type hash-table))
+  (position-pixels (make-hash-table :test 'eql) :type hash-table)
+  ;; hash: tile set -> its TILE-LAYOUT, for the tile sets packed with the
+  ;; fonts (LEXTER-DRAFT-glyph-tiles-D1); NIL if none
+  (tile-layouts nil :type (or null hash-table))
+  ;; The atlas positions of the tile glyphs, START below END; both 0 if none
+  (tile-start 0 :type (unsigned-byte 32))
+  (tile-end   0 :type (unsigned-byte 32)))
 
 (defun atlas-glyph-wide-p (atlas glyph-index)
   "Return T if the glyph at GLYPH-INDEX is double-wide."
@@ -350,6 +357,180 @@
             (list :fitted codepoint cropped nil)
             (list :replacement codepoint nil nil)))))
 
+;;; --------------------------------------------------------------------------
+;;; Tile sets (LEXTER-DRAFT-glyph-tiles)
+;;; --------------------------------------------------------------------------
+;;;
+;;; A tile set's tiles are pictures of up to four colors, each pixel a value
+;;; 0-3, 0 the cell's background. They are packed into the atlas after the
+;;; fonts' glyphs, as one-bit glyphs: each tile is enlarged by its set's
+;;; scale, each pixel repeated, and sliced into the atlas's cells, and each
+;;; slice of each of its colors 1-3 that has ink becomes a narrow glyph,
+;;; drawn as a layer in the ink slot of its color's value
+;;; (LEXTER-DRAFT-glyph-tiles-D3). The glyphs are named from +TILE-NAME-BASE+,
+;;; beyond Unicode and the generated glyphs' names, so that no host can print
+;;; one, and they take a run of atlas positions of their own, by which the
+;;; cursor knows a tile's cell (LEXTER-DRAFT-glyph-tiles-D6).
+
+(defconstant +tile-name-base+ #x200000
+  "The name of an atlas's first tile glyph; its tile glyphs are named from it
+   upward, in the order they are packed.")
+
+(defconstant +max-tile-scale+ 8
+  "The largest scale a tile set is enlarged by when none is given.")
+
+(defstruct (tile-set (:constructor %make-tile-set))
+  "Tiles of up to four colors, each WIDTH by HEIGHT pixels, to be packed into
+   an atlas with its fonts and drawn as glyphs (LEXTER-DRAFT-glyph-tiles)."
+  (name   nil)
+  (width  1 :type (integer 1))
+  (height 1 :type (integer 1))
+  ;; The scale to enlarge the tiles by, or NIL for the smallest that fits
+  (scale  nil :type (or null (integer 1)))
+  ;; Each tile's pixels, row-major, each a value 0-3
+  (tiles     #() :type simple-vector)
+  ;; Each tile's stand-in, the codepoint its cells hold as text
+  (stand-ins #() :type simple-vector)
+  ;; Each tile's colors #xRRGGBB for its values 1-3, as its sheet drew them,
+  ;; or NIL
+  (colors    #() :type simple-vector))
+
+(defun make-tile-set (tiles &key width height scale stand-ins colors name)
+  "A tile set of TILES, a sequence of pixel arrays, each WIDTH by HEIGHT
+   values 0-3, row-major. SCALE, when given, is the integer to enlarge them
+   by; by default it is the smallest that fits the atlas's cells
+   (TILE-SET-FIT). STAND-INS gives each tile the character its cells hold as
+   text, as a sequence whose Nth element, a character or codepoint, is tile
+   N's, or as an alist of tile numbers and characters; a tile it does not
+   name stands in as a space (LEXTER-DRAFT-glyph-tiles-D5). COLORS, a
+   sequence, gives each tile the colors of its values 1-3, as a list of
+   #xRRGGBB, or NIL."
+  (check-type width (integer 1))
+  (check-type height (integer 1))
+  (check-type scale (or null (integer 1)))
+  (let* ((tiles (coerce tiles 'simple-vector))
+         (count (length tiles))
+         (codes (make-array count :initial-element #x20)))
+    (loop :for tile :across tiles
+          :for i :from 0
+          :do (unless (= (length tile) (* width height))
+                (error "Tile ~d has ~d pixels; a tile of ~dx~d has ~d."
+                       i (length tile) width height (* width height)))
+              (unless (every (lambda (v) (<= 0 v 3)) tile)
+                (error "Tile ~d has a value beyond 0-3." i)))
+    (flet ((code (c) (if (characterp c) (char-code c) c)))
+      (if (and (listp stand-ins) (consp (first stand-ins)))
+          (loop :for (i . c) :in stand-ins
+                :do (setf (aref codes i) (code c)))
+          (loop :for c :in (coerce (or stand-ins '()) 'list)
+                :for i :from 0 :below count
+                :when c :do (setf (aref codes i) (code c)))))
+    (%make-tile-set :name name :width width :height height :scale scale
+                    :tiles (map 'simple-vector
+                                (lambda (tile) (coerce tile '(simple-array (unsigned-byte 8) (*))))
+                                tiles)
+                    :stand-ins codes
+                    :colors (let ((c (make-array count :initial-element nil)))
+                              (replace c (coerce (or colors '()) 'simple-vector))
+                              c))))
+
+(defun tile-set-count (tile-set)
+  "The number of tiles in TILE-SET."
+  (length (tile-set-tiles tile-set)))
+
+(defun tile-stand-in (tile-set tile)
+  "The codepoint that the cells of TILE of TILE-SET hold as text."
+  (aref (tile-set-stand-ins tile-set) tile))
+
+(defun tile-colors (tile-set tile)
+  "The colors of TILE of TILE-SET's values 1-3, as its sheet drew them, a
+   list of #xRRGGBB, or NIL."
+  (aref (tile-set-colors tile-set) tile))
+
+(defun tile-set-fit (tile-set cell-w cell-h)
+  "The scale TILE-SET's tiles are enlarged by in cells of CELL-W by CELL-H,
+   and the cells a tile then takes across and down: the set's scale, or by
+   default the smallest integer, at most +MAX-TILE-SCALE+, by which a tile
+   becomes a whole number of cells on both axes. Signals an error when the
+   set's scale, or every scale tried, would leave a fraction of a cell
+   (LEXTER-O51, LEXTER-DRAFT-glyph-tiles-D2)."
+  (let ((w (tile-set-width tile-set))
+        (h (tile-set-height tile-set)))
+    (flet ((fits (s) (and (zerop (mod (* s w) cell-w)) (zerop (mod (* s h) cell-h)))))
+      (let ((scale (or (tile-set-scale tile-set)
+                       (loop :for s :from 1 :to +max-tile-scale+
+                             :when (fits s) :return s))))
+        (unless (and scale (fits scale))
+          (error "Tiles of ~dx~d cannot be fitted to cells of ~dx~d~@[ at scale ~d~]: ~
+                  a tile, enlarged by an integer, must be a whole number of cells ~
+                  across and down~:[, at a scale of at most ~d~;~]."
+                 w h cell-w cell-h (tile-set-scale tile-set)
+                 (tile-set-scale tile-set) +max-tile-scale+))
+        (values scale (/ (* scale w) cell-w) (/ (* scale h) cell-h))))))
+
+(defstruct tile-layout
+  "Where a tile set's glyphs lie in an atlas: its scale, the cells a tile
+   takes across and down, and for each tile, a vector of its cells, row by
+   row, each a list of (position . value), the glyph of each of its colors
+   that has ink in that cell, by value."
+  (scale 1 :type (integer 1))
+  (cols  1 :type (integer 1))
+  (rows  1 :type (integer 1))
+  (cells #() :type simple-vector))
+
+(defun %tile-slice (tile w scale value cx cy cell-w cell-h)
+  "The pixels of cell CX, CY of TILE, W pixels wide, enlarged SCALE times,
+   255 where its pixel is VALUE and 0 elsewhere; or NIL when none is."
+  (let ((pixels (make-array (* cell-w cell-h) :element-type '(unsigned-byte 8)
+                                              :initial-element 0))
+        (ink nil))
+    (dotimes (y cell-h)
+      (let ((src (* (floor (+ (* cy cell-h) y) scale) w)))
+        (dotimes (x cell-w)
+          (when (= value (aref tile (+ src (floor (+ (* cx cell-w) x) scale))))
+            (setf (aref pixels (+ (* y cell-w) x)) 255
+                  ink t)))))
+    (and ink pixels)))
+
+(defun %plan-tiles (tile-sets cell-w cell-h)
+  "Plan the tile glyphs of TILE-SETS in cells of CELL-W by CELL-H: a list, in
+   packing order, of (:tile name pixels nil), named from +TILE-NAME-BASE+, and
+   a list of each set and its TILE-LAYOUT, whose cells hold the glyphs' names."
+  (let ((name +tile-name-base+)
+        (plan '())
+        (layouts '()))
+    (dolist (set tile-sets)
+      (multiple-value-bind (scale cols rows) (tile-set-fit set cell-w cell-h)
+        (let ((cells (make-array (tile-set-count set))))
+          (loop :for tile :across (tile-set-tiles set)
+                :for i :from 0
+                :do (let ((tile-cells (make-array (* cols rows) :initial-element '())))
+                      (dotimes (cy rows)
+                        (dotimes (cx cols)
+                          (loop :for value :from 1 :to 3
+                                :for pixels := (%tile-slice tile (tile-set-width set) scale value
+                                                            cx cy cell-w cell-h)
+                                :when pixels
+                                  :do (push (list :tile name pixels nil) plan)
+                                      (push (cons name value)
+                                            (aref tile-cells (+ (* cy cols) cx)))
+                                      (incf name))))
+                      (setf (aref cells i)
+                            (map 'simple-vector #'reverse tile-cells))))
+          (push (cons set (make-tile-layout :scale scale :cols cols :rows rows :cells cells))
+                layouts))))
+    (values (nreverse plan) (nreverse layouts))))
+
+(defun atlas-tile-glyph-p (atlas position)
+  "True when POSITION of ATLAS holds a tile glyph."
+  (and (<= (atlas-tile-start atlas) position) (< position (atlas-tile-end atlas))))
+
+(defun atlas-tile-layout (atlas tile-set)
+  "The TILE-LAYOUT of TILE-SET in ATLAS; signals an error when ATLAS was not
+   packed with it."
+  (or (and (atlas-tile-layouts atlas) (gethash tile-set (atlas-tile-layouts atlas)))
+      (error "The atlas was not packed with the tile set~@[ ~a~]." (tile-set-name tile-set))))
+
 (defun %slot-count (plan)
   "The number of atlas column slots the generated glyphs and the glyphs of
    PLAN take; a wide glyph takes two."
@@ -363,70 +544,103 @@
     (max 1024 (if (numberp m) m (elt m 0)))))
 
 (defun atlas-columns-for (fonts max-texture-size
-                          &optional (width-policy lexter/width:*default-width-policy*))
-  "Choose an atlas column count for FONTS so that the texture is roughly
-   square and no wider than MAX-TEXTURE-SIZE pixels. A fixed small column count
-   makes a large font (e.g. Unifont, ~57k glyphs) produce a texture thousands
-   of pixels tall, exceeding the GL limit."
+                          &optional (width-policy lexter/width:*default-width-policy*)
+                            tile-sets)
+  "Choose an atlas column count for FONTS and TILE-SETS so that the texture is
+   roughly square and no wider than MAX-TEXTURE-SIZE pixels. A fixed small
+   column count makes a large font (e.g. Unifont, ~57k glyphs) produce a
+   texture thousands of pixels tall, exceeding the GL limit."
   (multiple-value-bind (plan cell-w cell-h) (%plan-atlas fonts width-policy)
-    (let* ((slot-count  (%slot-count plan))
+    (let* ((slot-count  (+ (%slot-count plan)
+                           (length (%plan-tiles tile-sets cell-w cell-h))))
            (max-cols    (max 2 (floor max-texture-size cell-w)))
            ;; cols such that cols*cell-w ~= (slots/cols)*cell-h  =>  square
            (square-cols (max 2 (ceiling (sqrt (/ (* (max 1 slot-count) (max 1 cell-h))
                                                  (max 1 cell-w)))))))
       (max 2 (min max-cols (max 32 square-cols))))))
 
-(defun pack-atlas (fonts &key cols (width-policy lexter/width:*default-width-policy*))
+(defun pack-atlas (fonts &key cols (width-policy lexter/width:*default-width-policy*)
+                            tile-sets)
   "Pack a glyph atlas from an ordered list of BITMAP-FONT structs, with COLS
    atlas columns, fitting glyphs to WIDTH-POLICY, without touching GL. Returns
    an ATLAS struct whose texture-id is 0; UPLOAD-ATLAS gives it a texture.
    The generated glyphs take positions 0-6 and 9, and font glyphs begin at
    position 64. Double-wide glyphs occupy 2 adjacent atlas columns, on one row, and are
-   tracked in wide-set."
+   tracked in wide-set. The glyphs of the tiles of TILE-SETS follow the
+   fonts', in a run of positions of their own (LEXTER-DRAFT-glyph-tiles-D1)."
   (check-type cols (integer 2))
   (multiple-value-bind (plan cell-w cell-h) (%plan-atlas fonts width-policy)
-    (let ((codepoint-table (make-hash-table :test 'eql))
-          (fitted-table (make-hash-table :test 'eql))
-          (wide-set nil)
-          (pos-pixels (make-hash-table :test 'eql))
-          (cur-col (mod +first-font-position+ cols))
-          (cur-row (floor +first-font-position+ cols)))
-      (loop :for (position pixels) :in (%generated-glyphs cell-w cell-h
-                                                          (lexter/pcf:bitmap-font-ascent
-                                                           (first fonts)))
-            :do (setf (gethash position pos-pixels) pixels
-                      (gethash (+ +generated-glyph-base+ position) codepoint-table) position))
-      (dolist (entry plan)
-        (destructuring-bind (kind codepoint pixels wide-p) entry
-          (if (eq kind :replacement)
-              (setf (gethash codepoint fitted-table) +replacement-glyph-position+)
-              (progn
-                (when (and wide-p (> cur-col (- cols 2)))
-                  (setf cur-col 0)
-                  (incf cur-row))
-                (let ((atlas-pos (+ (* cur-row cols) cur-col)))
-                  (setf (gethash codepoint (if (eq kind :natural) codepoint-table fitted-table))
-                        atlas-pos)
-                  (setf (gethash atlas-pos pos-pixels) pixels)
-                  (when wide-p
-                    (unless wide-set
-                      (setf wide-set (make-hash-table :test 'eql)))
-                    (setf (gethash atlas-pos wide-set) t)))
-                (incf cur-col (if wide-p 2 1))
-                (when (>= cur-col cols)
-                  (setf cur-col 0)
-                  (incf cur-row))))))
-      (make-atlas
-       :texture-id      0
-       :cell-width      cell-w
-       :cell-height     cell-h
-       :cols            cols
-       :rows            (1+ cur-row)
-       :codepoint-table codepoint-table
-       :fitted-table    fitted-table
-       :width-policy    width-policy
-       :wide-set        wide-set
-       :position-pixels pos-pixels))))
+    (multiple-value-bind (tile-plan layouts) (%plan-tiles tile-sets cell-w cell-h)
+      (let ((codepoint-table (make-hash-table :test 'eql))
+            (fitted-table (make-hash-table :test 'eql))
+            (wide-set nil)
+            (pos-pixels (make-hash-table :test 'eql))
+            (cur-col (mod +first-font-position+ cols))
+            (cur-row (floor +first-font-position+ cols))
+            (tile-layouts nil)
+            (tile-range nil))
+        (loop :for (position pixels) :in (%generated-glyphs cell-w cell-h
+                                                            (lexter/pcf:bitmap-font-ascent
+                                                             (first fonts)))
+              :do (setf (gethash position pos-pixels) pixels
+                        (gethash (+ +generated-glyph-base+ position) codepoint-table) position))
+        (dolist (entry plan)
+          (destructuring-bind (kind codepoint pixels wide-p) entry
+            (if (eq kind :replacement)
+                (setf (gethash codepoint fitted-table) +replacement-glyph-position+)
+                (progn
+                  (when (and wide-p (> cur-col (- cols 2)))
+                    (setf cur-col 0)
+                    (incf cur-row))
+                  (let ((atlas-pos (+ (* cur-row cols) cur-col)))
+                    (setf (gethash codepoint (if (eq kind :natural) codepoint-table fitted-table))
+                          atlas-pos)
+                    (setf (gethash atlas-pos pos-pixels) pixels)
+                    (when wide-p
+                      (unless wide-set
+                        (setf wide-set (make-hash-table :test 'eql)))
+                      (setf (gethash atlas-pos wide-set) t)))
+                  (incf cur-col (if wide-p 2 1))
+                  (when (>= cur-col cols)
+                    (setf cur-col 0)
+                    (incf cur-row))))))
+        (let ((tile-start (+ (* cur-row cols) cur-col)))
+          (loop :for (nil name pixels) :in tile-plan
+                :for atlas-pos :from tile-start
+                :do (setf (gethash name codepoint-table) atlas-pos
+                          (gethash atlas-pos pos-pixels) pixels))
+          (incf cur-col (length tile-plan))
+          (incf cur-row (floor cur-col cols))
+          (setf cur-col (mod cur-col cols))
+          (setf tile-layouts
+                (and layouts
+                     (let ((table (make-hash-table :test 'eq)))
+                       (loop :for (set . layout) :in layouts
+                             :do (loop :for cells :across (tile-layout-cells layout)
+                                       :do (map-into cells
+                                                     (lambda (glyphs)
+                                                       (mapcar (lambda (g)
+                                                                 (cons (gethash (car g) codepoint-table)
+                                                                       (cdr g)))
+                                                               glyphs))
+                                                     cells))
+                                 (setf (gethash set table) layout))
+                       table))
+                tile-range (cons tile-start (+ tile-start (length tile-plan)))))
+        (make-atlas
+         :texture-id      0
+         :cell-width      cell-w
+         :cell-height     cell-h
+         :cols            cols
+         :rows            (1+ cur-row)
+         :codepoint-table codepoint-table
+         :fitted-table    fitted-table
+         :width-policy    width-policy
+         :wide-set        wide-set
+         :position-pixels pos-pixels
+         :tile-layouts    tile-layouts
+         :tile-start      (if tile-plan (car tile-range) 0)
+         :tile-end        (if tile-plan (cdr tile-range) 0))))))
 
 (defun %atlas-texture-data (atlas)
   "Blit ATLAS's glyph pixels into a fresh R8 texture image.
@@ -526,15 +740,19 @@
     (gl:bind-texture :texture-2d 0))
   atlas)
 
-(defun build-atlas (fonts &key cols (width-policy lexter/width:*default-width-policy*))
+(defun build-atlas (fonts &key cols (width-policy lexter/width:*default-width-policy*)
+                             tile-sets)
   "Build and upload a glyph atlas from an ordered list of BITMAP-FONT structs,
-   fitting glyphs to WIDTH-POLICY. Returns an ATLAS struct with a valid GL
-   texture. COLS fixes the atlas's column count; by default it is chosen from
-   the GPU's maximum texture size. Needs a current GL context."
+   fitting glyphs to WIDTH-POLICY, with the glyphs of TILE-SETS after theirs.
+   Returns an ATLAS struct with a valid GL texture. COLS fixes the atlas's
+   column count; by default it is chosen from the GPU's maximum texture
+   size. Needs a current GL context."
   (upload-atlas
    (pack-atlas fonts
-               :cols (or cols (atlas-columns-for fonts (%max-texture-size) width-policy))
-               :width-policy width-policy)))
+               :cols (or cols (atlas-columns-for fonts (%max-texture-size) width-policy
+                                                 tile-sets))
+               :width-policy width-policy
+               :tile-sets tile-sets)))
 
 (defun add-cursor-glyphs (atlas)
   "Return ATLAS. The cursor glyphs are generated when an atlas is packed, at

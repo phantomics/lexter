@@ -107,6 +107,10 @@
   :description "Frame pacing: output read within a budget, the panes in turn, and frames drawn when they are due"
   :in lexter)
 
+(def-suite tiles
+  :description "Tiles drawn as one-bit glyphs: tile sets fitted and packed, written through the API, drawn, and read from sheets, without GL"
+  :in lexter)
+
 (def-suite pty-slow
   :description "The PTY's descriptor and child after the child exits; spawns a process (excluded by :skip-slow)"
   :in lexter)
@@ -118,7 +122,7 @@
 (defparameter *fast-suites*
   '(atlas handler model grid swatches structure tn3270 telnet pty
     width profiles scrollback workspaces manifests surfaces checksums overlays
-    cpu-renderer font-demo frame-stats compositor pacing)
+    cpu-renderer font-demo frame-stats compositor pacing tiles)
   "The child suites run when slow tests are skipped.")
 
 (defun run-all-tests (&key skip-slow)

@@ -115,6 +115,9 @@
   ;; texture size; a fixture fixes it, so that glyph positions do not depend
   ;; on the machine (LEXTER-D108)
   (atlas-cols   nil :type (or null (integer 2)))
+  ;; Tile sets packed into the atlas after the fonts' glyphs
+  ;; (LEXTER-DRAFT-glyph-tiles-D1)
+  (tile-sets    nil :type list)
   ;; True from the panes' initialization until GUI-DESTROY releases them
   (assembled    nil :type boolean)
   ;; Frame statistics, while they are on (ENABLE-FRAME-STATS); NIL by default,
@@ -968,7 +971,8 @@
                                    (headless nil)
                                    (layout-fn nil)
                                    (width-policy lexter/width:*default-width-policy*)
-                                   (atlas-cols nil))
+                                   (atlas-cols nil)
+                                   tile-sets)
   "Create an uninitialized COMPOSITOR for the given WORKSPACES.
 
 The window, OpenGL context, and renderer are NOT created yet -- call
@@ -991,7 +995,9 @@ LAYOUT-FN:  a function of the compositor, columns, and rows, called after the
 WIDTH-POLICY: how character widths are decided (LEXTER/WIDTH:MAKE-WIDTH-POLICY);
             by default Unicode's tables, with ambiguous characters narrow
 ATLAS-COLS: the atlas's column count; NIL chooses it from the GPU's maximum
-            texture size, and a compositor without a window needs it"
+            texture size, and a compositor without a window needs it
+TILE-SETS:  tile sets packed into the atlas after the fonts' glyphs, whose
+            tiles PUT-TILE writes (LEXTER-DRAFT-glyph-tiles-D1)"
   (unless workspaces
     (error "At least one workspace is required"))
   (let ((comp (make-compositor :workspaces workspaces
@@ -1007,7 +1013,8 @@ ATLAS-COLS: the atlas's column count; NIL chooses it from the GPU's maximum
                                :headless headless
                                :layout-fn layout-fn
                                :width-policy width-policy
-                               :atlas-cols atlas-cols)))
+                               :atlas-cols atlas-cols
+                               :tile-sets tile-sets)))
     ;; Each workspace refers back to its compositor, so that its panes find
     ;; the compositor's profile (LEXTER-DRAFT-pane-profiles-O2).
     (dolist (ws workspaces)
@@ -1055,7 +1062,8 @@ ATLAS-COLS: the atlas's column count; NIL chooses it from the GPU's maximum
     (%compositor-assemble comp
                           (lexter/atlas:pack-atlas font-list
                                                    :cols cols
-                                                   :width-policy (compositor-width-policy comp))
+                                                   :width-policy (compositor-width-policy comp)
+                                                   :tile-sets (compositor-tile-sets comp))
                           font-list)))
 
 (defmethod gui-initialize ((comp compositor))
@@ -1092,7 +1100,8 @@ new context current, so the atlas/renderer GL objects belong to it."
       ;; Build atlas with all fonts, then add cursor glyphs, then renderer.
       (let ((atlas (lexter/atlas:build-atlas font-list
                                              :cols (compositor-atlas-cols comp)
-                                             :width-policy (compositor-width-policy comp))))
+                                             :width-policy (compositor-width-policy comp)
+                                             :tile-sets (compositor-tile-sets comp))))
         (lexter/atlas:add-cursor-glyphs atlas)
         (let ((renderer (lexter/renderer:make-renderer
                          atlas win-w win-h

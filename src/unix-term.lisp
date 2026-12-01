@@ -43,7 +43,8 @@
                                 (visible t)
                                 (no-pty nil)
                                 (width-policy lexter/width:*default-width-policy*)
-                                (atlas-cols nil))
+                                (atlas-cols nil)
+                                tile-sets)
   "Create an uninitialized UNIX-TERMINAL with the given configuration.
 
 The window, OpenGL context, renderer, and PTY are NOT created yet -- call
@@ -53,8 +54,9 @@ constructor half of the Approach B iteration API; RUN-TERMINAL is the
 standalone convenience wrapper around it.
 
 FONTS, if given, is a pre-loaded font fallback chain (list of bitmap-font
-structs) and takes precedence over FONT-PATH; all fonts must share cell
-dimensions. Otherwise FONT-PATH is loaded (PCF, or BDF when it ends in .bdf).
+structs) and takes precedence over FONT-PATH; a font whose cell one integer
+enlarges to the first font's, on both axes, is enlarged by it, and any other
+cell is refused. Otherwise FONT-PATH is loaded (PCF, or BDF when it ends in .bdf).
 
 NO-PTY, when T, builds a headless replay terminal: no child process is spawned
 and COMMAND may be NIL. Drive it by feeding bytes to PROCESS-OUTPUT and reading
@@ -67,7 +69,10 @@ changes it makes the same setting in the programs the terminal runs.
 
 ATLAS-COLS fixes the atlas's column count, as a fixture does (LEXTER-D108); by
 default it is chosen from the GPU's maximum texture size. A terminal without a
-window (TERMINAL-INITIALIZE-WINDOWLESS) needs it."
+window (TERMINAL-INITIALIZE-WINDOWLESS) needs it.
+
+TILE-SETS are packed into the atlas after the fonts' glyphs, so that PUT-TILE
+can write their tiles (LEXTER-DRAFT-glyph-tiles-D1)."
   (let* ((pane (make-instance 'lexter/panes:uterm-pane
                               :command (unless no-pty command)
                               :args args
@@ -87,6 +92,7 @@ window (TERMINAL-INITIALIZE-WINDOWLESS) needs it."
                       :headless no-pty
                       :width-policy width-policy
                       :atlas-cols atlas-cols
+                      :tile-sets tile-sets
                       :layout-fn (lambda (comp new-cols new-rows)
                                    (declare (ignore comp))
                                    (lexter/panes:pane-resize pane new-cols new-rows)))))
@@ -139,22 +145,25 @@ thread, after GLFW:INITIALIZE."
                                (title "lexter terminal")
                                (visible t)
                                (stop-flag nil)
-                               (width-policy lexter/width:*default-width-policy*))
+                               (width-policy lexter/width:*default-width-policy*)
+                               tile-sets)
   "Run a terminal emulator with COMMAND as a standalone, blocking call.
 
    COMMAND: program to run (e.g. \"/bin/bash\")
    ARGS: list of arguments to pass to command
    FONT-PATH: path to a PCF (or .bdf) font file, used when FONTS is NIL
    FONTS: a pre-loaded font fallback chain (list of bitmap-font structs);
-          takes precedence over FONT-PATH. All fonts must share cell
-          dimensions. Example:
+          takes precedence over FONT-PATH. A font whose cell one integer
+          enlarges to the first font's is enlarged by it. Example:
           (run-terminal \"/bin/bash\"
-            :fonts (list (lexter/pcf:load-pcf \"unifont.pcf\")))
+            :fonts (list (lexter/pcf:load-bdf \"ter-u32n.bdf\")
+                         (lexter/pcf:load-pcf \"unifont.pcf\")))
    COLS, ROWS: terminal dimensions in characters
    PIXEL-SCALE: integer scaling factor (nil = 1x)
    TITLE: window title
    STOP-FLAG: a list whose CAR is checked each tick; NIL CAR terminates the loop
    WIDTH-POLICY: how character widths are decided (see MAKE-TERMINAL)
+   TILE-SETS: tile sets packed into the atlas with the fonts (see MAKE-TERMINAL)
 
    This is a thin wrapper over the iteration API: it owns the GLFW
    initialize/terminate lifecycle, builds the terminal with MAKE-TERMINAL,
@@ -166,7 +175,8 @@ thread, after GLFW:INITIALIZE."
   (let ((term (make-terminal command :args args :font-path font-path :fonts fonts
                                      :cols cols :rows rows
                                      :pixel-scale pixel-scale :title title
-                                     :visible visible :width-policy width-policy)))
+                                     :visible visible :width-policy width-policy
+                                     :tile-sets tile-sets)))
     (unwind-protect
          (progn
            (gui-initialize term)

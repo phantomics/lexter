@@ -34,6 +34,28 @@
            #:pack-atlas
            #:upload-atlas
            #:atlas-columns-for
+           #:tile-set
+           #:make-tile-set
+           #:tile-set-p
+           #:tile-set-name
+           #:tile-set-width
+           #:tile-set-height
+           #:tile-set-scale
+           #:tile-set-count
+           #:tile-stand-in
+           #:tile-colors
+           #:tile-set-fit
+           #:tile-layout
+           #:tile-layout-scale
+           #:tile-layout-cols
+           #:tile-layout-rows
+           #:tile-layout-cells
+           #:atlas-tile-layout
+           #:atlas-tile-glyph-p
+           #:atlas-tile-start
+           #:atlas-tile-end
+           #:+tile-name-base+
+           #:+max-tile-scale+
            #:add-cursor-glyphs
            #:atlas
            #:atlas-texture-id
@@ -210,6 +232,7 @@
            #:put-string
            #:put-glyph
            #:put-cell
+           #:put-tile
            #:fill-cells
            #:clear-cells
            #:surface-char
@@ -224,13 +247,13 @@
                 #:copy-record-to-overlay #:make-record-array #:copy-records
                 #:write-plain-record #:read-record-common #:patch-record-common
                 #:record-format #:record-topmost-layer #:record-ink-slot
-                #:write-inline-record #:inline-colors-of)
+                #:record-glyph #:write-inline-record #:inline-colors-of)
   (:import-from #:lexter/grid
-                #:display-grid-cols #:display-grid-records
+                #:display-grid-cols #:display-grid-records #:display-grid-atlas
                 #:cell-index #:continuation-p #:wide-left-p)
   (:import-from #:lexter/atlas
                 #:+generated-glyph-base+ #:+cursor-block-glyph+ #:+cursor-underline-glyph+
-                #:+cursor-bar-glyph+ #:+cursor-outline-glyph+
+                #:+cursor-bar-glyph+ #:+cursor-outline-glyph+ #:atlas-tile-glyph-p
                 #:+cursor-outline-left-glyph+ #:+cursor-outline-right-glyph+)
   (:export #:overlay-list
            #:make-overlay-list
@@ -245,6 +268,7 @@
            #:add-glyph-cursor
            #:cursor-color
            #:add-cursor
+           #:tile-cell-p
            #:cursor-phase-on-p
            #:cursor-phase-change-in
            ;; Highlights (LEXTER-O88)
@@ -585,6 +609,7 @@
            #:run-cjk-demo
            ;; 24-bit color drawn inline (LEXTER-D82)
            #:run-color-demo
+           #:detect-hidpi-scale
            #:draw-color-demo
            #:wave-color
            #:complement-color

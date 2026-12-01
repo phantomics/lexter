@@ -165,11 +165,23 @@
               (and (eq (record-format records index) :inline-colors)
                    (multiple-value-list (inline-colors-of records index)))))))
 
+(defun tile-cell-p (grid col row)
+  "True when the cell at COL, ROW of GRID draws a tile: when any of its
+   layers is a tile glyph of GRID's atlas (LEXTER-DRAFT-glyph-tiles-D6)."
+  (let* ((atlas (display-grid-atlas grid))
+         (records (display-grid-records grid))
+         (index (cell-index grid col row))
+         (top (and atlas (record-topmost-layer records index))))
+    (and top
+         (loop :for i :from 0 :to top
+               :thereis (atlas-tile-glyph-p atlas (record-glyph records index i))))))
+
 (defun add-cursor (list grid col row style)
   "Add to LIST the cursor of STYLE over the cell at COL, ROW of GRID
    (LEXTER-D93):
    - :BLOCK, the block cursor's exchanged copy of each cell the character
-     covers;
+     covers, or over a tile's cell the outlined block, so that no tile's
+     colors are exchanged (LEXTER-O45, LEXTER-DRAFT-glyph-tiles-D6);
    - :UNDERLINE, the underline glyph in each cell it covers;
    - :BAR, the bar glyph in its first cell alone, at the character's leading
      edge;
@@ -177,6 +189,9 @@
      halves, one box around both cells (LEXTER-DRAFT-cell-model-D20).
    Glyph cursors take the color of the text beneath them (CURSOR-COLOR) and
    draw no background. Returns the instances' indices."
+  (when (and (eq style :block)
+             (some (lambda (c) (tile-cell-p grid c row)) (cursor-cells grid col row)))
+    (setf style :hollow))
   (if (eq style :block)
       (add-block-cursor list grid col row)
       (let ((cells (cursor-cells grid col row)))

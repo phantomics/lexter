@@ -75,7 +75,7 @@
   :license "BSD"
   :version "0.1.0"
   :depends-on (#:lexter #:lexter/unix #:lexter/panes #:lexter/tn3270
-               #:lexter/tn3270-pane #:lexter/telnet-pane #:lexter/test
+               #:lexter/tn3270-pane #:lexter/telnet-pane #:lexter/test #:lexter/tile-sheets
                #:babel #:usocket #:sb-introspect #:sb-posix
                #:fiveam #:hamcrest/fiveam)
   :serial t
@@ -106,7 +106,8 @@
                              (:file "test-compositor")
                              (:file "test-pacing")
                              (:file "test-waiting")
-                             (:file "test-style-freeing"))))
+                             (:file "test-style-freeing")
+                             (:file "test-tiles"))))
   :perform (asdf:test-op (o s)
              (uiop:symbol-call '#:lexter-tests '#:run-all-tests)))
 
@@ -176,6 +177,15 @@
   :depends-on (#:lexter #:lexter/telnet #:cl-netpbm)
   :serial t
   :components ((:file "src/pbm")))
+
+;;; Tile sets read from PNG sheets, and the tile demo (LEXTER-DRAFT-glyph-tiles-D7)
+(asdf:defsystem #:lexter/tile-sheets
+  :description "Tile sets for Lexter read from PNG tile sheets, and the tile demo"
+  :license "BSD"
+  :version "0.1.0"
+  :depends-on (#:lexter #:pngload #:cl-glfw3 #:cl-opengl)
+  :serial t
+  :components ((:file "src/tile-sheets")))
 
 ;;; Origin process manager integration
 (asdf:defsystem #:lexter/origin

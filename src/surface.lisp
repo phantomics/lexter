@@ -259,6 +259,41 @@
                                   (last-char)
                                   (t 0)))))
 
+(defun put-tile (target col row tile-set tile &key (swatch 0) (background-slot 0) colors
+                                                   char (char-ink-slot 3) blink)
+  "Write TILE, a tile number of TILE-SET, with its top-left cell at COL, ROW of
+   TARGET, whose atlas was packed with TILE-SET (LEXTER-DRAFT-glyph-tiles-D1):
+   in each cell the tile takes, as far as TARGET reaches, a layer for each of
+   its colors 1-3 that has ink there, in the ink slot of its value, over
+   BACKGROUND-SLOT of SWATCH, or of COLORS, four colors #xRRGGBB, in the
+   inline-color format (LEXTER-DRAFT-glyph-tiles-D3). With CHAR, a character
+   or codepoint, the tile's top-left cell has it drawn over the tile, narrow,
+   in CHAR-INK-SLOT, and holds it as its text; every other cell holds the
+   tile's stand-in (LEXTER-DRAFT-glyph-tiles-D5). With BLINK, the topmost
+   layer of each cell blinks (LEXTER-D94). Return the columns and the rows
+   the tile takes."
+  (let* ((layout (lexter/atlas:atlas-tile-layout (display-grid-atlas target) tile-set))
+         (cols (lexter/atlas:tile-layout-cols layout))
+         (rows (lexter/atlas:tile-layout-rows layout))
+         (cells (aref (lexter/atlas:tile-layout-cells layout) tile))
+         (stand-in (lexter/atlas:tile-stand-in tile-set tile)))
+    (dotimes (dy rows)
+      (dotimes (dx cols)
+        (let ((c (+ col dx))
+              (r (+ row dy)))
+          (when (and (< -1 c (display-grid-cols target)) (< -1 r (display-grid-rows target)))
+            (let ((glyphs (mapcar (lambda (g) (list :layer (car g) 0 (cdr g) 0))
+                                  (aref cells (+ (* dy cols) dx))))
+                  (text stand-in))
+              (when (and char (zerop dx) (zerop dy))
+                (setf glyphs (append glyphs (list (list :layer (char-glyph target char 1)
+                                                        0 char-ink-slot 0)))
+                      text (if (characterp char) (char-code char) char)))
+              (%write-glyphs target c r glyphs
+                             :swatch swatch :background-slot background-slot
+                             :content text :blink blink :colors colors))))))
+    (values cols rows)))
+
 (defun fill-cells (target col row cols rows &key (swatch 0) (background-slot 0) colors)
   "Make the COLS by ROWS cells from COL, ROW of TARGET solid, with no glyphs,
    in BACKGROUND-SLOT of SWATCH, or of COLORS as PUT-CHAR takes them, and

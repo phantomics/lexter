@@ -360,7 +360,7 @@ This update records LEXTER-DRAFT-terminal-fixes-1e-D17 of the terminal-fixes
 plan ([LEXTER-0015](Plan.TerminalFixes1e.md)): a character written in the
 last column leaves the cursor there, its wrap pending until the next printed
 character, as in xterm. The fault was found by the workloads of pictures of
-the plan for freeing unused styles (LEXTER-DRAFT-style-freeing-log-D2).
+the plan for freeing unused styles (LEXTER-D300).
 
 ### Problem
 
@@ -469,7 +469,7 @@ Table: Files changed by this update, in commit `719b050`.
 
 - **The pictures of W8 and W9** in `tools/bench-frames.lisp` are one column
   narrower than the window, to avoid this fault
-  (LEXTER-DRAFT-style-freeing-log-D2); they may be widened, at the cost of
+  (LEXTER-D300); they may be widened, at the cost of
   measurements that no longer compare with the plan's.
 - **Code references** to the code this update changes, pinned to the commit
   that holds it. Done: pinned to `719b050`.

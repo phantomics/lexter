@@ -531,7 +531,7 @@ the wrap (*xterm source*). So a program that ends a line as wide as the
 screen with CR and LF got a blank line after it in Lexter, and writing the
 bottom right cell scrolled the screen, which a full-screen program that
 paints that cell does not expect. The fault was found measuring the plan of
-freeing unused styles (LEXTER-DRAFT-style-freeing-log-D2).
+freeing unused styles (LEXTER-D300).
 
 **Decision:** As xterm does: a character that reaches the last column leaves
 the cursor there, its wrap pending, with autowrap on or off. The next printed

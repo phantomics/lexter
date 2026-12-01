@@ -52,11 +52,11 @@ Table: Documents in the LEXTER namespace.
 | [LEXTER-0040](Log.MouseReporting.md) | Mouse Reporting: Development Log | Log | component | Implemented | vt |
 | [LEXTER-0041](Log.InlineColors.md) | Inline Colors: Development Log | Log | project | Implemented | — |
 | [LEXTER-0042](Plan.StyleFreeing.md) | Freeing Unused Styles: Development Plan | Plan | project | Implemented | — |
+| [LEXTER-0043](Log.StyleFreeing.md) | Freeing Unused Styles: Development Log | Log | project | Implemented | — |
 | [LEXTER-DRAFT-cell-field-format](Survey.CellFieldFormat.md) | Cell Field Format: Survey | Survey | component | Deprecated | renderer |
 | [LEXTER-DRAFT-data-structures-1e](Spec.DataStructures1e.md) | Data Structures, First Edition: Specification | Spec | project | Deprecated | — |
 | [LEXTER-DRAFT-glyph-tiles](Log.GlyphTiles.md) | Tiles Drawn as One-Bit Glyphs: Development Log | Log | project | Draft | — |
 | [LEXTER-DRAFT-multi-scale-fonts](Log.MultiScaleFonts.md) | Fonts at Several Scales in One Chain: Development Log | Log | project | Draft | — |
-| [LEXTER-DRAFT-style-freeing-log](Log.StyleFreeing.md) | Freeing Unused Styles: Development Log | Log | project | Draft | — |
 
 Table: Decision, open-question, and memo records in the LEXTER namespace.
 
@@ -360,6 +360,11 @@ Table: Decision, open-question, and memo records in the LEXTER namespace.
 | [LEXTER-D296](Plan.StyleFreeing.md#lexter-d296--an-id-held-outside-the-cells-is-checked-against-the-tables-sweeps-and-the-id-interned-last-is-kept) | Decision | An id held outside the cells is checked against the table's sweeps, and the id interned last is kept | Implemented | LEXTER-0042 |
 | [LEXTER-D297](Plan.StyleFreeing.md#lexter-d297--a-tables-limit-is-its-own-so-that-the-suite-fills-a-small-one) | Decision | A table's limit is its own, so that the suite fills a small one | Implemented | LEXTER-0042 |
 | [LEXTER-D298](Plan.StyleFreeing.md#lexter-d298--the-tool-gains-a-workload-of-24-bit-color-that-fills-the-table) | Decision | The tool gains a workload of 24-bit color that fills the table | Implemented | LEXTER-0042 |
+| [LEXTER-D299](Log.StyleFreeing.md#lexter-d299--pictures-that-scroll-are-measured-beside-pictures-drawn-in-place) | Decision | Pictures that scroll are measured beside pictures drawn in place | Implemented | LEXTER-0043 |
+| [LEXTER-D300](Log.StyleFreeing.md#lexter-d300--a-picture-leaves-the-windows-last-column-empty) | Decision | A picture leaves the window's last column empty | Implemented | LEXTER-0043 |
+| [LEXTER-D301](Log.StyleFreeing.md#lexter-d301--a-table-counts-the-styles-it-refuses) | Decision | A table counts the styles it refuses | Implemented | LEXTER-0043 |
+| [LEXTER-D302](Log.StyleFreeing.md#lexter-d302--a-sweep-keeps-the-last-four-ids-given-out-by-every-path-that-gives-one) | Decision | A sweep keeps the last four ids given out, by every path that gives one | Implemented | LEXTER-0043 |
+| [LEXTER-D303](Log.StyleFreeing.md#lexter-d303--a-freed-id-reads-as-the-default-style-and-is-not-counted) | Decision | A freed id reads as the default style, and is not counted | Implemented | LEXTER-0043 |
 | [LEXTER-DRAFT-frame-pacing-log-D22](Log.FramePacing.md#lexter-draft-frame-pacing-log-d22--a-compositor-paces-its-frames-at-the-xrandr-modes-rate-unrounded) | Decision | A compositor paces its frames at the XRandR mode's rate, unrounded | Proposed | LEXTER-0039 |
 | [LEXTER-DRAFT-glyph-tiles-D1](Log.GlyphTiles.md#lexter-draft-glyph-tiles-d1--tile-sets-are-packed-with-the-fonts-their-glyphs-after-the-fonts-and-named-beyond-unicode) | Decision | Tile sets are packed with the fonts, their glyphs after the fonts' and named beyond Unicode | Proposed | LEXTER-DRAFT-glyph-tiles |
 | [LEXTER-DRAFT-glyph-tiles-D2](Log.GlyphTiles.md#lexter-draft-glyph-tiles-d2--a-tile-set-takes-the-smallest-whole-scale-that-fits-or-one-given-and-is-sliced-into-cells) | Decision | A tile set takes the smallest whole scale that fits, or one given, and is sliced into cells | Proposed | LEXTER-DRAFT-glyph-tiles |
@@ -373,11 +378,6 @@ Table: Decision, open-question, and memo records in the LEXTER namespace.
 | [LEXTER-DRAFT-multi-scale-fonts-D2](Log.MultiScaleFonts.md#lexter-draft-multi-scale-fonts-d2--enlarged-glyphs-are-not-moved-to-the-first-fonts-baseline) | Decision | Enlarged glyphs are not moved to the first font's baseline | Proposed | LEXTER-DRAFT-multi-scale-fonts |
 | [LEXTER-DRAFT-multi-scale-fonts-D3](Log.MultiScaleFonts.md#lexter-draft-multi-scale-fonts-d3--an-atlas-too-large-for-the-gpu-is-an-error-and-packing-only-what-is-used-comes-later) | Decision | An atlas too large for the GPU is an error, and packing only what is used comes later | Proposed | LEXTER-DRAFT-multi-scale-fonts |
 | [LEXTER-DRAFT-multi-scale-fonts-D4](Log.MultiScaleFonts.md#lexter-draft-multi-scale-fonts-d4--the-fixtures-are-replayed-in-a-chain-of-two-scales-and-the-font-demo-shows-it) | Decision | The fixtures are replayed in a chain of two scales, and the font demo shows it | Proposed | LEXTER-DRAFT-multi-scale-fonts |
-| [LEXTER-DRAFT-style-freeing-log-D1](Log.StyleFreeing.md#lexter-draft-style-freeing-log-d1--pictures-that-scroll-are-measured-beside-pictures-drawn-in-place) | Decision | Pictures that scroll are measured beside pictures drawn in place | Proposed | LEXTER-DRAFT-style-freeing-log |
-| [LEXTER-DRAFT-style-freeing-log-D2](Log.StyleFreeing.md#lexter-draft-style-freeing-log-d2--a-picture-leaves-the-windows-last-column-empty) | Decision | A picture leaves the window's last column empty | Proposed | LEXTER-DRAFT-style-freeing-log |
-| [LEXTER-DRAFT-style-freeing-log-D3](Log.StyleFreeing.md#lexter-draft-style-freeing-log-d3--a-table-counts-the-styles-it-refuses) | Decision | A table counts the styles it refuses | Proposed | LEXTER-DRAFT-style-freeing-log |
-| [LEXTER-DRAFT-style-freeing-log-D4](Log.StyleFreeing.md#lexter-draft-style-freeing-log-d4--a-sweep-keeps-the-last-four-ids-given-out-by-every-path-that-gives-one) | Decision | A sweep keeps the last four ids given out, by every path that gives one | Proposed | LEXTER-DRAFT-style-freeing-log |
-| [LEXTER-DRAFT-style-freeing-log-D5](Log.StyleFreeing.md#lexter-draft-style-freeing-log-d5--a-freed-id-reads-as-the-default-style-and-is-not-counted) | Decision | A freed id reads as the default style, and is not counted | Proposed | LEXTER-DRAFT-style-freeing-log |
 | [LEXTER-DRAFT-terminal-fixes-1e-D17](Plan.TerminalFixes1e.md#lexter-draft-terminal-fixes-1e-d17--the-cursor-waits-in-the-last-column-until-the-next-printed-character) | Decision | The cursor waits in the last column until the next printed character | Proposed | LEXTER-0015 |
 | [LEXTER-O1](Log.EncodingRanges.md#lexter-o1--where-utf-8-is-decoded-relative-to-cl-vt) | Open question | Where UTF-8 is decoded relative to cl-vt | — | LEXTER-0009 |
 | [LEXTER-O2](Plan.CompassMigration.md#lexter-o2--which-documents-are-numbered-first) | Open question | Which documents are numbered first | — | LEXTER-0011 |

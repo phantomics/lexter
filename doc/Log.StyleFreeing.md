@@ -1,11 +1,15 @@
 ---
-id:            LEXTER-DRAFT-style-freeing-log
+id:            LEXTER-0043
 title:         "Freeing Unused Styles: Development Log"
 genre:         Log
 scope:         project
 project:       Lexter
 language:      en
-status:        Draft
+status:        Implemented
+authors:
+  - Andrew Sengul
+approved-by:   Andrew Sengul
+reviewed:      2026-12-01
 provenance:
   assistant:   opencode
   session:     "Freeing the styles no cell uses: the workloads and the baseline, the sweep, and its measurement (2026-11-28)"
@@ -13,11 +17,11 @@ relates-to:
   - LEXTER-0042
   - LEXTER-0041
 decisions:
-  - LEXTER-DRAFT-style-freeing-log-D1
-  - LEXTER-DRAFT-style-freeing-log-D2
-  - LEXTER-DRAFT-style-freeing-log-D3
-  - LEXTER-DRAFT-style-freeing-log-D4
-  - LEXTER-DRAFT-style-freeing-log-D5
+  - LEXTER-D299
+  - LEXTER-D300
+  - LEXTER-D301
+  - LEXTER-D302
+  - LEXTER-D303
 ---
 
 # Freeing Unused Styles: Development Log
@@ -43,9 +47,9 @@ Problem).
 The plan's decisions, and the Resolutions of its open questions, were
 settled before the work; these were made while building and measuring it.
 
-### LEXTER-DRAFT-style-freeing-log-D1 — Pictures that scroll are measured beside pictures drawn in place
+### LEXTER-D299 — Pictures that scroll are measured beside pictures drawn in place
 
-**Status:** Proposed
+**Status:** Implemented
 
 **Context:** LEXTER-D298 asks for one workload of
 pictures in 24-bit color. Pictures drawn over one another, as an animation
@@ -64,9 +68,9 @@ block in a foreground and background of its own, so that the twelve ask for
 - W8 alone. Not chosen: the case that freeing cannot help would go
   unmeasured.
 
-### LEXTER-DRAFT-style-freeing-log-D2 — A picture leaves the window's last column empty
+### LEXTER-D300 — A picture leaves the window's last column empty
 
-**Status:** Proposed
+**Status:** Implemented
 
 **Context:** A line of a picture as wide as the window, ended by CR and LF,
 left a blank line after it in Lexter: Lexter wraps the cursor to the next
@@ -84,9 +88,9 @@ plan, and is reported to the steward (Outstanding Work).
 - Pictures as wide as the window without line ends, wrapping by autowrap.
   Not chosen: each picture's last cell would scroll the screen in Lexter.
 
-### LEXTER-DRAFT-style-freeing-log-D3 — A table counts the styles it refuses
+### LEXTER-D301 — A table counts the styles it refuses
 
-**Status:** Proposed
+**Status:** Implemented
 
 **Context:** The plan's goals are stated in styles refused and cells drawn
 in the default style for want of an id; the table counted neither.
@@ -102,9 +106,9 @@ those streams write.
 - Cells in the default style alone. Not chosen: it does not show the
   refusals of styles whose cells have since scrolled away.
 
-### LEXTER-DRAFT-style-freeing-log-D4 — A sweep keeps the last four ids given out, by every path that gives one
+### LEXTER-D302 — A sweep keeps the last four ids given out, by every path that gives one
 
-**Status:** Proposed
+**Status:** Implemented
 
 **Context:** LEXTER-D296 keeps the id interned last. An
 id is also given out without interning: the handler gives the id it keeps
@@ -124,9 +128,9 @@ have swept.
   from a cache, or a first id followed by a second intern, could be freed
   before it was written.
 
-### LEXTER-DRAFT-style-freeing-log-D5 — A freed id reads as the default style, and is not counted
+### LEXTER-D303 — A freed id reads as the default style, and is not counted
 
-**Status:** Proposed
+**Status:** Implemented
 
 **Context:** No cell names a freed id once a sweep has run, but a fault in a
 holder could still read one.
@@ -149,7 +153,7 @@ kept in `tools/bench-cache/`; `tools/bench-frames.lisp:%terminal-for@43bc877`
 and `tools/bench-frames.lisp:%prepare-feeder@43bc877` cat them as W4 and W5 are
 catted; and `tools/bench-frames.lisp:style-measures@43bc877`, called by
 `tools/bench-frames.lisp:run-workload@43bc877`, gives the measures of
-LEXTER-DRAFT-style-freeing-log-D3, which
+LEXTER-D301, which
 `tools/bench-frames.lisp:print-run@43bc877` prints. `src/styles.lisp` gains the
 count of refusals.
 
@@ -161,7 +165,7 @@ count of refusals.
   with `:limit` (LEXTER-D297);
   `src/styles.lisp:register-style-screen@43bc877`
   (LEXTER-D295); `src/styles.lisp:keep-style-id@43bc877`
-  (LEXTER-DRAFT-style-freeing-log-D4); `src/styles.lisp:%new-style-id@43bc877`,
+  (LEXTER-D302); `src/styles.lisp:%new-style-id@43bc877`,
   which takes a freed id, a new one below the limit, or one a sweep frees
   when the rule of LEXTER-O104 lets it run;
   `src/styles.lisp:intern-style@43bc877`, which gives style 0 when none is free
@@ -169,7 +173,7 @@ count of refusals.
   (LEXTER-D294); and `src/styles.lisp:table-style@43bc877`,
   `src/styles.lisp:erased-style@43bc877`, and
   `src/styles.lisp:style-table-count@43bc877` as
-  LEXTER-DRAFT-style-freeing-log-D5 and LEXTER-DRAFT-style-freeing-log-D4
+  LEXTER-D303 and LEXTER-D302
   have them.
 - **`src/model.lisp`:** `src/model.lisp:make-screen@43bc877` registers the screen
   with its table, by `src/model.lisp:%register-screen@43bc877`;
@@ -286,7 +290,7 @@ Table: Files added or changed by this work, in commit `43bc877`.
 ## Outstanding Work
 
 - **The wrap at the last column,** a fault outside this plan
-  (LEXTER-DRAFT-style-freeing-log-D2): Lexter wraps on writing the last
+  (LEXTER-D300): Lexter wraps on writing the last
   column, where xterm waits for the next printed character, so that a line
   as wide as the window ended by CR and LF leaves a blank line, and writing
   the bottom right cell scrolls the screen. Where it is recorded and

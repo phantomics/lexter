@@ -5,11 +5,11 @@ genre:         Plan
 scope:         project
 project:       Lexter
 language:      en
-status:        Accepted
+status:        Implemented
 authors:
   - Andrew Sengul
 approved-by:   Andrew Sengul
-reviewed:      2026-11-05
+reviewed:      2026-12-01
 provenance:
   assistant:   opencode
   session:     "Terminal fixes plan (2026-11-02); the headless flag (2026-11-17); the protocol tests' loopback peer (2026-11-19); LEXTER-D72's progress after Phase 3 of the cell-model revision (2026-11-21); the cursor in the last column (2026-11-29)"
@@ -199,7 +199,7 @@ excluded for the single-terminal path.
 
 ### LEXTER-D68 — Host input is checked at the boundary, never trusted against a slot's type
 
-**Status:** Accepted
+**Status:** Implemented
 
 **Context:** `rgb-to-256` returns 256 for the grey (248, 248, 248), SGR
 `38;5;n` stores any n, and `tab-stops` keeps its original length when the
@@ -224,7 +224,7 @@ built.
 
 ### LEXTER-D69 — Autowrap and line feed share one path, which owns the scrolling region
 
-**Status:** Accepted
+**Status:** Implemented
 
 **Context:** Line feed scrolls within the scrolling region, but autowrap
 tests the screen's last row, so wrapping inside a region that ends above it
@@ -282,7 +282,7 @@ of the cell plan's Phase 3.
 
 ### LEXTER-D72 — The TN3270 client follows RFC 2355, and its screen is sized from its geometry
 
-**Status:** Accepted
+**Status:** Implemented
 
 **Context:** The client tests for `DEVICE-TYPE SEND` where RFC 2355 has the
 server send `SEND DEVICE-TYPE`, and answers with `IS`, which only the server
@@ -327,7 +327,7 @@ The status stays Accepted until they land.
 
 ### LEXTER-D73 — The telnet client encodes before escaping, and keeps option state by the Q method
 
-**Status:** Accepted
+**Status:** Implemented
 
 **Context:** `telnet-write-string` masks each character to seven bits before
 testing it for 255, so code 255 goes out as `7F FF`, and the client answers
@@ -352,7 +352,7 @@ request that changes it.
 
 ### LEXTER-D74 — The PTY separates the child's life from the descriptor's
 
-**Status:** Accepted
+**Status:** Implemented
 
 **Context:** `pty-close` does nothing once `alive-p` is false, which
 `pty-read` sets at end of file, so the descriptor is never closed and the
@@ -374,7 +374,7 @@ that is the pane's backend methods, which already do.
 
 ### LEXTER-D75 — Backends are sized from the screen the handler made
 
-**Status:** Accepted
+**Status:** Implemented
 
 **Context:** `vt-pane-init-screen` sizes the screen from the content area,
 but the PTY and the telnet client are opened at the pane's full size
@@ -390,7 +390,7 @@ but the PTY and the telnet client are opened at the pane's full size
 
 ### LEXTER-D76 — Exports name only what exists, and packages read each other through them
 
-**Status:** Accepted
+**Status:** Implemented
 
 **Context:** Seven exported symbols name nothing, and the model and the VT
 handler read other packages' internals with `::`
@@ -411,7 +411,7 @@ use as keywords in a protocol.
 
 ### LEXTER-D77 — Instance state leaves the globals
 
-**Status:** Accepted
+**Status:** Implemented
 
 **Context:** The compositor copies its `prefix-key` slot into `*prefix-key*`
 and its blink state into `*cursor-blink-on*` on every tick, and the VT
@@ -438,7 +438,7 @@ LEXTER-O42.
 
 ### LEXTER-D78 — Mode state has one home, the handler
 
-**Status:** Accepted
+**Status:** Implemented
 
 **Context:** The screen has a `mode-flags` slot with `set-mode` and
 `get-mode` stubs, while the VT handler keeps the real modes in its own slots
@@ -455,7 +455,7 @@ LEXTER-O42.
 
 ### LEXTER-D79 — Keystrokes are encoded without babel's internals
 
-**Status:** Accepted
+**Status:** Implemented
 
 **Context:** The key path encodes each character through
 `babel::lookup-mapping`, `babel::*string-vector-mappings*`, and
@@ -471,7 +471,7 @@ into the pane's write buffer. It needs no allocation and no library.
 
 ### LEXTER-D80 — Every fix gets a headless regression test
 
-**Status:** Accepted
+**Status:** Implemented
 
 **Context:** The critique reproduced its findings in SBCL with no display,
 and the cell plan's LEXTER-D106 makes the same rule
@@ -520,7 +520,7 @@ a real TN3270E server replaces the scripted peer's side when one is made.
 
 ### LEXTER-DRAFT-terminal-fixes-1e-D17 — The cursor waits in the last column until the next printed character
 
-**Status:** Proposed
+**Status:** Implemented
 
 **Context:** A character written in the last column moved the cursor at once
 to the next row (`src/vt-handler.lisp:%write-printed-char@43bc877`). xterm,

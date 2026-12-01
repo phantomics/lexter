@@ -453,3 +453,4 @@
 (:id "LEXTER-D301" :kind :decision :draft "LEXTER-DRAFT-style-freeing-log-D3" :host "LEXTER-0043" :date "2026-12-01" :by "Andrew Sengul")
 (:id "LEXTER-D302" :kind :decision :draft "LEXTER-DRAFT-style-freeing-log-D4" :host "LEXTER-0043" :date "2026-12-01" :by "Andrew Sengul")
 (:id "LEXTER-D303" :kind :decision :draft "LEXTER-DRAFT-style-freeing-log-D5" :host "LEXTER-0043" :date "2026-12-01" :by "Andrew Sengul")
+(:id "LEXTER-D304" :kind :decision :draft "LEXTER-DRAFT-frame-pacing-log-D22" :host "LEXTER-0039" :date "2026-12-01" :by "Andrew Sengul")

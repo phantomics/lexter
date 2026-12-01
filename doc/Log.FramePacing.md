@@ -40,7 +40,7 @@ decisions:
   - LEXTER-D275
   - LEXTER-D276
   - LEXTER-D277
-  - LEXTER-DRAFT-frame-pacing-log-D22
+  - LEXTER-D304
 ---
 
 # Frame Pacing and Idle Waiting: Development Log
@@ -1267,9 +1267,9 @@ Phase 3 (Phase 2's update, Outstanding Work).
 
 ### Design Decisions
 
-### LEXTER-DRAFT-frame-pacing-log-D22 — A compositor paces its frames at the XRandR mode's rate, unrounded
+### LEXTER-D304 — A compositor paces its frames at the XRandR mode's rate, unrounded
 
-**Status:** Proposed
+**Status:** Implemented
 
 **Context:** LEXTER-O102's Resolution paces frames at the primary monitor's
 video-mode refresh rate, read when the window is made (LEXTER-D265). GLFW

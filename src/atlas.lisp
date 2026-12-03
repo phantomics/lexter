@@ -91,7 +91,11 @@
   (tile-layouts nil :type (or null hash-table))
   ;; The atlas positions of the tile glyphs, START below END; both 0 if none
   (tile-start 0 :type (unsigned-byte 32))
-  (tile-end   0 :type (unsigned-byte 32)))
+  (tile-end   0 :type (unsigned-byte 32))
+  ;; The tile texture of the tile format (LEXTER-D91): each tile's values, a
+  ;; cell's worth, from tile 1, and the GL texture made of them, 0 if none
+  (tiles #(nil) :type simple-vector)
+  (tile-texture-id 0 :type (unsigned-byte 32)))
 
 (defun atlas-glyph-wide-p (atlas glyph-index)
   "Return T if the glyph at GLYPH-INDEX is double-wide."
@@ -380,9 +384,12 @@
   "The largest scale a tile set is enlarged by when none is given.")
 
 (defstruct (tile-set (:constructor %make-tile-set))
-  "Tiles of up to four colors, each WIDTH by HEIGHT pixels, to be packed into
-   an atlas with its fonts and drawn as glyphs (LEXTER-DRAFT-glyph-tiles)."
+  "Tiles, each WIDTH by HEIGHT pixels, packed into an atlas with its fonts: of
+   KIND :GLYPHS, up to four colors drawn as one-bit glyphs
+   (LEXTER-DRAFT-glyph-tiles), or of KIND :TILES, values 0-15 drawn from the
+   tile texture by records of the tile format (LEXTER-D91)."
   (name   nil)
+  (kind   :glyphs :type (member :glyphs :tiles))
   (width  1 :type (integer 1))
   (height 1 :type (integer 1))
   ;; The scale to enlarge the tiles by, or NIL for the smallest that fits
@@ -391,33 +398,66 @@
   (tiles     #() :type simple-vector)
   ;; Each tile's stand-in, the codepoint its cells hold as text
   (stand-ins #() :type simple-vector)
-  ;; Each tile's colors #xRRGGBB for its values 1-3, as its sheet drew them,
-  ;; or NIL
-  (colors    #() :type simple-vector))
+  ;; Each tile's colors #xRRGGBB: of a set of glyphs, those of its values
+  ;; 1-3, as its sheet drew them; of a set of the tile format, those of the 16
+  ;; color positions, or NIL for the set's palette
+  (colors    #() :type simple-vector)
+  ;; Of the tile format (LEXTER-D91, LEXTER-D95): the 16 colors #xRRGGBB of the
+  ;; color positions the set's values reach, the offset its values are drawn
+  ;; at, in whole swatches, its transparent value's field, or NIL for a set
+  ;; drawn opaque, and the cycles it is drawn with
+  (palette   nil)
+  (offset    0 :type (integer 0 3))
+  (transparency nil :type (or null (integer 0 3)))
+  (cycle-a   0 :type (integer 0 3))
+  (cycle-b   0 :type (integer 0 3))
+  (grouping  0 :type bit)
+  ;; The tile palette the set is drawn in, once bound (BIND-TILE-SETS)
+  (tile-palette nil))
 
-(defun make-tile-set (tiles &key width height scale stand-ins colors name)
+(defun %color-value (color)
+  "COLOR, an integer #xRRGGBB or a list of red, green, and blue, as an
+   integer."
+  (if (listp color)
+      (destructuring-bind (r g b) color (logior (ash r 16) (ash g 8) b))
+      color))
+
+(defun make-tile-set (tiles &key width height scale stand-ins colors name (kind :glyphs)
+                                 palette (offset 0) transparency
+                                 (cycle-a 0) (cycle-b 0) (grouping 0))
   "A tile set of TILES, a sequence of pixel arrays, each WIDTH by HEIGHT
-   values 0-3, row-major. SCALE, when given, is the integer to enlarge them
-   by; by default it is the smallest that fits the atlas's cells
-   (TILE-SET-FIT). STAND-INS gives each tile the character its cells hold as
-   text, as a sequence whose Nth element, a character or codepoint, is tile
-   N's, or as an alist of tile numbers and characters; a tile it does not
-   name stands in as a space (LEXTER-DRAFT-glyph-tiles-D5). COLORS, a
-   sequence, gives each tile the colors of its values 1-3, as a list of
-   #xRRGGBB, or NIL."
+   values, row-major: 0-3 for KIND :GLYPHS, drawn as one-bit glyphs, and 0-15
+   for KIND :TILES, drawn by records of the tile format (LEXTER-D91). SCALE,
+   when given, is the integer to enlarge them by; by default it is the
+   smallest that fits the atlas's cells (TILE-SET-FIT). STAND-INS gives each
+   tile the character its cells hold as text, as a sequence whose Nth
+   element, a character or codepoint, is tile N's, or as an alist of tile
+   numbers and characters; a tile it does not name stands in as a space
+   (LEXTER-DRAFT-glyph-tiles-D5). COLORS, a sequence, gives each tile its
+   colors, as a list of #xRRGGBB: of glyphs, those of its values 1-3; of the
+   tile format, those of the 16 color positions, or NIL for PALETTE.
+
+   Of KIND :TILES: PALETTE, up to 16 colors #xRRGGBB or lists of red, green,
+   and blue, the colors of the color positions from the set's OFFSET, in
+   whole swatches, which its values are drawn at, the positions it does not
+   reach, and those it gives as NIL, left empty; TRANSPARENCY, the field
+   whose value 4 x TRANSPARENCY is transparent where the set is the top tile,
+   or NIL for a set drawn as the bottom tile; and CYCLE-A, CYCLE-B, and
+   GROUPING, the color cycles it is drawn with (LEXTER-D95)."
   (check-type width (integer 1))
   (check-type height (integer 1))
   (check-type scale (or null (integer 1)))
   (let* ((tiles (coerce tiles 'simple-vector))
          (count (length tiles))
-         (codes (make-array count :initial-element #x20)))
+         (codes (make-array count :initial-element #x20))
+         (top-value (if (eq kind :tiles) 15 3)))
     (loop :for tile :across tiles
           :for i :from 0
           :do (unless (= (length tile) (* width height))
                 (error "Tile ~d has ~d pixels; a tile of ~dx~d has ~d."
                        i (length tile) width height (* width height)))
-              (unless (every (lambda (v) (<= 0 v 3)) tile)
-                (error "Tile ~d has a value beyond 0-3." i)))
+              (unless (every (lambda (v) (<= 0 v top-value)) tile)
+                (error "Tile ~d has a value beyond 0-~d." i top-value)))
     (flet ((code (c) (if (characterp c) (char-code c) c)))
       (if (and (listp stand-ins) (consp (first stand-ins)))
           (loop :for (i . c) :in stand-ins
@@ -425,14 +465,45 @@
           (loop :for c :in (coerce (or stand-ins '()) 'list)
                 :for i :from 0 :below count
                 :when c :do (setf (aref codes i) (code c)))))
-    (%make-tile-set :name name :width width :height height :scale scale
+    (%make-tile-set :name name :kind kind :width width :height height :scale scale
                     :tiles (map 'simple-vector
                                 (lambda (tile) (coerce tile '(simple-array (unsigned-byte 8) (*))))
                                 tiles)
                     :stand-ins codes
                     :colors (let ((c (make-array count :initial-element nil)))
                               (replace c (coerce (or colors '()) 'simple-vector))
-                              c))))
+                              c)
+                    :palette (and (eq kind :tiles)
+                                  (let ((p (make-array 16 :initial-element nil)))
+                                    (loop :for color :in (coerce (or palette '()) 'list)
+                                          :for k :from (* 4 offset) :below 16
+                                          :when color
+                                            :do (setf (aref p k) (%color-value color)))
+                                    p))
+                    :offset offset :transparency transparency
+                    :cycle-a cycle-a :cycle-b cycle-b :grouping grouping)))
+
+(defun matrix-tiles (matrix tile-width tile-height &key map count)
+  "The tiles of MATRIX, a sheet of values, rows by columns, as a list of pixel
+   arrays TILE-WIDTH by TILE-HEIGHT, row-major, read row by row of the sheet,
+   COUNT of them or all: each value mapped by MAP, a function or a vector
+   indexed by value, or as it is (LEXTER-DRAFT-tile-format)."
+  (let* ((down (floor (array-dimension matrix 0) tile-height))
+         (across (floor (array-dimension matrix 1) tile-width))
+         (total (min (* down across) (or count (* down across))))
+         (map (etypecase map
+                (null #'identity)
+                (function map)
+                (vector (lambda (v) (aref map v))))))
+    (loop :for n :below total
+          :collect (multiple-value-bind (ty tx) (floor n across)
+                     (let ((pixels (make-array (* tile-width tile-height)
+                                               :element-type '(unsigned-byte 8))))
+                       (dotimes (y tile-height pixels)
+                         (dotimes (x tile-width)
+                           (setf (aref pixels (+ (* y tile-width) x))
+                                 (funcall map (aref matrix (+ (* ty tile-height) y)
+                                                    (+ (* tx tile-width) x)))))))))))
 
 (defun tile-set-count (tile-set)
   "The number of tiles in TILE-SET."
@@ -493,13 +564,13 @@
     (and ink pixels)))
 
 (defun %plan-tiles (tile-sets cell-w cell-h)
-  "Plan the tile glyphs of TILE-SETS in cells of CELL-W by CELL-H: a list, in
+  "Plan the tile glyphs of TILE-SETS of glyphs in cells of CELL-W by CELL-H: a list, in
    packing order, of (:tile name pixels nil), named from +TILE-NAME-BASE+, and
    a list of each set and its TILE-LAYOUT, whose cells hold the glyphs' names."
   (let ((name +tile-name-base+)
         (plan '())
         (layouts '()))
-    (dolist (set tile-sets)
+    (dolist (set (remove :tiles tile-sets :key #'tile-set-kind))
       (multiple-value-bind (scale cols rows) (tile-set-fit set cell-w cell-h)
         (let ((cells (make-array (tile-set-count set))))
           (loop :for tile :across (tile-set-tiles set)
@@ -520,6 +591,66 @@
           (push (cons set (make-tile-layout :scale scale :cols cols :rows rows :cells cells))
                 layouts))))
     (values (nreverse plan) (nreverse layouts))))
+
+;;; Tiles of the tile format (LEXTER-DRAFT-tile-format)
+;;;
+;;; A set of the tile format is fitted and sliced into cells as a set of
+;;; glyphs is (LEXTER-O51), but each slice keeps its values, 0-15, and becomes
+;;; one tile of the tile texture, which the atlas keeps beside its glyphs, as
+;;; R8UI texels (LEXTER-D91). Slices of the same values share one tile. Tile
+;;; 0 is no tile, so the slices take tiles from 1, below 16,384, the tile
+;;; field's fourteen bits.
+
+(defconstant +max-texture-tiles+ 16384
+  "Tiles a tile field addresses, tile 0 among them.")
+
+(defun %plan-texture-tiles (tile-sets cell-w cell-h)
+  "The tiles of TILE-SETS of the tile format in cells of CELL-W by CELL-H: a
+   vector of each tile's values, CELL-W by CELL-H, from tile 1, tile 0 NIL; and
+   a list of each set and its TILE-LAYOUT, whose cells hold tiles."
+  (let ((tiles (make-array 1 :adjustable t :fill-pointer 1 :initial-element nil))
+        (seen (make-hash-table :test 'equalp))
+        (layouts '()))
+    (dolist (set (remove :glyphs tile-sets :key #'tile-set-kind))
+      (multiple-value-bind (scale cols rows) (tile-set-fit set cell-w cell-h)
+        (let ((cells (make-array (tile-set-count set)))
+              (w (tile-set-width set)))
+          (loop :for tile :across (tile-set-tiles set)
+                :for i :from 0
+                :do (let ((tile-cells (make-array (* cols rows))))
+                      (dotimes (cy rows)
+                        (dotimes (cx cols)
+                          (let ((slice (make-array (* cell-w cell-h)
+                                                   :element-type '(unsigned-byte 8))))
+                            (dotimes (y cell-h)
+                              (let ((src (* (floor (+ (* cy cell-h) y) scale) w)))
+                                (dotimes (x cell-w)
+                                  (setf (aref slice (+ (* y cell-w) x))
+                                        (aref tile (+ src (floor (+ (* cx cell-w) x) scale)))))))
+                            (setf (aref tile-cells (+ (* cy cols) cx))
+                                  (or (gethash slice seen)
+                                      (progn
+                                        (when (>= (fill-pointer tiles) +max-texture-tiles+)
+                                          (error "The tile sets need more than ~d tiles."
+                                                 (1- +max-texture-tiles+)))
+                                        (setf (gethash slice seen) (fill-pointer tiles))
+                                        (vector-push-extend slice tiles)
+                                        (1- (fill-pointer tiles))))))))
+                      (setf (aref cells i) tile-cells)))
+          (push (cons set (make-tile-layout :scale scale :cols cols :rows rows :cells cells))
+                layouts))))
+    (values (coerce tiles 'simple-vector) (nreverse layouts))))
+
+(defun atlas-tile-pixels (atlas tile)
+  "The values of TILE of ATLAS's tile texture, a cell's worth, row-major, or
+   NIL for tile 0 or a tile the texture lacks."
+  (let ((tiles (atlas-tiles atlas)))
+    (and (< 0 tile (length tiles)) (aref tiles tile))))
+
+(defun atlas-tile-texture-cols (atlas)
+  "The tiles in each row of ATLAS's tile texture: as many of its cells as fit
+   1024 texels across."
+  (max 1 (floor 1024 (atlas-cell-width atlas))))
 
 (defun atlas-tile-glyph-p (atlas position)
   "True when POSITION of ATLAS holds a tile glyph."
@@ -571,6 +702,8 @@
   (check-type cols (integer 2))
   (multiple-value-bind (plan cell-w cell-h) (%plan-atlas fonts width-policy)
     (multiple-value-bind (tile-plan layouts) (%plan-tiles tile-sets cell-w cell-h)
+    (multiple-value-bind (texture-tiles texture-layouts)
+        (%plan-texture-tiles tile-sets cell-w cell-h)
       (let ((codepoint-table (make-hash-table :test 'eql))
             (fitted-table (make-hash-table :test 'eql))
             (wide-set nil)
@@ -613,8 +746,10 @@
           (incf cur-row (floor cur-col cols))
           (setf cur-col (mod cur-col cols))
           (setf tile-layouts
-                (and layouts
+                (and (or layouts texture-layouts)
                      (let ((table (make-hash-table :test 'eq)))
+                       (loop :for (set . layout) :in texture-layouts
+                             :do (setf (gethash set table) layout))
                        (loop :for (set . layout) :in layouts
                              :do (loop :for cells :across (tile-layout-cells layout)
                                        :do (map-into cells
@@ -640,7 +775,8 @@
          :position-pixels pos-pixels
          :tile-layouts    tile-layouts
          :tile-start      (if tile-plan (car tile-range) 0)
-         :tile-end        (if tile-plan (cdr tile-range) 0))))))
+         :tile-end        (if tile-plan (cdr tile-range) 0)
+         :tiles           texture-tiles))))))
 
 (defun %atlas-texture-data (atlas)
   "Blit ATLAS's glyph pixels into a fresh R8 texture image.
@@ -738,7 +874,51 @@
       (gl:tex-image-2d :texture-2d 0 :r8 tex-w tex-h 0
                        :red :unsigned-byte ptr))
     (gl:bind-texture :texture-2d 0))
+  (when (> (length (atlas-tiles atlas)) 1)
+    (%upload-tile-texture atlas))
   atlas)
+
+(defun %tile-texture-data (atlas)
+  "ATLAS's tiles blitted into a fresh R8UI texture image, tile K at column K
+   mod the texture's tile columns and row K div them, each a cell. Returns
+   the image, its width, and its height."
+  (let* ((cell-w (atlas-cell-width atlas))
+         (cell-h (atlas-cell-height atlas))
+         (tiles (atlas-tiles atlas))
+         (tile-cols (atlas-tile-texture-cols atlas))
+         (tex-w (* tile-cols cell-w))
+         (tex-h (* (ceiling (length tiles) tile-cols) cell-h))
+         (data (make-array (* tex-w tex-h) :element-type '(unsigned-byte 8) :initial-element 0)))
+    (loop :for tile :across tiles
+          :for k :from 0
+          :when tile
+            :do (multiple-value-bind (tr tc) (floor k tile-cols)
+                  (dotimes (y cell-h)
+                    (replace data tile :start1 (+ (* (+ (* tr cell-h) y) tex-w) (* tc cell-w))
+                                       :start2 (* y cell-w) :end2 (* (1+ y) cell-w)))))
+    (values data tex-w tex-h)))
+
+(defun %upload-tile-texture (atlas)
+  "Upload ATLAS's tiles as its R8UI tile texture, creating the texture if it
+   has none yet (LEXTER-D91). Signals an error if the texture would exceed
+   GL_MAX_TEXTURE_SIZE."
+  (multiple-value-bind (data tex-w tex-h) (%tile-texture-data atlas)
+    (let ((max-tex (%max-texture-size)))
+      (when (> tex-h max-tex)
+        (error "Tile texture ~dx~d exceeds GL_MAX_TEXTURE_SIZE (~d): ~d tiles of ~dx~d."
+               tex-w tex-h max-tex (1- (length (atlas-tiles atlas)))
+               (atlas-cell-width atlas) (atlas-cell-height atlas))))
+    (when (zerop (atlas-tile-texture-id atlas))
+      (setf (atlas-tile-texture-id atlas) (first (gl:gen-textures 1))))
+    (gl:bind-texture :texture-2d (atlas-tile-texture-id atlas))
+    (gl:tex-parameter :texture-2d :texture-min-filter :nearest)
+    (gl:tex-parameter :texture-2d :texture-mag-filter :nearest)
+    (gl:tex-parameter :texture-2d :texture-wrap-s :clamp-to-edge)
+    (gl:tex-parameter :texture-2d :texture-wrap-t :clamp-to-edge)
+    (gl:pixel-store :unpack-alignment 1)
+    (cffi:with-pointer-to-vector-data (ptr data)
+      (gl:tex-image-2d :texture-2d 0 :r8ui tex-w tex-h 0 :red-integer :unsigned-byte ptr))
+    (gl:bind-texture :texture-2d 0)))
 
 (defun build-atlas (fonts &key cols (width-policy lexter/width:*default-width-policy*)
                              tile-sets)

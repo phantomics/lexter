@@ -695,7 +695,7 @@ void main() {
       ;; A format the renderer does not draw, in its background slot
       (let ((index (lexter/grid:cell-index grid (next) 0)))
         (lexter/manifests:write-plain-record records index :swatch b :background-slot 3)
-        (lexter/manifests:patch-record-common records index :format :tiles))
+        (lexter/manifests:patch-record-common records index :format :void))
       ;; Row 1: palette slots: the custom palette in slot 1, and a slot beyond
       ;; the store, which draws in slot 0
       (loop :for (slot c) :in '((1 0) (1 1) (200 2) (0 3))

@@ -16,6 +16,7 @@
                (:file "src/surface")
                (:file "src/overlays")
                (:file "src/swatches")
+               (:file "src/tiles")
                (:file "src/cpu-renderer")
                (:file "src/shaders")
                (:file "src/frame-stats")
@@ -108,7 +109,8 @@
                              (:file "test-waiting")
                              (:file "test-style-freeing")
                              (:file "test-tiles")
-                             (:file "test-raw-fonts"))))
+                             (:file "test-raw-fonts")
+                             (:file "test-tile-format"))))
   :perform (asdf:test-op (o s)
              (uiop:symbol-call '#:lexter-tests '#:run-all-tests)))
 

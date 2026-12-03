@@ -76,6 +76,15 @@
   ;; The steady clock of blinking text (LEXTER-D94, LEXTER-D148)
   (cursor-blink-on t :type boolean)
   (cursor-blink-time 0.0 :type single-float)
+  ;; The two clocks that cycle the colors of tile cells (LEXTER-D95): the
+  ;; seconds they have run, their steps, and whether the composed grid holds
+  ;; a cell that cycles, which only then makes their steps draw frames
+  (cycle-time 0d0 :type double-float)
+  (cycle-steps (list 0 0) :type list)
+  (cycling nil :type boolean)
+  ;; The tile palette that the tile sets of the tile format are bound to, in
+  ;; a palette slot of its own (LEXTER-DRAFT-tile-format-D3), or NIL
+  (tile-palette nil)
   ;; Loop control
   (running      nil :type boolean)
   ;; Pending resize
@@ -252,6 +261,27 @@
           (subseq (lexter/overlays:overlay-list-instances overlays)
                   0 (* (lexter/overlays:overlay-list-count overlays)
                        lexter/manifests:+overlay-bytes+)))))
+
+(defun %cycle-step-seconds (comp)
+  "The seconds between steps of COMP's two cycle clocks, by its setting
+   CYCLE-RATES, steps a second."
+  (mapcar (lambda (rate) (/ 1d0 rate)) (%compositor-setting comp 'cycle-rates)))
+
+(defun update-compositor-cycles (comp dt)
+  "Run COMP's cycle clocks on by DT seconds; returns true when either takes a
+   step while the composed grid holds a cell that cycles (LEXTER-D95)."
+  (incf (compositor-cycle-time comp) (coerce dt 'double-float))
+  (let ((steps (mapcar (lambda (period) (floor (compositor-cycle-time comp) period))
+                       (%cycle-step-seconds comp))))
+    (prog1 (and (compositor-cycling comp)
+                (not (equal steps (compositor-cycle-steps comp))))
+      (setf (compositor-cycle-steps comp) steps))))
+
+(defun %seconds-to-cycle-step (comp)
+  "The seconds until either of COMP's cycle clocks next takes a step."
+  (reduce #'min (mapcar (lambda (period)
+                          (- period (mod (compositor-cycle-time comp) period)))
+                        (%cycle-step-seconds comp))))
 
 (defun update-compositor-blink (comp dt)
   "Update cursor blink state. Returns T if toggled."
@@ -764,8 +794,9 @@
    and CLOCK, by GLFW's clock, as GUI-NEXT-DEADLINE gives it: 0 before its
    first tick, while output is waiting, and while a resize waits; when its
    next frame is due, while a change or an event waits for a frame; else
-   when the blink clock next turns, or the cursor of a pane of the active
-   workspace next changes its phase (LEXTER-D94, LEXTER-D147)."
+   when the blink clock next turns, a cycle clock next steps while a cell
+   cycles, or the cursor of a pane of the active workspace next changes its
+   phase (LEXTER-D94, LEXTER-D95, LEXTER-D147)."
   (cond ((or (zerop (compositor-last-tick-time comp))
              (compositor-output-waiting comp)
              (compositor-resize-pending comp))
@@ -777,6 +808,9 @@
                 (least (max 0d0 (- (%compositor-setting comp 'blink-interval)
                                    (compositor-cursor-blink-time comp)
                                    since-tick)))
+                (least (if (compositor-cycling comp)
+                           (min least (max 0d0 (- (%seconds-to-cycle-step comp) since-tick)))
+                           least))
                 (ws (active-workspace comp)))
            (when ws
              (dolist (pane (workspace-panes ws))
@@ -860,7 +894,8 @@
     ;; Delta time for cursor blink (carried across ticks)
     (let* ((current-time (glfw:get-time))
            (dt (- current-time (compositor-last-tick-time comp)))
-           (blink-toggled (update-compositor-blink comp (coerce dt 'single-float))))
+           (blink-toggled (update-compositor-blink comp (coerce dt 'single-float)))
+           (cycled (update-compositor-cycles comp dt)))
       (setf (compositor-last-tick-time comp) current-time)
       ;; 1. Process I/O for ALL panes in ALL workspaces, the panes in turn,
       ;; until the next frame is due (LEXTER-DRAFT-frame-pacing-D1)
@@ -893,20 +928,30 @@
            (let ((ws (active-workspace comp))
                  (now (lexter/frame-stats:now-ns)))
              (%note-frame-changes comp
-                                  :changed (or resized blink-toggled
+                                  :changed (or resized blink-toggled cycled
                                                (and ws (workspace-any-dirty-p ws)))
-                                  :clock-moved blink-toggled)
+                                  :clock-moved (or blink-toggled cycled))
              (when (compositor-frame-due-p comp now)
                (let ((needs-render (compositor-frame-pending comp)))
                  ;; 5. Flush active workspace to grid
                  (when (and needs-render ws)
-                   (flush-workspace ws (compositor-display comp)))
+                   (flush-workspace ws (compositor-display comp))
+                   (setf (compositor-cycling comp)
+                         (lexter/manifests:records-cycle-p
+                          (lexter/grid:display-grid-records (compositor-display comp)))))
                  (when stats (lexter/frame-stats:mark-stage stats :flush))
                  ;; 5b. Every pane's palette to its slot, each cell naming the
                  ;; slot it draws in (LEXTER-D92)
                  (when (and needs-render ws)
                    (setf palettes-uploaded
-                         (%upload-pane-palettes (compositor-renderer comp) ws)))
+                         (%upload-pane-palettes (compositor-renderer comp) ws))
+                   (let ((tiles (compositor-tile-palette comp)))
+                     (when (and tiles
+                                (lexter/renderer:upload-palette
+                                 (compositor-renderer comp) (lexter/surface:tile-palette-bytes tiles)
+                                 (lexter/surface:tile-palette-generation tiles)
+                                 (lexter/surface:tile-palette-slot tiles) tiles))
+                       (setf palettes-uploaded t))))
                  (when stats (lexter/frame-stats:mark-stage stats :palettes))
                  ;; 5c. The overlay list, built at every frame; a changed list,
                  ;; as when a cursor moves or the focus changes, is drawn
@@ -926,6 +971,7 @@
                                                    (compositor-swatch-store comp)
                                                    :blink-off (not (compositor-cursor-blink-on comp))
                                                    :overlays (compositor-overlays comp)
+                                                   :clocks (compositor-cycle-steps comp)
                                                    :stats stats)
                      (%note-overlays-drawn comp)
                      (when stats (lexter/frame-stats:mark-stage stats :draws))
@@ -1030,8 +1076,10 @@ TILE-SETS:  tile sets packed into the atlas after the fonts' glyphs, whose
         (list (lexter/pcf:load-font font-path)))))
 
 (defun %compositor-assemble (comp atlas font-list)
-  "Give COMP ATLAS, made from FONT-LIST, and a display grid of its size, and
-   initialize every pane with ATLAS. Needs no GL."
+  "Give COMP ATLAS, made from FONT-LIST, and a display grid of its size, bind
+   its tile sets of the tile format to a tile palette in a palette slot it
+   allocates (LEXTER-DRAFT-tile-format-D3), signalling when none is free
+   (LEXTER-O50), and initialize every pane with ATLAS. Needs no GL."
   (let ((primary (first font-list)))
     (setf (compositor-atlas comp) atlas
           (compositor-display comp) (lexter/grid:make-display-grid
@@ -1041,6 +1089,15 @@ TILE-SETS:  tile sets packed into the atlas after the fonts' glyphs, whose
           (compositor-palette comp) (make-xterm-palette)
           (compositor-cell-w comp) (lexter/pcf:bitmap-font-cell-width primary)
           (compositor-cell-h comp) (lexter/pcf:bitmap-font-cell-height primary))
+    (let ((tile-sets (remove :glyphs (compositor-tile-sets comp)
+                             :key #'lexter/atlas:tile-set-kind)))
+      (when tile-sets
+        (setf (compositor-tile-palette comp)
+              (lexter/surface:bind-tile-sets
+               tile-sets
+               (lexter/swatches:swatch-store-display-table (compositor-swatch-store comp))
+               (lexter/swatches:allocate-palette-slot (compositor-palette-slots comp)
+                                                      :tile-palette)))))
     (dolist (ws (compositor-workspaces comp))
       (dolist (pane (workspace-panes ws))
         (pane-initialize pane atlas)))
@@ -1223,8 +1280,9 @@ new context current, so the atlas/renderer GL objects belong to it."
 
 (defun compositor-palettes (comp)
   "The palettes COMP's active workspace draws in, as an alist of palette slots
-   and palettes: slot 0, the default palette, and the slot of each pane that
-   has a palette (LEXTER-D92)."
+   and palettes: slot 0, the default palette, the slot of each pane that has
+   a palette (LEXTER-D92), and its tile palette's
+   (LEXTER-DRAFT-tile-format-D3)."
   (let ((palettes (list (cons 0 (lexter/swatches:make-default-palette))))
         (ws (active-workspace comp)))
     (when ws
@@ -1233,6 +1291,10 @@ new context current, so the atlas/renderer GL objects belong to it."
           (declare (ignore generation))
           (when (and palette slot (plusp slot) (not (assoc slot palettes)))
             (push (cons slot palette) palettes)))))
+    (let ((tiles (compositor-tile-palette comp)))
+      (when tiles
+        (push (cons (lexter/surface:tile-palette-slot tiles) (lexter/surface:tile-palette-bytes tiles))
+              palettes)))
     (sort palettes #'< :key #'car)))
 
 (defun compositor-palette-store (comp &key cache)
@@ -1269,6 +1331,15 @@ new context current, so the atlas/renderer GL objects belong to it."
                             (compositor-palette-cache-generations comp)
                             slot palette generation))
                   (lexter/cpu-renderer:set-palette-store-slot store slot palette)))))
+          (let ((tiles (compositor-tile-palette comp)))
+            (when (and tiles
+                       (lexter/swatches:record-palette-slot
+                        (compositor-palette-cache-owners comp)
+                        (compositor-palette-cache-generations comp)
+                        (lexter/surface:tile-palette-slot tiles) tiles
+                        (lexter/surface:tile-palette-generation tiles)))
+              (lexter/cpu-renderer:set-palette-store-slot
+               store (lexter/surface:tile-palette-slot tiles) (lexter/surface:tile-palette-bytes tiles))))
           store))))
 
 (defun compositor-render-cpu (comp &key blink-off cache-palettes image)
@@ -1277,8 +1348,8 @@ new context current, so the atlas/renderer GL objects belong to it."
    window's size, at COMP's pixel scale, laid out as COMPOSITOR-CAPTURE's is
    (LEXTER-D111, LEXTER-D193): IMAGE, every pixel of which the grid draws,
    or a fresh image. Needs no GL, so it serves a compositor without a
-   window. BLINK-OFF is the blink phase, on by default, as capture draws it.
-   CACHE-PALETTES keeps the palette store from frame to frame, copying only
+   window. BLINK-OFF is the blink phase, on by default, as capture draws it;
+   the cycle clocks are at their steps (LEXTER-D95). CACHE-PALETTES keeps the palette store from frame to frame, copying only
    the palettes that changed (COMPOSITOR-PALETTE-STORE); by default it is
    built afresh. Signals an error if IMAGE is not of the window's size."
   (compositor-compose comp)
@@ -1296,7 +1367,8 @@ new context current, so the atlas/renderer GL objects belong to it."
     (lexter/cpu-renderer:render-entries
      (list entry) (compositor-swatch-store comp)
      (compositor-palette-store comp :cache cache-palettes)
-     :image image :width width :height height :blink-off blink-off)))
+     :image image :width width :height height :blink-off blink-off
+     :clocks (compositor-cycle-steps comp))))
 
 (defun compositor-capture (comp)
   "Render COMP's active workspace into the offscreen buffer and return it as an
@@ -1316,7 +1388,8 @@ new context current, so the atlas/renderer GL objects belong to it."
       (%upload-pane-palettes renderer ws))
     (lexter/renderer:render-frame renderer (compositor-display comp)
                                   (compositor-swatch-store comp)
-                                  :overlays (compositor-overlays comp))
+                                  :overlays (compositor-overlays comp)
+                                  :clocks (compositor-cycle-steps comp))
     (lexter/renderer:capture-pixels renderer)))
 
 (defun compositor-reset-display (comp)

@@ -115,6 +115,10 @@
   :description "Raw DOS fonts: their glyphs, the VGA's ninth column, code pages, and loading by extension, without GL"
   :in lexter)
 
+(def-suite tile-format
+  :description "The tile format: its record, tile sets in the tile texture, tile palettes, drawing, cycling, and tile fonts, without GL"
+  :in lexter)
+
 (def-suite pty-slow
   :description "The PTY's descriptor and child after the child exits; spawns a process (excluded by :skip-slow)"
   :in lexter)
@@ -126,7 +130,8 @@
 (defparameter *fast-suites*
   '(atlas handler model grid swatches structure tn3270 telnet pty
     width profiles scrollback workspaces manifests surfaces checksums overlays
-    cpu-renderer font-demo frame-stats compositor pacing tiles raw-fonts)
+    cpu-renderer font-demo frame-stats compositor pacing tiles raw-fonts
+    tile-format)
   "The child suites run when slow tests are skipped.")
 
 (defun run-all-tests (&key skip-slow)

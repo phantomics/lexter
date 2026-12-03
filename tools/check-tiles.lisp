@@ -2,9 +2,12 @@
 ;;;;
 ;;;; Draws the scene of RUN-TILE-DEMO, the map sample_fantasy of Kenney's
 ;;;; 1-Bit Pack, with a block cursor over a tile, drawn as the outlined block,
-;;;; and one over text, in each font chain of *CHAINS*: on the GPU, in a
-;;;; hidden window, read back from the offscreen target, and with the CPU
-;;;; renderer. The two images must be equal. The pack is sought at
+;;;; and one over text, in each font chain of *CHAINS*; and the scene of
+;;;; RUN-TILE-FONT-DEMO, of the tile format, at several steps of its cycle
+;;;; clocks (LEXTER-DRAFT-tile-format-D7): each on the GPU, in a hidden window,
+;;;; read back from the offscreen target, and with the CPU renderer. The two
+;;;; images must be equal. The tile format's sheets are sought at
+;;;; ../tilesets/ beside the repository, and its font at ../dosfonts/. The pack is sought at
 ;;;; ../../fonts/Kenney1Bit/ from the repository, and the fonts beside it, as
 ;;;; the demos seek them.
 ;;;;
@@ -78,10 +81,69 @@
                    same)))
           (glfw:destroy-window window))))))
 
+(defparameter *tilesets* (asdf:system-relative-pathname :lexter "../tilesets/")
+  "Where the sheets of the tile format's demo are sought.")
+
+(defparameter *clock-steps* '((0 0) (1 0) (3 5) (13 7) (100 29))
+  "The steps of the two cycle clocks at which the tile format's scene is drawn.")
+
+(defun check-tile-format ()
+  "Draw the tile format's demo scene (LEXTER/TILE-SHEETS:DRAW-TILE-FONT-DEMO),
+   in IGSVGA8, with a key pressed and the cursor over it, on both renderers
+   at each of *CLOCK-STEPS*, its tile palette in palette slot 1, and report
+   whether the images are equal; return true when they all are
+   (LEXTER-DRAFT-tile-format-D7)."
+  (let* ((sets (lexter/tile-sheets:tile-font-demo-sets :tilesets *tilesets*))
+         (atlas (lexter/atlas:pack-atlas
+                 (list (lexter/pcf:load-font (namestring (asdf:system-relative-pathname
+                                                          :lexter "../dosfonts/IGSVGA8.F16"))))
+                 :cols 256 :tile-sets (lexter/tile-sheets:tile-font-demo-atlas-sets sets)))
+         (grid (lexter/grid:make-display-grid :cols 80 :rows 15 :atlas atlas))
+         (store (lexter/swatches:make-swatch-store))
+         (table (lexter/swatches:swatch-store-display-table store))
+         (palette (lexter/tile-sheets:bind-tile-font-demo sets table 1))
+         (overlays (lexter/overlays:make-overlay-list))
+         (palettes (lexter/cpu-renderer:make-palette-store :slots 2))
+         (w (* 80 (lexter/atlas:atlas-cell-width atlas)))
+         (h (* 15 (lexter/atlas:atlas-cell-height atlas))))
+    (destructuring-bind (c r) (lexter/tile-sheets:draw-tile-font-demo grid sets palette table
+                                                                      :selected 5 :pressed t)
+      (lexter/overlays:add-cursor overlays grid c r :block))
+    (lexter/cpu-renderer:set-palette-store-slot palettes 1 (lexter/surface:tile-palette-bytes palette))
+    (let ((window (glfw:create-window :title "check-tiles" :width w :height h :visible nil
+                                      :context-version-major 3 :context-version-minor 3
+                                      :opengl-profile :opengl-core-profile
+                                      :opengl-forward-compat t)))
+      (unwind-protect
+           (progn
+             (glfw:make-context-current window)
+             (lexter/atlas:upload-atlas atlas)
+             (let ((rs (lexter/renderer:make-renderer atlas w h)))
+               (lexter/renderer:enable-offscreen rs)
+               (lexter/renderer:set-palette rs (lexter/surface:tile-palette-bytes palette) 1)
+               (prog1
+                   (every #'identity
+                          (mapcar (lambda (clocks)
+                                    (lexter/renderer:render-frame rs grid store :overlays overlays
+                                                                                :clocks clocks)
+                                    (let* ((gpu (lexter/renderer:capture-pixels rs))
+                                           (cpu (lexter/cpu-renderer:render-grid
+                                                 (lexter/cpu-renderer:make-image w h) grid atlas store
+                                                 palettes :overlays overlays :clocks clocks))
+                                           (same (equalp gpu cpu)))
+                                      (format t "~&The tile format ~dx~d, clocks ~{~d~^ ~}: GPU #x~16,'0X, ~
+                                                 CPU #x~16,'0X: ~:[DIFFER~;equal~]~%"
+                                              w h clocks (lexter/test:fnv1a-64 gpu)
+                                              (lexter/test:fnv1a-64 cpu) same)
+                                      same))
+                                  *clock-steps*))
+                 (lexter/renderer:destroy-renderer rs))))
+        (glfw:destroy-window window)))))
+
 (glfw:initialize)
 (let ((all (sb-int:with-float-traps-masked (:invalid :divide-by-zero :overflow :inexact)
-             (every #'identity (mapcar #'check *chains*)))))
+             (every #'identity (append (mapcar #'check *chains*) (list (check-tile-format)))))))
   (glfw:terminate)
-  (format t "~&~:[The renderers differ.~;The tile scene matches on the GPU and the CPU renderer.~]~%"
+  (format t "~&~:[The renderers differ.~;The tile scenes match on the GPU and the CPU renderer.~]~%"
           all)
   (uiop:quit (if all 0 1)))

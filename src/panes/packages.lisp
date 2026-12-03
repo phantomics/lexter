@@ -80,6 +80,11 @@
    #:workspace-frame-rate
    #:compositor-frame-rate
    #:profile-frame-rate
+   #:cycle-rates
+   #:pane-cycle-rates
+   #:workspace-cycle-rates
+   #:compositor-cycle-rates
+   #:profile-cycle-rates
    #:sync-to-monitor
    #:pane-sync-to-monitor
    #:workspace-sync-to-monitor
@@ -187,6 +192,7 @@
    #:compositor-window
    #:compositor-renderer
    #:compositor-atlas
+   #:compositor-tile-palette
    #:compositor-display
    #:compositor-swatch-store
    #:compositor-palette-slots

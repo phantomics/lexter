@@ -118,6 +118,44 @@
   (manifest :c2 inline-color)
   (manifest :c3 inline-color))
 
+;; A tile field of a tile record's word 5: the tile's index in the tile texture,
+;; 0 for no tile, and its horizontal and vertical flips (LEXTER-D91).
+(defmanifest tile-field (:unit 8 :endian :little)
+  (masque "b:vhiiiiiiiiiiiiii" (i :tile :u :default 0) (h :flip-h :u :default 0)
+          (v :flip-v :u :default 0)))
+
+;; The tile format (LEXTER-D91, LEXTER-D95). Word 0: format 4, the glyph count
+;; (0-3) and the type bits of glyphs 1 and 2; the drawing flags, which apply
+;; to the glyphs, and bit 23, the top tile drawn above them; the top tile's
+;; transparency field and the two tiles' color offsets, in whole swatches.
+;; Word 1: the header word, the swatch of the glyph layers, the palette slot,
+;; the background slot, and the color cycles of swatches A-B and C-D and the
+;; grouping bit. Words 2-4: glyph words, as in any glyph format. Word 5: the
+;; bottom tile and the top tile. Words 6-7: swatches A-D, the sixteen colors
+;; the tiles' values reach.
+(defmanifest tile-record (:unit 8 :endian :little)
+  4
+  (masque "b:000bannn" (n :glyph-count :u :default 0)
+          (a :type-1 :u :default 0) (b :type-2 :u :default 0))
+  (masque "b:t0mllkrw" (w :wide :u :default 0) (r :right-half :u :default 0)
+          (k :blink :u :default 0) (l :line-size :u :default 0)
+          (m :magnified-half :u :default 0) (t :top-above :u :default 0))
+  (masque "b:oopp00tt" (t :transparency :u :default 0) (p :bottom-offset :u :default 0)
+          (o :top-offset :u :default 0))
+  (:swatch :u16 :default 0)
+  (:palette-slot :u8 :default 0)
+  (masque "b:0ybbaagg" (g :background-slot :u :default 0) (a :cycle-a :u :default 0)
+          (b :cycle-b :u :default 0) (y :grouping :u :default 0))
+  (manifest :g0 glyph-layer)
+  (:g1 (:case :type-1 (0 (manifest glyph-layer)) (1 (manifest glyph-mask))))
+  (:g2 (:case :type-2 (0 (manifest glyph-layer)) (1 (manifest glyph-mask))))
+  (manifest :bottom tile-field)
+  (manifest :top tile-field)
+  (:swatch-a :u16 :default 0)
+  (:swatch-b :u16 :default 0)
+  (:swatch-c :u16 :default 0)
+  (:swatch-d :u16 :default 0))
+
 ;; The first eight bytes, which every format reads alike but for its structure
 ;; and parameters (LEXTER-D81, LEXTER-D87). Bits 22-23 are FORMAT-FLAGS: common
 ;; flags are allocated from bit 22 upwards, and a format may claim bits from 23
@@ -253,6 +291,28 @@
    (LEXTER-D130)."
   `(unmarshal inline-record ,records (:at (%record-start ,index) :check nil) ,@keys))
 
+(defmacro write-tile-record (records index &rest fields)
+  "Write record INDEX of RECORDS as a tile record of FIELDS, the fields and
+   values of the TILE-RECORD manifest; a field not given takes its default,
+   zero. A tile field's value is a literal list of its fields, as
+   :BOTTOM (:TILE n :FLIP-H 1)."
+  `(marshal tile-record ,records (:at (%record-start ,index)) ,@fields))
+
+(defmacro patch-tile-record (records index &rest fields)
+  "Write only FIELDS into record INDEX of RECORDS, a tile record, leaving its
+   other fields as they are."
+  `(marshal tile-record ,records (:at (%record-start ,index) :patch t) ,@fields))
+
+(defmacro read-tile-record (records index &rest keys)
+  "Read record INDEX of RECORDS as a tile record: the values of KEYS, fields
+   or paths of the TILE-RECORD manifest, or with no KEYS the whole record as a
+   plist. The constants and reserved bits of what is read are checked."
+  `(unmarshal tile-record ,records (:at (%record-start ,index)) ,@keys))
+
+(defmacro read-tile-record* (records index &rest keys)
+  "As READ-TILE-RECORD, but unchecked, for the paths that draw (LEXTER-D130)."
+  `(unmarshal tile-record ,records (:at (%record-start ,index) :check nil) ,@keys))
+
 (defmacro read-record-common (records index &rest keys)
   "Read the values of KEYS, fields of the RECORD-COMMON manifest, from the
    first eight bytes of record INDEX of RECORDS, whatever its format."
@@ -280,14 +340,14 @@
 
 (defun glyph-format-p (format)
   "True when FORMAT, a keyword of RECORD-FORMAT, is a glyph format that is
-   built: plain or inline colors (LEXTER-D82)."
-  (member format '(:plain :inline-colors)))
+   built: plain, inline colors, or tiles (LEXTER-D82, LEXTER-D91)."
+  (member format '(:plain :inline-colors :tiles)))
 
 (defun format-glyph-words (format)
   "The glyph words of a record of FORMAT, a glyph format that is built."
   (ecase format
     (:plain +plain-glyph-words+)
-    (:inline-colors +inline-glyph-words+)))
+    ((:inline-colors :tiles) +inline-glyph-words+)))
 
 (defun inline-colors-of (records index)
   "The colors of slots 0-3 of record INDEX of RECORDS, an inline-color
@@ -299,6 +359,15 @@
                              (:c2 :red) (:c2 :green) (:c2 :blue)
                              (:c3 :red) (:c3 :green) (:c3 :blue))
       (values (rgb r0 g0 b0) (rgb r1 g1 b1) (rgb r2 g2 b2) (rgb r3 g3 b3)))))
+
+(defun records-cycle-p (records)
+  "True when any record of RECORDS is of the tile format with a color cycle:
+   its cycle fields or its grouping bit, bits 26-30 of its header word, not
+   all zero (LEXTER-D95)."
+  (declare (type (simple-array (unsigned-byte 8) (*)) records))
+  (loop :for start :from 0 :below (length records) :by +record-bytes+
+        :thereis (and (= 4 (aref records start))
+                      (plusp (ldb (byte 5 2) (aref records (+ start 7)))))))
 
 (defun copy-records (from from-index to to-index count)
   "Copy COUNT records of FROM, from record FROM-INDEX, into TO at TO-INDEX."
@@ -330,10 +399,24 @@
 (defmacro %by-glyph-format ((records index i key &key (from 0)) plain-form inline-form)
   "PLAIN-FORM or INLINE-FORM, as record INDEX of RECORDS is a plain or an
    inline-color record, for its glyph word I, KEY standing for the word's
-   field as in %CASE-GLYPH-WORD."
-  `(if (eq (record-format ,records ,index) :inline-colors)
-       (%case-glyph-word ,i (,key :from ,from :words +inline-glyph-words+) ,inline-form)
-       (%case-glyph-word ,i (,key :from ,from) ,plain-form)))
+   field as in %CASE-GLYPH-WORD. A tile record's glyph words are read as
+   INLINE-FORM is, its reader in place of the inline-color record's: words
+   2-4 hold glyphs 0-2 in all three formats that have three."
+  `(case (record-format ,records ,index)
+     (:inline-colors
+      (%case-glyph-word ,i (,key :from ,from :words +inline-glyph-words+) ,inline-form))
+     (:tiles
+      (%case-glyph-word ,i (,key :from ,from :words +inline-glyph-words+)
+        ,(%tile-form inline-form)))
+     (t (%case-glyph-word ,i (,key :from ,from) ,plain-form))))
+
+(eval-when (:compile-toplevel :load-toplevel :execute)
+  (defun %tile-form (form)
+    "FORM, an inline-color record's reader or patcher, made the tile record's."
+    (sublis '((read-inline-record . read-tile-record)
+              (patch-inline-record . patch-tile-record)
+              (read-inline-record* . read-tile-record*))
+            form)))
 
 (defun record-glyph (records index i)
   "The atlas position of glyph I of record INDEX of RECORDS, a record of a
@@ -387,19 +470,28 @@
    a glyph format, read unchecked, for the paths that draw (LEXTER-D130): for
    a layer, MASK-P false, its atlas position, selector, and ink slot; for a
    mask, its atlas position, selector, operation, and reach field."
-  (if (eq format :inline-colors)
+  (case format
+    (:inline-colors
       (if mask-p
           (%case-glyph-word i (word :from 1 :words +inline-glyph-words+)
             (read-inline-record* records index (word :glyph) (word :selector)
                                  (word :operation) (word :reach)))
           (%case-glyph-word i (word :words +inline-glyph-words+)
-            (read-inline-record* records index (word :glyph) (word :selector) (word :ink-slot))))
+            (read-inline-record* records index (word :glyph) (word :selector) (word :ink-slot)))))
+    (:tiles
+      (if mask-p
+          (%case-glyph-word i (word :from 1 :words +inline-glyph-words+)
+            (read-tile-record* records index (word :glyph) (word :selector)
+                               (word :operation) (word :reach)))
+          (%case-glyph-word i (word :words +inline-glyph-words+)
+            (read-tile-record* records index (word :glyph) (word :selector) (word :ink-slot)))))
+    (t
       (if mask-p
           (%case-glyph-word i (word :from 1)
             (read-plain-record* records index (word :glyph) (word :selector)
                                 (word :operation) (word :reach)))
           (%case-glyph-word i (word)
-            (read-plain-record* records index (word :glyph) (word :selector) (word :ink-slot))))))
+            (read-plain-record* records index (word :glyph) (word :selector) (word :ink-slot)))))))
 
 (defun record-type-bits (records index)
   "The glyph count of record INDEX of RECORDS, a record of a glyph format, and
@@ -439,25 +531,35 @@
 (defun record-invariant-violations (records index)
   "The invariants that record INDEX of RECORDS breaks, as a list of keywords,
    empty when it keeps them all (LEXTER-0016, Invariants of a record):
-   :FORMAT, a format other than plain or inline colors, the only ones built;
+   :FORMAT, a format other than plain, inline colors, or tiles, the only ones
+   built;
    :RESERVED-BITS, a reserved bit set; :GLYPH-COUNT, more glyphs than the
    format's glyph words; :UNUSED-TYPE-BITS and :UNUSED-GLYPH-WORDS, a type bit
    or a glyph word in use beyond the glyph count; :REACH, a mask that reaches
    more layers than lie before it; :RIGHT-HALF, a right-half bit without the
-   wide bit; and :MAGNIFIED-HALF, a magnified half without a line size. An
-   inline-color record's payload is wholly defined, and has nothing to
-   break."
+   wide bit; :MAGNIFIED-HALF, a magnified half without a line size; and, in a
+   tile record, :TILE-FLIPS, tile 0, no tile, with a flip bit set
+   (LEXTER-D91). An inline-color record's payload is wholly defined, and has
+   nothing to break."
   (let ((format (record-format records index)))
     (unless (glyph-format-p format)
       (return-from record-invariant-violations (list :format)))
     (let ((violations '())
           (start (%record-start index))
           (words (format-glyph-words format)))
-      (handler-case (if (eq format :plain)
-                        (read-plain-record records index)
-                        (read-inline-record records index))
+      (handler-case (ecase format
+                      (:plain (read-plain-record records index))
+                      (:inline-colors (read-inline-record records index))
+                      (:tiles (read-tile-record records index)))
         (manifest-check-failed ()
           (push :reserved-bits violations)))
+      (when (eq format :tiles)
+        (multiple-value-bind (bottom bottom-h bottom-v top top-h top-v)
+            (read-tile-record* records index (:bottom :tile) (:bottom :flip-h) (:bottom :flip-v)
+                               (:top :tile) (:top :flip-h) (:top :flip-v))
+          (when (or (and (zerop bottom) (plusp (+ bottom-h bottom-v)))
+                    (and (zerop top) (plusp (+ top-h top-v))))
+            (push :tile-flips violations))))
       (multiple-value-bind (n types) (%type-bits records index)
         (when (> n words)
           (push :glyph-count violations))

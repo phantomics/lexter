@@ -317,13 +317,14 @@ holds the default palette, and hands a slot given back out again (LEXTER-D92)."
     (is (= 2 (lexter/swatches:allocate-palette-slot slots :d)))
     (is (eq :d (lexter/swatches:palette-slot-owner slots 2)))))
 
-(def-test a-full-store-gives-the-default-palette-s-slot ()
-  "When every slot is taken, a terminal is given slot 0 and draws in the
-default palette, the interim rule while LEXTER-O50 is open; giving back slot 0
-frees nothing (LEXTER-D92)."
+(def-test a-request-for-a-slot-from-a-full-store-fails ()
+  "LEXTER-O50: when every slot is taken, a request for another signals
+PALETTE-SLOTS-EXHAUSTED rather than giving a slot in use or slot 0, and the
+slots taken keep their owners; giving back slot 0 frees nothing (LEXTER-D92)."
   (let ((slots (lexter/swatches:make-palette-slots :count 2)))
     (is (= 1 (lexter/swatches:allocate-palette-slot slots :a)))
-    (is (= 0 (lexter/swatches:allocate-palette-slot slots :b)))
+    (signals lexter/swatches:palette-slots-exhausted
+      (lexter/swatches:allocate-palette-slot slots :b))
     (lexter/swatches:release-palette-slot slots 0)
     (is (eq :a (lexter/swatches:palette-slot-owner slots 1)))))
 

@@ -279,8 +279,9 @@ do not express (LEXTER-D130, LEXTER-0016 Invariants of a record)."
   "A record is reported for each invariant it breaks: glyph words or type bits
 in use beyond its glyph count, a glyph count beyond the plain format's six, a
 mask reaching more layers than lie before it, a right half or magnified half
-without the flag it qualifies, and a reserved bit set (LEXTER-D83, LEXTER-D85,
-LEXTER-D114, LEXTER-0016 Invariants of a record)."
+without the flag it qualifies, a reserved bit set, and a format not built, the
+void (LEXTER-D83, LEXTER-D85, LEXTER-D114, LEXTER-0016 Invariants of a
+record)."
   (with-clean-records (:count 8)
     (flet ((violations (index bytes)
              (put-record index bytes)
@@ -292,7 +293,7 @@ LEXTER-D114, LEXTER-0016 Invariants of a record)."
       (is (equal '(:right-half) (violations 4 (record-octets 0 1 2 0  0 0 0 0  *g* 0 0 2))))
       (is (equal '(:magnified-half) (violations 5 (record-octets 0 1 #x20 0  0 0 0 0  *g* 0 0 2))))
       (is (equal '(:reserved-bits) (violations 6 (record-octets 0 1 0 0  0 0 0 #x04  *g* 0 0 2))))
-      (is (equal '(:format) (violations 7 (record-octets 4 1 0 0)))))))
+      (is (equal '(:format) (violations 7 (record-octets 1 1 0 0)))))))
 
 (def-test halves-that-do-not-match-are-reported ()
   "The two halves of a double-width glyph have the wide bit in both and the

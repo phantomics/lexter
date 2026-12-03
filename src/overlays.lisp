@@ -166,15 +166,20 @@
                    (multiple-value-list (inline-colors-of records index)))))))
 
 (defun tile-cell-p (grid col row)
-  "True when the cell at COL, ROW of GRID draws a tile: when any of its
+  "True when the cell at COL, ROW of GRID draws a tile: a record of the tile
+   format with a bottom or a top tile (LEXTER-D91), or one any of whose
    layers is a tile glyph of GRID's atlas (LEXTER-DRAFT-glyph-tiles-D6)."
   (let* ((atlas (display-grid-atlas grid))
          (records (display-grid-records grid))
-         (index (cell-index grid col row))
-         (top (and atlas (record-topmost-layer records index))))
-    (and top
-         (loop :for i :from 0 :to top
-               :thereis (atlas-tile-glyph-p atlas (record-glyph records index i))))))
+         (index (cell-index grid col row)))
+    (or (and (eq (record-format records index) :tiles)
+             (multiple-value-bind (bottom top)
+                 (read-tile-record* records index (:bottom :tile) (:top :tile))
+               (or (plusp bottom) (plusp top))))
+        (let ((top (and atlas (record-topmost-layer records index))))
+          (and top
+               (loop :for i :from 0 :to top
+                     :thereis (atlas-tile-glyph-p atlas (record-glyph records index i))))))))
 
 (defun add-cursor (list grid col row style)
   "Add to LIST the cursor of STYLE over the cell at COL, ROW of GRID

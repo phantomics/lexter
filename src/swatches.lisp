@@ -370,15 +370,27 @@
   "How many slots the store of SLOTS holds, slot 0 among them."
   (length (palette-slots-owners slots)))
 
+(define-condition palette-slots-exhausted (error)
+  ((owner :initarg :owner :reader palette-slots-exhausted-owner)
+   (count :initarg :count :reader palette-slots-exhausted-count))
+  (:report (lambda (c stream)
+             (format stream "No palette slot is free for ~a: all ~d slots of the ~
+                             palette store are taken."
+                     (palette-slots-exhausted-owner c) (palette-slots-exhausted-count c))))
+  (:documentation "Signalled when a palette slot is asked for and none is free
+   (LEXTER-O50)."))
+
 (defun allocate-palette-slot (slots owner)
-  "Hand OWNER the lowest free slot of SLOTS, 1 or above, and return it; or 0,
-   the default palette's, when every slot is taken (LEXTER-O50)."
+  "Hand OWNER the lowest free slot of SLOTS, 1 or above, and return it.
+   Signals PALETTE-SLOTS-EXHAUSTED when every slot is taken: no owner is given
+   a slot in use or the default palette's (LEXTER-O50,
+   LEXTER-DRAFT-glyph-tiles-D8)."
   (let ((owners (palette-slots-owners slots)))
     (loop :for slot :from 1 :below (length owners)
           :unless (aref owners slot)
             :do (setf (aref owners slot) owner)
                 (return slot)
-          :finally (return 0))))
+          :finally (error 'palette-slots-exhausted :owner owner :count (length owners)))))
 
 (defun release-palette-slot (slots slot)
   "Give SLOT back to SLOTS, to be handed out again; slot 0 is never taken."

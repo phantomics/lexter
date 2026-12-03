@@ -13,8 +13,8 @@
 ;;;; background, and that no layer covers, is discarded; in the grid, every
 ;;;; cell draws its background. The fragment shader
 ;;;; follows the procedure of Drawing a Pixel in the cell-model architecture
-;;;; (LEXTER-0016) for the plain and the inline-color formats, the only ones
-;;;; built: every test is on integers, and it selects one color for each
+;;;; (LEXTER-0016) for the plain, the inline-color, and the tile formats, the
+;;;; only ones built: every test is on integers, and it selects one color for each
 ;;;; pixel, without blending (LEXTER-D110). A record of another format is
 ;;;; drawn in its background slot (LEXTER-D82). It is written by hand from the record's
 ;;;; tables and checked against records its manifests wrote (LEXTER-D130), by
@@ -30,6 +30,12 @@
 ;;;; (LEXTER-D92). A record of the inline-color format holds its slots'
 ;;;; colors itself, red, green, and blue from byte 20, and reads neither
 ;;;; store (LEXTER-D82).
+;;;;
+;;;; A record of the tile format draws its bottom and top tiles from the tile
+;;;; texture, an R8UI texture of a value 0-15 for each pixel, cell-sized tiles
+;;;; in rows of U_TILE_COLS, under their flips; a value moved by its tile's
+;;;; offset and the cycles at the steps of the two clocks, U_CLOCKS, is a color
+;;;; position, read through swatches A-D in words 6-7 (LEXTER-D91, LEXTER-D95).
 
 (defparameter +cell-vert+
 "#version 330 core
@@ -82,6 +88,9 @@ uniform ivec2 u_glyph_size;
 uniform int   u_atlas_cols;
 uniform int   u_palette_slots;
 uniform bool  u_blink_off;             // the blink phase (LEXTER-D94)
+uniform usampler2D     u_tiles;        // R8UI: a value 0-15 for each tile pixel (LEXTER-D91)
+uniform int   u_tile_cols;             // tiles in each row of the tile texture
+uniform uvec2 u_clocks;                // the steps of the two cycle clocks (LEXTER-D95)
 
 flat in uvec4 f_w0;
 flat in uvec4 f_w1;
@@ -117,6 +126,36 @@ uint pixel_of(uint g, int x, int y, uint w0) {
     return ink > 0.5 ? 1u : 0u;
 }
 
+// Pixel X, Y of the tile of FIELD, a tile field: its value, under its flips
+uint tile_value(uint field, int x, int y) {
+    uint t  = field & 0x3FFFu;
+    int  tx = ((field >> 14) & 1u) == 1u ? u_glyph_size.x - 1 - x : x;
+    int  ty = ((field >> 15) & 1u) == 1u ? u_glyph_size.y - 1 - y : y;
+    int col = int(t % uint(u_tile_cols));
+    int row = int(t / uint(u_tile_cols));
+    return texelFetch(u_tiles, ivec2(col * u_glyph_size.x + tx, row * u_glyph_size.y + ty), 0).r;
+}
+
+// The color position that position C draws at the clocks' steps, by the
+// cycles of the header word W1: forward within its group (LEXTER-D95)
+uint cycle_position(uint c, uint w1) {
+    uint a = (w1 >> 26) & 3u;
+    uint b = (w1 >> 28) & 3u;
+    uint g = (w1 >> 30) & 1u;
+    if (g == 1u && a == 0u && b == 0u) return (c + u_clocks.x) & 15u;
+    if (g == 1u && a == 3u && b == 3u) return (c + 16u - (u_clocks.x & 15u)) & 15u;
+    uint pair  = c >> 3;
+    uint q     = c & 7u;
+    uint field = pair == 0u ? a : b;
+    uint clock = pair == 0u ? u_clocks.x : u_clocks.y;
+    if (field == 0u) return c;
+    uint n = 1u << field;
+    if (field == 3u)    q = (q + clock) & 7u;
+    else if (g == 1u)   q = (q / n) * n + (q + clock) % n;
+    else if (q < n)     q = (q + clock) % n;
+    return pair * 8u + q;
+}
+
 void main() {
     int x = min(int(f_local.x), u_glyph_size.x - 1);
     int y = min(int(f_local.y), u_glyph_size.y - 1);
@@ -125,7 +164,7 @@ void main() {
     uint f  = w0 & 0xFFu;
     uint slot = (w1 >> 24) & 3u;                       // the background slot
     bool covered = false;                              // a layer covers the pixel
-    if (f == 0u || f == 2u) {                          // plain, inline colors
+    if (f == 0u || f == 2u || f == 4u) {               // plain, inline colors, tiles
         uint n     = min((w0 >> 8) & 7u, f == 0u ? 6u : 3u);
         uint types = (w0 >> 11) & 0x1Fu;               // bit i-1: glyph i is a mask
         uint cov = 0u;                                 // a bit for each layer
@@ -163,6 +202,26 @@ void main() {
             }
         }
     }
+    int position = -1;                                 // a tile's color position
+    if (f == 4u) {                                     // tiles (LEXTER-D91)
+        uint w5 = word(5);
+        uint top = w5 >> 16;
+        uint bottom = w5 & 0xFFFFu;
+        int top_c = -1;
+        int bottom_c = -1;
+        if ((top & 0x3FFFu) != 0u) {
+            uint v = tile_value(top, x, y);
+            if (v != 4u * ((w0 >> 24) & 3u))           // its transparent value
+                top_c = int(cycle_position((v + 4u * (w0 >> 30)) & 15u, w1));
+        }
+        if ((bottom & 0x3FFFu) != 0u)
+            bottom_c = int(cycle_position((tile_value(bottom, x, y) + 4u * ((w0 >> 28) & 3u)) & 15u, w1));
+        if (top_c >= 0 && ((w0 >> 23) & 1u) == 1u) position = top_c;
+        else if (covered) position = -1;
+        else if (top_c >= 0) position = top_c;
+        else if (bottom_c >= 0) position = bottom_c;
+        if (position >= 0) covered = true;
+    }
     if (f_draws_background == 0u && !covered)
         discard;
     if (f == 2u) {                                     // the slot's own color
@@ -171,10 +230,17 @@ void main() {
                           float(record_byte(b + 2)), 255.0) / 255.0;
         return;
     }
-    uvec4 sw = texelFetch(u_swatches, int(w1 & 0xFFFFu));
     int palette_slot = int((w1 >> 16) & 0xFFu);
     if (palette_slot >= u_palette_slots)
         palette_slot = 0;
-    frag_color = vec4(texelFetch(u_palettes, palette_slot * 256 + int(sw[slot]))) / 255.0;
+    uint entry;
+    if (position >= 0) {                               // swatches A-D, words 6-7
+        uint ws = word(6 + position / 8);
+        uint swatch = ((position / 4) & 1) == 0 ? (ws & 0xFFFFu) : (ws >> 16);
+        entry = texelFetch(u_swatches, int(swatch))[position % 4];
+    } else {
+        entry = texelFetch(u_swatches, int(w1 & 0xFFFFu))[slot];
+    }
+    frag_color = vec4(texelFetch(u_palettes, palette_slot * 256 + int(entry))) / 255.0;
 }
 ")

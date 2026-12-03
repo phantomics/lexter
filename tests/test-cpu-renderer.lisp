@@ -158,13 +158,13 @@ slot beyond the store draws in slot 0 (LEXTER-D92, LEXTER-D195)."
         (is (equal (slot-color 0) (pixel image 4 0)))))))
 
 (def-test a-format-not-drawn-takes-its-background-slot ()
-  "A record of a format the renderer does not draw is drawn in its
+  "A record of a format the renderer does not draw, the void, is drawn in its
 background slot (LEXTER-D82)."
   (with-clean-cpu-render (:cols 1 :rows 1)
     (let ((records (lexter/grid:display-grid-records *grid*)))
       (lexter/manifests:write-plain-record records 0 :glyph-count 1 :swatch *swatch*
                                            :background-slot 3 :g0 (:glyph 1 :ink-slot 1))
-      (lexter/manifests:patch-record-common records 0 :format :tiles))
+      (lexter/manifests:patch-record-common records 0 :format :void))
     (is (equal '(3 3 3 3) (cell-columns (render) 0 0 0)))))
 
 (def-test a-wide-glyph-s-halves-draw-its-two-columns ()

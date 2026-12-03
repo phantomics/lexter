@@ -58,6 +58,21 @@
            #:atlas-tile-glyph-p
            #:atlas-tile-start
            #:atlas-tile-end
+           #:atlas-tiles
+           #:atlas-tile-pixels
+           #:atlas-tile-texture-cols
+           #:atlas-tile-texture-id
+           #:matrix-tiles
+           #:tile-set-kind
+           #:tile-set-tiles
+           #:tile-set-palette
+           #:tile-set-offset
+           #:tile-set-transparency
+           #:tile-set-cycle-a
+           #:tile-set-cycle-b
+           #:tile-set-grouping
+           #:tile-set-tile-palette
+           #:+max-texture-tiles+
            #:+tile-name-base+
            #:+max-tile-scale+
            #:add-cursor-glyphs
@@ -122,6 +137,12 @@
            #:read-inline-record
            #:read-inline-record*
            #:inline-colors-of
+           ;; The tile format (LEXTER-D91)
+           #:write-tile-record
+           #:patch-tile-record
+           #:read-tile-record
+           #:read-tile-record*
+           #:records-cycle-p
            #:glyph-format-p
            #:format-glyph-words
            #:copy-records
@@ -225,6 +246,7 @@
                 #:record-glyph #:record-ink-slot #:record-selector
                 #:write-inline-record #:patch-inline-record #:inline-colors-of
                 #:record-format #:+inline-glyph-words+
+                #:write-tile-record #:patch-tile-record
                 #:write-text-cell #:read-text-cell)
   (:import-from #:lexter/grid
                 #:display-grid-cols #:display-grid-rows #:display-grid-records
@@ -237,6 +259,18 @@
            #:put-glyph
            #:put-cell
            #:put-tile
+           #:put-tiles
+           #:put-tile-string
+           #:tile-font-tile
+           #:tile-palette
+           #:make-tile-palette
+           #:bind-tile-sets
+           #:tile-palette-slot
+           #:tile-palette-bytes
+           #:tile-palette-generation
+           #:tile-palette-index
+           #:tile-palette-swatches
+           #:+tile-palette-base+
            #:fill-cells
            #:clear-cells
            #:surface-char
@@ -251,7 +285,7 @@
                 #:copy-record-to-overlay #:make-record-array #:copy-records
                 #:write-plain-record #:read-record-common #:patch-record-common
                 #:record-format #:record-topmost-layer #:record-ink-slot
-                #:record-glyph #:write-inline-record #:inline-colors-of)
+                #:record-glyph #:write-inline-record #:inline-colors-of #:read-tile-record*)
   (:import-from #:lexter/grid
                 #:display-grid-cols #:display-grid-records #:display-grid-atlas
                 #:cell-index #:continuation-p #:wide-left-p)
@@ -286,7 +320,9 @@
 
 (defpackage #:lexter/cpu-renderer
   (:use #:cl)
-  (:export #:image
+  (:export #:cycle-position
+           #:pixel-color
+           #:image
            #:make-image
            #:make-palette-store
            #:palette-store-slots
@@ -359,6 +395,7 @@
            #:make-palette-slots
            #:palette-slot-count
            #:allocate-palette-slot
+           #:palette-slots-exhausted
            #:release-palette-slot
            #:palette-slot-owner
            #:record-palette-slot))

@@ -59,6 +59,7 @@
   ;; Uniform locations set at every frame
   (grid-cols-loc -1 :type fixnum)
   (blink-off-loc -1 :type fixnum)
+  (clocks-loc -1 :type fixnum)
   (overlay-loc -1 :type fixnum)
   ;; --- Offscreen render target (opt-in, for post-processing + screenshots) ---
   ;; When OFFSCREEN-ENABLED, render-frame draws into OFFSCREEN-FBO (an RGBA8
@@ -250,11 +251,13 @@
   (gl:uniformi (gl:get-uniform-location prog "u_viewport") win-w win-h)
   (gl:uniformi (gl:get-uniform-location prog "u_atlas_cols") (atlas-cols atlas))
   (gl:uniformi (gl:get-uniform-location prog "u_palette_slots") palette-slots)
+  (gl:uniformi (gl:get-uniform-location prog "u_tile_cols") (atlas-tile-texture-cols atlas))
   ;; Texture unit bindings: atlas on unit 0, swatch store on unit 1, palette
-  ;; store on unit 2
+  ;; store on unit 2, tile texture on unit 3
   (gl:uniformi (gl:get-uniform-location prog "u_atlas") 0)
   (gl:uniformi (gl:get-uniform-location prog "u_swatches") 1)
-  (gl:uniformi (gl:get-uniform-location prog "u_palettes") 2))
+  (gl:uniformi (gl:get-uniform-location prog "u_palettes") 2)
+  (gl:uniformi (gl:get-uniform-location prog "u_tiles") 3))
 
 ;;; --------------------------------------------------------------------------
 ;;; Public constructor
@@ -289,6 +292,7 @@
                                                              :initial-element 0)
                      :grid-cols-loc (gl:get-uniform-location prog "u_grid_cols")
                      :blink-off-loc (gl:get-uniform-location prog "u_blink_off")
+                     :clocks-loc (gl:get-uniform-location prog "u_clocks")
                      :overlay-loc (gl:get-uniform-location prog "u_overlay")
                      :atlas atlas :win-w win-w :win-h win-h
                      :pixel-scale pixel-scale)))
@@ -544,13 +548,14 @@
       (gl:bind-buffer :array-buffer 0)
       (length spans))))
 
-(defun render-frame (rs grid store &key blink-off overlays stats)
+(defun render-frame (rs grid store &key blink-off overlays stats (clocks '(0 0)))
   "Render one frame of GRID, whose swatch indices are global indices of
    STORE, in one instanced draw of its records, and then OVERLAYS, an overlay
    list, over it in a second, in list order (LEXTER-D93). BLINK-OFF is the
    blink phase: while it is true, the topmost layer of a blinking cell or
-   instance is not drawn (LEXTER-D94). Call after making the GL context
-   current.
+   instance is not drawn (LEXTER-D94). CLOCKS, the steps of the two cycle
+   clocks, cycle the colors of tile cells (LEXTER-D95). Call after making the
+   GL context current.
    When offscreen rendering is enabled, draws into the offscreen FBO; otherwise
    draws to the default framebuffer.
    STATS, frame statistics in a tick, takes the times of the :SWATCHES,
@@ -580,10 +585,14 @@
     (gl:bind-texture :texture-buffer (render-state-swatch-texture rs))
     (gl:active-texture :texture2)
     (gl:bind-texture :texture-buffer (render-state-palette-texture rs))
+    (gl:active-texture :texture3)
+    (gl:bind-texture :texture-2d (atlas-tile-texture-id (render-state-atlas rs)))
+    (gl:active-texture :texture0)
     (when (plusp cells)
       (gl:use-program prog)
       (gl:uniformi (render-state-grid-cols-loc rs) (display-grid-cols grid))
       (gl:uniformi (render-state-blink-off-loc rs) (if blink-off 1 0))
+      (%gl:uniform-2ui (render-state-clocks-loc rs) (first clocks) (second clocks))
       (gl:uniformi (render-state-overlay-loc rs) 0)
       (gl:disable :blend)
       (gl:bind-vertex-array (render-state-cell-vao rs))

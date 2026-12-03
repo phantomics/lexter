@@ -175,6 +175,8 @@ Writers check the value against the setting's type."
                        :documentation "Frames a second at most, which may lower the display's refresh rate but never raise it; NIL for the display's (LEXTER-DRAFT-frame-pacing-O4).")
    (sync-to-monitor    :type (member :auto t nil) :default :auto
                        :documentation "Whether frames wait for vertical blank: T always, NIL never, and :AUTO where no desktop compositor presents windows, where frames that did not wait would tear (LEXTER-DRAFT-frame-pacing-O1).")
+   (cycle-rates        :type list :default '(8 4)
+                       :documentation "Steps a second of the two clocks that cycle the colors of tile cells, the first driving swatches A-B and the second C-D (LEXTER-D95, LEXTER-DRAFT-tile-format).")
    (drawing-share      :type (real (0) 1) :default 1/10
                        :documentation "While output is still waiting, the share of a window's time its frames may take: a frame is due no sooner than the last frame's drawing time divided by it, so that a stream keeps most of its rate of parsing (LEXTER-DRAFT-frame-pacing-log).")))
 

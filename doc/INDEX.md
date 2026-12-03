@@ -58,6 +58,7 @@ Table: Documents in the LEXTER namespace.
 | [LEXTER-DRAFT-data-structures-1e](Spec.DataStructures1e.md) | Data Structures, First Edition: Specification | Spec | project | Deprecated | — |
 | [LEXTER-DRAFT-dos-fonts](Log.DosFonts.md) | Raw DOS Fonts: Development Log | Log | project | Draft | — |
 | [LEXTER-DRAFT-glyph-tiles](Log.GlyphTiles.md) | Tiles Drawn as One-Bit Glyphs: Development Log | Log | project | Draft | — |
+| [LEXTER-DRAFT-tile-format](Log.TileFormat.md) | The Tile Format: Development Log | Log | project | Draft | — |
 
 Table: Decision, open-question, and memo records in the LEXTER namespace.
 
@@ -385,6 +386,15 @@ Table: Decision, open-question, and memo records in the LEXTER namespace.
 | [LEXTER-DRAFT-glyph-tiles-D6](Log.GlyphTiles.md#lexter-draft-glyph-tiles-d6--the-block-cursor-over-any-tiles-cell-is-the-outlined-block) | Decision | The block cursor over any tile's cell is the outlined block | Proposed | LEXTER-DRAFT-glyph-tiles |
 | [LEXTER-DRAFT-glyph-tiles-D7](Log.GlyphTiles.md#lexter-draft-glyph-tiles-d7--sheets-are-read-from-png-by-an-optional-system-and-the-demo-draws-kenneys-1-bit-pack) | Decision | Sheets are read from PNG by an optional system, and the demo draws Kenney's 1-Bit Pack | Proposed | LEXTER-DRAFT-glyph-tiles |
 | [LEXTER-DRAFT-glyph-tiles-D8](Log.GlyphTiles.md#lexter-draft-glyph-tiles-d8--the-error-for-palette-slots-that-run-out-comes-with-format-4) | Decision | The error for palette slots that run out comes with format 4 | Proposed | LEXTER-DRAFT-glyph-tiles |
+| [LEXTER-DRAFT-tile-format-D1](Log.TileFormat.md#lexter-draft-tile-format-d1--tile-sets-of-the-tile-format-are-packed-with-the-fonts-into-a-tile-texture-of-their-own) | Decision | Tile sets of the tile format are packed with the fonts into a tile texture of their own | Proposed | LEXTER-DRAFT-tile-format |
+| [LEXTER-DRAFT-tile-format-D2](Log.TileFormat.md#lexter-draft-tile-format-d2--a-sets-values-are-given-its-colors-lie-from-its-offset-and-a-cells-swatches-are-composed-from-its-tiles) | Decision | A set's values are given, its colors lie from its offset, and a cell's swatches are composed from its tiles | Proposed | LEXTER-DRAFT-tile-format |
+| [LEXTER-DRAFT-tile-format-D3](Log.TileFormat.md#lexter-draft-tile-format-d3--the-sets-a-cell-stacks-share-a-tile-palette-the-default-palettes-sixteen-colors-first) | Decision | The sets a cell stacks share a tile palette, the default palette's sixteen colors first | Proposed | LEXTER-DRAFT-tile-format |
+| [LEXTER-DRAFT-tile-format-D4](Log.TileFormat.md#lexter-draft-tile-format-d4--put-tiles-writes-a-tile-cell-and-put-tile-string-writes-text-in-a-tile-font) | Decision | put-tiles writes a tile cell, and put-tile-string writes text in a tile font | Proposed | LEXTER-DRAFT-tile-format |
+| [LEXTER-DRAFT-tile-format-D5](Log.TileFormat.md#lexter-draft-tile-format-d5--a-fonts-shadow-is-drawn-as-glyph-layers-where-the-swatches-have-no-room) | Decision | A font's shadow is drawn as glyph layers where the swatches have no room | Proposed | LEXTER-DRAFT-tile-format |
+| [LEXTER-DRAFT-tile-format-D6](Log.TileFormat.md#lexter-draft-tile-format-d6--the-stewards-sheets-are-read-as-sections-of-a-sheet-file-their-values-the-indices-less-1-the-ramp-first) | Decision | The steward's sheets are read as sections of a sheet file, their values the indices less 1, the ramp first | Proposed | LEXTER-DRAFT-tile-format |
+| [LEXTER-DRAFT-tile-format-D7](Log.TileFormat.md#lexter-draft-tile-format-d7--the-demo-cycles-three-arcade-fonts-over-the-bubbler-and-a-check-draws-it-on-both-renderers) | Decision | The demo cycles three arcade fonts over the bubbler, and a check draws it on both renderers | Proposed | LEXTER-DRAFT-tile-format |
+| [LEXTER-DRAFT-tile-format-D8](Log.TileFormat.md#lexter-draft-tile-format-d8--the-cycle-clocks-are-a-compositor-setting-and-step-frames-only-while-a-cell-cycles) | Decision | The cycle clocks are a compositor setting, and step frames only while a cell cycles | Proposed | LEXTER-DRAFT-tile-format |
+| [LEXTER-DRAFT-tile-format-D9](Log.TileFormat.md#lexter-draft-tile-format-d9--a-request-for-a-palette-slot-when-none-is-free-signals-an-error-terminals-included) | Decision | A request for a palette slot when none is free signals an error, terminals included | Proposed | LEXTER-DRAFT-tile-format |
 | [LEXTER-O1](Log.EncodingRanges.md#lexter-o1--where-utf-8-is-decoded-relative-to-cl-vt) | Open question | Where UTF-8 is decoded relative to cl-vt | — | LEXTER-0009 |
 | [LEXTER-O2](Plan.CompassMigration.md#lexter-o2--which-documents-are-numbered-first) | Open question | Which documents are numbered first | — | LEXTER-0011 |
 | [LEXTER-O3](Plan.CompassMigration.md#lexter-o3--a-compiled-readme) | Open question | A compiled README | — | LEXTER-0011 |

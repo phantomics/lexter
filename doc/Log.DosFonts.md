@@ -135,41 +135,50 @@ when its H has no ink: 12 for IGSVGA8 and 14 for SPERRYHI, both 8 by 16, and
 
 ## Implementation
 
-Code references are given without revisions until the code is committed,
-when they are pinned to the commit that holds it.
-
-- **`src/pcf.lisp`:** `parse-raw-font`, the font of a raw font's bytes,
-  `%raw-font-ascent`, and `load-raw-font`, which reads a file, gzipped or
-  not (LEXTER-DRAFT-dos-fonts-D2, LEXTER-DRAFT-dos-fonts-D5); and
-  `raw-font-path-p` and `load-font` (LEXTER-DRAFT-dos-fonts-D4).
+- **`src/pcf.lisp`:** `src/pcf.lisp:parse-raw-font@2ee8dae`, the font of a raw font's
+  bytes, `src/pcf.lisp:%raw-font-ascent@2ee8dae`, and `src/pcf.lisp:load-raw-font@2ee8dae`, which reads a
+  file, gzipped or not (LEXTER-DRAFT-dos-fonts-D2,
+  LEXTER-DRAFT-dos-fonts-D5); and `src/pcf.lisp:raw-font-path-p@2ee8dae` and
+  `src/pcf.lisp:load-font@2ee8dae` (LEXTER-DRAFT-dos-fonts-D4).
 - **`src/cp437.lisp`, `src/telnet/packages.lisp`, `lexter.asd`:** the system
-  `lexter/cp437`, the table moved from `src/telnet/cp437.lisp`, which is
-  removed; `lexter/telnet` imports and exports it; the core and the telnet
-  system depend on it (LEXTER-DRAFT-dos-fonts-D3).
+  `lexter/cp437`, its table `src/cp437.lisp:+cp437-to-unicode+@2ee8dae` moved
+  from `src/telnet/cp437.lisp`, which is removed; `lexter/telnet` imports and
+  exports it; the core and the telnet system depend on it
+  (LEXTER-DRAFT-dos-fonts-D3).
 - **`src/panes/compositor.lisp`, `src/demo.lisp`, `tools/check-fixtures.lisp`,
-  `tools/check-tiles.lisp`:** each loads its fonts by `load-font`; the font
-  demo's `get-demo-fonts` lists IGSVGA8, SPERRYHI at 9 pixels wide, and
-  TOSH-SAT (LEXTER-DRAFT-dos-fonts-D4).
+  `tools/check-tiles.lisp`:** `src/panes/compositor.lisp:%compositor-font-list@2ee8dae`,
+  `src/demo.lisp:%load-font@2ee8dae`, `tools/check-fixtures.lisp:%load-font@2ee8dae`,
+  and `tools/check-tiles.lisp:check@2ee8dae` load their fonts by `load-font`;
+  the font demo's `src/demo.lisp:get-demo-fonts@2ee8dae` lists IGSVGA8,
+  SPERRYHI at 9 pixels wide, and TOSH-SAT (LEXTER-DRAFT-dos-fonts-D4).
 - **`src/unix-term.lisp`, `src/panes/compositor.lisp`:** the docstrings of a
-  font path name the raw fonts.
+  font path, in `src/unix-term.lisp:make-terminal@2ee8dae`,
+  `src/unix-term.lisp:run-terminal@2ee8dae`,
+  `src/panes/compositor.lisp:make-paned-compositor@2ee8dae`, and
+  `src/panes/compositor.lisp:run-paned-terminal@2ee8dae`, name the raw fonts.
 
 ### Tests
 
 `tests/test-raw-fonts.lisp`, a suite of its own, `raw-fonts`, with no GL,
-its fonts built in memory as bytes:
+its fonts built in memory as bytes by `tests/test-raw-fonts.lisp:raw-font-octets@2ee8dae`:
 
 - **Glyphs:** 256 glyphs of a byte a row, the high bit left, 8 pixels wide
-  and as high as the length divided by 256; lengths of no whole number of
-  rows, or of more than 32, refused.
+  and as high as the length divided by 256,
+  `tests/test-raw-fonts.lisp:a-raw-font-is-256-glyphs-of-a-byte-a-row-high-bit-left@2ee8dae`; lengths of
+  no whole number of rows, or of more than 32, refused,
+  `tests/test-raw-fonts.lisp:a-raw-font-of-another-length-is-refused@2ee8dae`.
 - **The ninth column:** copied for 0xC0–0xDF, at both ends of that range,
-  and blank for the bytes beside it.
+  and blank for the bytes beside it,
+  `tests/test-raw-fonts.lisp:the-vga-s-ninth-column-continues-only-line-graphics@2ee8dae`.
 - **The code page:** CP437 by default, byte 0 without a codepoint; another
-  table as it says.
-- **The ascent:** one past the H's last row, or the height less 2.
-- **The atlas:** a raw font's glyph packed at its codepoint.
+  table as it says, `tests/test-raw-fonts.lisp:a-raw-font-s-bytes-are-mapped-by-its-code-page@2ee8dae`.
+- **The ascent:** one past the H's last row, or the height less 2,
+  `tests/test-raw-fonts.lisp:a-raw-font-s-ascent-is-one-past-its-h@2ee8dae`.
+- **The atlas:** a raw font's glyph packed at its codepoint,
+  `tests/test-raw-fonts.lisp:a-raw-font-packs-into-an-atlas-at-its-codepoints@2ee8dae`.
 - **Loading:** the extensions that name raw fonts, gzipped or not, and those
   that do not; a raw font written to a temporary file, loaded by `load-font`
-  with `:vga-9`.
+  with `:vga-9`, `tests/test-raw-fonts.lisp:a-font-is-loaded-by-its-extension@2ee8dae`.
 
 ### Faults injected
 
@@ -233,5 +242,3 @@ Table: Files changed by this step.
   steward want them (LEXTER-DRAFT-dos-fonts-D1).
 - **Other code pages,** as tables beside CP437's, for fonts drawn for them;
   `:encoding-table` takes them now (LEXTER-DRAFT-dos-fonts-D3).
-- **Code references** to the code this step adds, pinned to the commit that
-  holds it.
